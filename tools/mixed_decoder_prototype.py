@@ -151,7 +151,7 @@ class Decoder:
     def close(self):
         self.probe.close()
 
-    def decode(self, keys, prior='neutral'):
+    def decode(self, keys, prior='neutral', explicit_word_boundary=False):
         if len(keys) > 128:
             raise ValueError('Prototype accepts at most 128 buffered keys; no keys were committed')
         if prior not in ('neutral', 'english', 'chinese'):
@@ -173,11 +173,12 @@ class Decoder:
         for start in range(len(keys)):
             edges = []
             if keys[start] == ' ':
-                edges.append((start + 1, Segment(' ', 'separator', ' '), 0))
+                edges.append((start + 1, Segment(' ', 'separator', ' '), 0, 0))
             for end in range(start + 1, min(len(keys), start + 64) + 1):
                 raw = keys[start:end]
                 if raw[0].isalpha() and all(c.isalpha() or c.isdigit() or c == "'" for c in raw):
-                    known = raw.lower() in self.words and (len(raw) > 1 or raw in ("a", "I"))
+                    listed = raw.lower() in self.words and (len(raw) > 1 or raw in ("a", "I"))
+                    known = listed
                     boundary = end == len(keys) or keys[end] == ' '
                     # Short rare spellings/abbreviations are weak evidence for
                     # an internal switch, though valid as complete English words.
@@ -198,34 +199,37 @@ class Decoder:
                         known = known or (not phonetic and (
                             base.lower() in self.words or digit_run >= 2))
                     score = 2 * len(raw) + 4 if known else .6 * len(raw) - 2
-                    # Completed English words outweigh coincidental syllables;
-                    # a Chinese prior can still favor their native reading.
-                    if known and prior != 'chinese' and boundary:
-                        score += 2 * len(raw)
-                    edges.append((end, Segment(raw, 'english', raw), score))
+                    bonus = 2 * len(raw) if known and boundary else 0
+                    if explicit_word_boundary and listed and start == 0 and keys[end:] in ('', ' '):
+                        score += bonus
+                        bonus = 0
+                    edges.append((end, Segment(raw, 'english', raw), score, bonus))
                 if end - start <= 5:
                     text = self.probe.inspect(raw)
                     if text:
-                        edges.append((end, Segment(raw, 'chinese', text), 2 + 2.5 * len(raw)))
+                        edges.append((end, Segment(raw, 'chinese', text), 2 + 2.5 * len(raw), 0))
             # Keep an incomplete Chinese tail rather than forcing an early decision.
             tail = keys[start:]
             pending = self.probe.inspect(tail, False)
             if pending:
-                edges.append((len(keys), Segment(tail, 'pending', pending), .4 * len(tail) - 1))
+                edges.append((len(keys), Segment(tail, 'pending', pending), .4 * len(tail) - 1, 0))
             # Preserve punctuation literally when it is not part of a syllable.
             if not keys[start].isalnum() and keys[start] not in " '":
-                edges.append((start + 1, Segment(keys[start], 'separator', keys[start]), -1))
+                edges.append((start + 1, Segment(keys[start], 'separator', keys[start]), -1, 0))
             for previous, analyses in list(states[start].items()):
                 for analysis in analyses:
-                    for end, segment, score in edges:
+                    previous_language = next((s.language for s in reversed(analysis.segments)
+                                              if s.language not in ('separator', 'pending')), prior)
+                    for end, segment, score, bonus in edges:
                         if previous == segment.language == 'english':
                             continue  # Never manufacture word boundaries inside raw English.
-                        previous_language = next((s.language for s in reversed(analysis.segments)
-                                                  if s.language not in ('separator', 'pending')), prior)
                         current = 'chinese' if segment.language == 'pending' else segment.language
                         continuity = 1 if previous_language == current else (
                             -.8 if previous_language in ('english', 'chinese') and current in ('english', 'chinese') else 0)
-                        push(end, Analysis(analysis.score + score + continuity,
+                        total = analysis.score + (score + continuity)
+                        if previous_language != 'chinese':
+                            total += bonus
+                        push(end, Analysis(total,
                                            analysis.segments + (segment,)))
         results = sorted((a for group in states[-1].values() for a in group),
                          key=lambda a: a.score, reverse=True)[:self.beam]

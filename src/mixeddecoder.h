@@ -104,11 +104,17 @@ public:
     if (!inspect(keys + " ", true).empty()) return keys + " ";
     return {};
   }
-  bool preferFirstTone(const std::string &keys, DecodeLanguage prior) {
-    if (prior == DecodeLanguage::English || keys.empty() ||
-        !std::all_of(keys.begin(), keys.end(), [](char c) { return c >= 'a' && c <= 'z'; })) return false;
-    if (inspect(keys + " ", true).empty()) return false;
-    return prior == DecodeLanguage::Chinese || !common_.contains(keys);
+  std::string chineseContinuationPreview(const std::string &keys) {
+    if (keys.empty() || common_.contains(keys)) return {};
+    return inspect(keys, false);
+  }
+  bool preferFirstTone(const std::string &keys, DecodeLanguage prior,
+                       bool explicitWordBoundary = false) {
+    if (keys.empty() || inspect(keys + " ", true).empty()) return false;
+    // The same physical keys may be a listed word or a Chinese syllable.
+    // Only uninterrupted Chinese composition favors the latter on a tie.
+    return !listedEnglishWord(keys) ||
+           (prior == DecodeLanguage::Chinese && !explicitWordBoundary);
   }
   static bool alpha(char c) {
     return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
@@ -135,7 +141,8 @@ public:
     return true;
   }
   std::vector<DecodeAnalysis> decode(const std::string &keys,
-                                     DecodeLanguage prior) {
+                                     DecodeLanguage prior,
+                                     bool explicitWordBoundary = false) {
     if (keys.size() > 128)
       return {{-1000, {{keys, keys, DecodeLanguage::Raw}}}};
     using Bucket = std::vector<DecodeAnalysis>;
@@ -155,6 +162,7 @@ public:
       size_t end;
       DecodeSegment segment;
       double score;
+      double englishCompletionBonus = 0;
     };
     for (size_t start = 0; start < keys.size(); ++start) {
       std::vector<Edge> edges;
@@ -173,8 +181,8 @@ public:
             if (c >= 'A' && c <= 'Z')
               c += 'a' - 'A';
           const bool boundary = end == keys.size() || keys[end] == ' ';
-          bool known = lexicon_.isListedWord(raw) &&
-                       (raw.size() > 1 || raw == "a" || raw == "I");
+          const bool listed = listedEnglishWord(raw);
+          bool known = listed;
           if (!boundary && raw.size() <= 3 && !common_.contains(lower))
             known = false;
           auto firstDigit = raw.find_first_of("0123456789");
@@ -188,12 +196,15 @@ public:
             known = known ||
                     (!phonetic && (lexicon_.isListedWord(base) || run >= 2));
           }
+          if (known && lexicon_.isExcluded(raw)) known = false;
           double score = known ? 2 * raw.size() + 4 : .6 * raw.size() - 2;
-          if (known && prior != DecodeLanguage::Chinese && boundary)
-            score += 2 * raw.size();
-          if (lexicon_.isExcluded(raw))
-            score = .6 * raw.size() - 2;
-          edges.push_back({end, {raw, raw, DecodeLanguage::English}, score});
+          const bool wholeWordAfterSeparator =
+              explicitWordBoundary && listed && start == 0 &&
+              (end == keys.size() || (end + 1 == keys.size() && keys[end] == ' '));
+          const double completionBonus = known && boundary ? 2 * raw.size() : 0;
+          if (wholeWordAfterSeparator) score += completionBonus;
+          edges.push_back({end, {raw, raw, DecodeLanguage::English}, score,
+                           wholeWordAfterSeparator ? 0 : completionBonus});
         }
         if (raw.size() <= 5) {
           auto text = inspect(raw, true);
@@ -218,19 +229,19 @@ public:
                          -1});
       for (size_t previous = 0; previous < states[start].size(); ++previous) {
         for (const auto &analysis : states[start][previous]) {
+          auto previousLanguage = prior;
+          for (auto it = analysis.segments.rbegin();
+               it != analysis.segments.rend(); ++it) {
+            if (it->language != DecodeLanguage::Separator &&
+                it->language != DecodeLanguage::Pending) {
+              previousLanguage = it->language;
+              break;
+            }
+          }
           for (const auto &edge : edges) {
             if (previous == static_cast<size_t>(DecodeLanguage::English) &&
                 edge.segment.language == DecodeLanguage::English)
               continue;
-            auto previousLanguage = prior;
-            for (auto it = analysis.segments.rbegin();
-                 it != analysis.segments.rend(); ++it) {
-              if (it->language != DecodeLanguage::Separator &&
-                  it->language != DecodeLanguage::Pending) {
-                previousLanguage = it->language;
-                break;
-              }
-            }
             auto current = edge.segment.language == DecodeLanguage::Pending
                                ? DecodeLanguage::Chinese
                                : edge.segment.language;
@@ -245,6 +256,8 @@ public:
                            : 0);
             auto next = analysis;
             next.score += edge.score + continuity;
+            if (previousLanguage != DecodeLanguage::Chinese)
+              next.score += edge.englishCompletionBonus;
             next.segments.push_back(edge.segment);
             push(edge.end, std::move(next));
           }
@@ -265,6 +278,11 @@ public:
   }
 
 private:
+  bool listedEnglishWord(const std::string &word) const {
+    return (word.size() > 1 || word == "a" || word == "I") &&
+           lexicon_.isListedWord(word);
+  }
+
   std::string nativeString(bool buffer) {
     auto *value = buffer ? chewing_buffer_String(probe_.get())
                          : chewing_bopomofo_String(probe_.get());

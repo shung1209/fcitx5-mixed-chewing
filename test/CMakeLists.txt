@@ -55,3 +55,13 @@ target_include_directories(decoderparity PRIVATE ../src)
 target_link_libraries(decoderparity Fcitx5::Core PkgConfig::Chewing)
 add_test(NAME mixed-decoder-port-parity
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_decoder_parity.py $<TARGET_FILE:decoderparity>)
+
+# Manual accuracy audit: mismatches are reported, not hidden as an all-pass test.
+add_executable(articleaudit articleaudit.cpp)
+target_include_directories(articleaudit PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
+target_link_libraries(articleaudit Fcitx5::Core Fcitx5::Config Fcitx5::Module::TestFrontend)
+add_dependencies(articleaudit mixedchewing)
+
+add_test(NAME mixed-article-english-preservation
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_article_english.py
+    $<TARGET_FILE:articleaudit> ${CMAKE_CURRENT_SOURCE_DIR}/corpora/user-mixed)

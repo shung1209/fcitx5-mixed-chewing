@@ -224,6 +224,8 @@ private:
   size_t decoderIndex_ = 0;
   DecodeLanguage decoderPrior_ = DecodeLanguage::Neutral;
   bool decoderNative_ = false;
+  bool decoderWordBoundary_ = false;
+  bool decoderChineseBoundary_ = false;
   bool handleMixedKey(const InputMethodEntry &entry, KeyEvent &event);
   void replayEnglish(const InputMethodEntry &entry, InputContext *ic);
   bool commitEnglish(InputContext *ic, const std::string &ending);

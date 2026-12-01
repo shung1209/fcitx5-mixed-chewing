@@ -33,6 +33,11 @@ int main() {
   auto watcher = instance.watchEvent(
       EventType::InputContextCommitString, EventWatcherPhase::PreInputMethod,
       [&](Event &event) {
+        const auto text = static_cast<CommitStringEvent &>(event).text();
+        if (actualCommits.size() >= expectedCommits.size())
+          std::cerr << "UNEXPECTED COMMIT index=" << actualCommits.size() << " text=" << text << std::endl;
+        else if (text != expectedCommits[actualCommits.size()])
+          std::cerr << "COMMIT MISMATCH expected=" << expectedCommits[actualCommits.size()] << " actual=" << text << std::endl;
         actualCommits.push_back(static_cast<CommitStringEvent &>(event).text());
       });
   instance.eventDispatcher().schedule([&]() {
@@ -140,6 +145,34 @@ int main() {
       reset(); type("qzxv"); key("BackSpace"); type("m");
       expect("qzxm"); key("Return");
     }
+    // A real separator after a first tone must not open candidates and swallow English.
+    for (auto layout : {"Default Keyboard", "Hsu's Keyboard"}) {
+      reset(); config.setValueByPath("Layout", layout); engine->setConfig(config);
+      const bool hsu = std::string(layout) == "Hsu's Keyboard";
+      type(hsu ? "cek " : "vu; ");
+      auto xiang = ic->inputPanel().preedit().toString();
+      FCITX_ASSERT(!xiang.empty());
+      expect(xiang + " "); key("space");
+      FCITX_ASSERT(!ic->inputPanel().candidateList());
+      type("support"); expect("support "); key("space");
+      type("coffee"); expect("coffee "); key("space");
+      reset(); type("e"); expect("e"); key("Control+Return");
+      for (auto word : {"me", "up"}) {
+        reset(); type(word); expect(std::string(word) + " "); key("space");
+      }
+    }
+    reset(); config.setValueByPath("Layout", "Default Keyboard"); engine->setConfig(config);
+    type("English"); expect("English "); key("space");
+    type("wu0 "); FCITX_ASSERT(ic->inputPanel().preedit().toString() == "天");
+    expect("天"); key("Return");
+    reset(); config.setValueByPath("Layout", "Hsu's Keyboard"); engine->setConfig(config);
+    expect("，"); frontend->call<ITestFrontend::sendKeyEvent>(uuid, Key(Key::keySymFromUnicode(0xff0c)), false);
+    type("mafemt "); FCITX_ASSERT(ic->inputPanel().preedit().toString() == "每天");
+    expect("每天"); key("Return");
+    reset(); expect("，"); frontend->call<ITestFrontend::sendKeyEvent>(uuid, Key(Key::keySymFromUnicode(0xff0c)), false);
+    expect(" "); key("space"); type("me");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "me");
+    expect("me "); key("space");
     // First-tone spaces must form native Chinese and keep phrase selection.
     reset(); before = actualCommits.size();
     type("e cl ");
@@ -164,6 +197,26 @@ int main() {
     ic->inputPanel().candidateList()->candidate(1).select(ic);
     auto nativeChoice = ic->inputPanel().preedit().toString();
     FCITX_ASSERT(!nativeChoice.empty()); expect(nativeChoice); key("Return");
+    reset(); type("jxj"); key("Down");
+    auto nativeList = ic->inputPanel().candidateList();
+    int zhu = -1;
+    for (int i = 0; i < nativeList->size(); ++i)
+      if (nativeList->candidate(i).text().toString() == "註") { zhu = i; break; }
+    FCITX_ASSERT(zhu >= 0);
+    nativeList->candidate(zhu).select(ic); key("End");
+    type("en");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "註ㄧㄣ") << ic->inputPanel().preedit().toString();
+    key("space");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "註音") << ic->inputPanel().preedit().toString();
+    expect("註音"); key("Return");
+    type("en");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "ㄧㄣ");
+    FCITX_ASSERT(!ic->inputPanel().candidateList());
+    expect("音"); key("Return");
+    type("en"); expect("en"); key("Control+Return");
+    // Provisional phonetics must not consume a genuine English continuation.
+    reset(); type("e "); auto nativePrefix = ic->inputPanel().preedit().toString();
+    type("english"); expect(nativePrefix + "english "); key("space");
     // English context protects lowercase abbreviations that can be Zhuyin.
     type("English"); expect("English "); key("space");
     type("cl"); expect("cl "); key("space");

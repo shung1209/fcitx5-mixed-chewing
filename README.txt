@@ -1,4 +1,4 @@
-混合酷音 v0.2.10（feature/reduce-tab 實驗分支） — 實驗版
+混合酷音 v0.2.12（feature/reduce-tab 實驗分支） — 實驗版
 
 完整操作、上下文判斷規則、安裝與限制請見 README.md。
 
