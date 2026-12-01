@@ -325,7 +325,7 @@ void logger(void * /*context*/, int /*level*/, const char *fmt, ...) {
 
 } // namespace
 
-ChewingContext *getChewingContext() {
+ChewingContext *getChewingContext(const char *userName = "chewing.sqlite3") {
   const auto &sp = StandardPaths::global();
   // Explicit override also permits fully isolated frontend integration tests.
   const char *overrideDir = std::getenv("MIXED_CHEWING_DATA_HOME");
@@ -338,7 +338,7 @@ ChewingContext *getChewingContext() {
   }
   const auto userDir = root / "mixed-chewing";
   std::filesystem::create_directories(userDir);
-  const auto userFile = (userDir / "chewing.sqlite3").string();
+  const auto userFile = (userDir / userName).string();
   const auto dictData =
       sp.locate(StandardPathsType::Data, "libchewing/tsi.dat");
   const auto sysPath = dictData.parent_path().string();
@@ -583,6 +583,30 @@ void MixedChewingEngine::chooseLanguage(InputContext *ic, bool english) {
   updateUI(ic);
 }
 
+bool MixedChewingEngine::isExplicitHsuSyllable(const std::string &keys) {
+  // Hsu's d/f/j/s encode tones 2/3/4/5. Delay this decision until a word
+  // boundary: the same letters must remain usable inside English words.
+  if (*config_.Layout != MixedChewingLayout::Hsu || keys.size() < 2 ||
+      keys.size() > 4 || keys == "is" ||
+      std::string_view("dfjs").find(keys.back()) == std::string_view::npos ||
+      !std::all_of(keys.begin(), keys.end(), [](char c) { return c >= 'a' && c <= 'z'; })) {
+    return false;
+  }
+  if (!phoneticProbe_) {
+    // Never let a speculative interpretation learn into the real user dictionary.
+    phoneticProbe_.reset(getChewingContext("phonetic-probe.dat"));
+    chewing_set_KBType(phoneticProbe_.get(), chewing_KBStr2Num("KB_HSU"));
+  }
+  auto *probe = phoneticProbe_.get();
+  chewing_Reset(probe);
+  for (size_t i = 0; i < keys.size(); ++i) {
+    chewing_handle_Default(probe, keys[i]);
+    if (chewing_keystroke_CheckIgnore(probe) || chewing_commit_Check(probe)) return false;
+    if (i + 1 < keys.size() && chewing_buffer_Check(probe)) return false;
+  }
+  return chewing_buffer_Len(probe) == 1 && !chewing_bopomofo_Check(probe);
+}
+
 bool MixedChewingEngine::handleMixedKey(const InputMethodEntry &entry, KeyEvent &event) {
   auto *ic = event.inputContext();
   const auto key = event.key();
@@ -722,6 +746,14 @@ bool MixedChewingEngine::handleMixedKey(const InputMethodEntry &entry, KeyEvent 
   }
   const bool punctuation = key.isSimple() && sym >= 0x21 && sym <= 0x7e &&
       !((sym >= 'a' && sym <= 'z') || (sym >= 'A' && sym <= 'Z') || (sym >= '0' && sym <= '9'));
+  if (key.check(FcitxKey_space) && punctuationPrefix_.empty() &&
+      !englishContext_.active() && isExplicitHsuSyllable(english_)) {
+    replayEnglish(entry, ic);
+    // The tone already completed the syllable. Do not replay this space:
+    // native Chewing would interpret it as opening the candidate list.
+    event.filterAndAccept();
+    return true;
+  }
   if ((key.check(FcitxKey_space) || key.check(FcitxKey_Return) ||
        key.check(FcitxKey_KP_Enter) || punctuation) && englishLexicon_.isWord(english_)) {
     const auto ending = key.check(FcitxKey_space) ? std::string(" ") :

@@ -220,6 +220,7 @@ private:
   std::string english_;
   bool replaying_ = false;
   bool handleCandidateKeyEvent(const KeyEvent &keyEvent) const;
+  bool isExplicitHsuSyllable(const std::string &keys);
   void updatePreeditImpl(InputContext *ic);
 
   FCITX_ADDON_DEPENDENCY_LOADER(chttrans, instance_->addonManager());
@@ -228,6 +229,7 @@ private:
   Instance *instance_;
   MixedChewingConfig config_;
   UniqueCPtr<ChewingContext, chewing_delete> context_;
+  UniqueCPtr<ChewingContext, chewing_delete> phoneticProbe_;
   TrackableObjectReference<InputContext> ic_;
   std::unique_ptr<HandlerTableEntry<EventHandler>> contextKeyWatcher_;
 };

@@ -150,6 +150,31 @@ int main() {
     type("fa"); key("Tab"); key("space");
     FCITX_ASSERT(ic->inputPanel().preedit().toString() == "非");
     expect("非"); key("Return");
+    // Tone letters may also form complete English words. In a neutral Hsu
+    // context, a boundary resolves them as Chinese without an extra Tab.
+    chewing_set_KBType(oracle.get(), chewing_KBStr2Num("KB_HSU"));
+    for (auto toned : {"fad", "bed", "bid", "led"}) {
+      chewing_Reset(oracle.get());
+      for (char c : std::string(toned)) chewing_handle_Default(oracle.get(), c);
+      FCITX_ASSERT(chewing_buffer_Len(oracle.get()) == 1) << toned;
+      FCITX_ASSERT(!chewing_bopomofo_Check(oracle.get()));
+      char *buffer = chewing_buffer_String(oracle.get());
+      std::string native(buffer); chewing_free(buffer);
+      reset(); type(toned); key("space");
+      FCITX_ASSERT(ic->inputPanel().preedit().toString() == native) << toned;
+      FCITX_ASSERT(!ic->inputPanel().candidateList());
+      expect(native); key("Return");
+      // The same keys still produce English in an English sentence.
+      reset(); type("English"); expect("English "); key("space");
+      type(toned); expect(std::string(toned) + " "); key("space");
+      reset();
+      auto capital = std::string(toned); capital[0] -= 'a' - 'A';
+      type(capital); expect(capital + " "); key("space");
+    }
+    reset(); type("is"); expect("is "); key("space");
+    reset(); type("fad"); key("BackSpace"); key("Escape");
+    FCITX_ASSERT(ic->inputPanel().preedit().empty());
+    type("python3"); expect("python3 "); key("space");
     FCITX_ASSERT(actualCommits == expectedCommits);
     instance.exit();
   });
