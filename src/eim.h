@@ -112,6 +112,7 @@ public:
   void dumpDescription(RawConfig &config) const override {
     Base::dumpDescription(config);
     config.remove("Enum");
+    config.remove("EnumI18n");
     for (size_t i = 0; i < supportedLayouts_.size(); i++) {
       config.setValueByPath(
           "Enum/" + std::to_string(i),
@@ -124,17 +125,7 @@ public:
 
 private:
   static std::vector<MixedChewingLayout> supportedLayouts() {
-    std::vector<MixedChewingLayout> supported = {MixedChewingLayout::Default};
-    auto defaultNum = chewing_KBStr2Num(builtin_keymaps[0]);
-    for (size_t i = 1; i < MixedChewingLayoutI18NAnnotation::enumLength; i++) {
-      auto num = chewing_KBStr2Num(builtin_keymaps[i]);
-      if (num == defaultNum) {
-        continue;
-      }
-      supported.push_back(static_cast<MixedChewingLayout>(i));
-    }
-
-    return supported;
+    return {MixedChewingLayout::Default, MixedChewingLayout::Hsu};
   }
   std::vector<MixedChewingLayout> supportedLayouts_ = supportedLayouts();
 };

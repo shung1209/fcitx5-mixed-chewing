@@ -22,7 +22,7 @@ fcitx5 -rd
 
 ## v0.2.4 更新
 
-新增標準注音的混輸判斷與回歸測試。沿用同一個引擎與英文詞庫，鍵盤配置可選標準注音或許氏；預設仍為許氏，既有設定不變。
+新增標準注音的混輸判斷與回歸測試。沿用同一個引擎與英文詞庫，鍵盤配置選單僅保留標準注音（Default Keyboard）與許氏（Hsu's Keyboard）；預設仍為許氏，既有設定不變。
 
 在 Fcitx 5 的「混合酷音」設定中，將 **Keyboard Layout／鍵盤配置** 改成 **Default Keyboard（標準注音）**；許氏則選 **Hsu's Keyboard**。設定檔 `~/.config/fcitx5/conf/mixed-chewing.conf` 對應：
 
