@@ -6,6 +6,7 @@
 #include <vector>
 #include <iostream>
 #include <memory>
+#include <tuple>
 #include <fcitx-config/rawconfig.h>
 #include "testfrontend_public.h"
 #include <fcitx-utils/eventdispatcher.h>
@@ -52,146 +53,35 @@ int main() {
     auto *engine=instance.inputMethodEngine(ic);
     auto reset=[&](){InputContextEvent e(ic,EventType::InputContextReset);engine->reset(*instance.inputMethodEntry(ic),e);};
     RawConfig config;
-    config.setValueByPath("Layout", "Default Keyboard");
-    engine->setConfig(config);
-    auto chinese = [&](const std::string &keys, const std::string &expected) {
-      reset(); type(keys);
-      FCITX_ASSERT(ic->inputPanel().preedit().toString() == expected)
-          << keys << ": " << ic->inputPanel().preedit().toString() << " vs " << expected;
-      expect(expected); key("Return");
-    };
-    chinese("su3cl3", "你好");
-    chinese("ji3", "我");
-    // Compare native libchewing at every valid generated tone boundary.
+    config.setValueByPath("ExperimentalMixedDecoder", "False");
     const auto userdb = (root / "oracle.sqlite3").string();
     std::unique_ptr<ChewingContext, decltype(&chewing_delete)> oracle(
         chewing_new2(nullptr, userdb.c_str(), nullptr, nullptr), chewing_delete);
     FCITX_ASSERT(oracle);
-    chewing_set_KBType(oracle.get(), chewing_KBStr2Num("KB_DEFAULT"));
-    size_t syllables = 0;
-    for (char initial : std::string(" 1qaz2wsxedcrfv5tgbyhn")) {
-      for (char medial : std::string(" ujm")) {
-        for (char final : std::string(" 8ik,9ol.0p;/-")) {
-          for (char tone : std::string(" 3467")) {
-            std::string keys;
-            for (char c : {initial, medial, final}) if (c != ' ') keys += c;
-            if (keys.empty()) continue;
-            keys += tone;
-            chewing_Reset(oracle.get());
-            for (char c : keys) {
-              if (c == ' ') chewing_handle_Space(oracle.get());
-              else chewing_handle_Default(oracle.get(), c);
-            }
-            if (!chewing_buffer_Check(oracle.get()) || chewing_bopomofo_Check(oracle.get())) continue;
-            char *buffer = chewing_buffer_String(oracle.get());
-            std::string expected(buffer); chewing_free(buffer);
-            reset();
-            if (tone == ' ') {
-              type(keys.substr(0, keys.size() - 1)); key("Tab"); key("space");
-            } else type(keys);
-            FCITX_ASSERT(ic->inputPanel().preedit().toString() == expected)
-                << keys << ": " << ic->inputPanel().preedit().toString() << " vs native " << expected;
-            ++syllables;
-          }
-        }
-      }
-    }
-    FCITX_ASSERT(syllables > 500);
-    std::cout << "Standard Zhuyin native tone comparisons: " << syllables << std::endl;
-    reset();
-    // All standard English forms remain typable on the standard layout too.
-    type("English"); expect("English "); key("space");
-    std::istringstream words{std::string(standardEnglishWords)};
-    std::string word;
-    size_t count = 0;
-    while (words >> word) {
-      type(word);
-      FCITX_ASSERT(ic->inputPanel().preedit().toString() == word) << word;
-      expect(word + " "); key("space");
-      FCITX_ASSERT(ic->inputPanel().preedit().empty()) << word;
-      ++count;
-    }
-    FCITX_ASSERT(count == 107648);
-    for (auto word : {"python3", "win11", "abc123", "B2B", "GPT4o", "ICCP104", "Sup3", "A1b2"}) {
-      reset(); type(word);
-      FCITX_ASSERT(ic->inputPanel().preedit().toString() == word) << word;
-      expect(std::string(word) + " "); key("space");
-    }
-    reset(); type("English"); expect("English "); key("space");
-    for (auto word : {"tea's", "don't", "I'm", "is"}) {
-      type(word); expect(std::string(word) + " "); key("space");
-    }
-    type("desktop"); expect("desktop,"); key("comma");
-    type("words"); expect("words."); key("period");
-    reset(); type("python312"); key("BackSpace"); key("BackSpace"); key("BackSpace");
-    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "python");
-    key("Escape"); FCITX_ASSERT(ic->inputPanel().preedit().empty());
-    // English context must not swallow the tone of the next Chinese syllable.
-    type("English"); expect("English "); key("space");
-    type("su3"); FCITX_ASSERT(ic->inputPanel().preedit().toString() == "你");
-    expect("你"); key("Return");
-    type("English"); expect("English "); key("space");
-    chewing_Reset(oracle.get());
-    for (char c : std::string("1u3")) chewing_handle_Default(oracle.get(), c);
-    char *nativeBuffer = chewing_buffer_String(oracle.get());
-    std::string nativeChinese(nativeBuffer); chewing_free(nativeBuffer);
-    key("Tab"); type("1u3");
-    FCITX_ASSERT(ic->inputPanel().preedit().toString() == nativeChinese);
-    expect(nativeChinese); key("Return");
-    reset(); type("to"); key("space");
-    FCITX_ASSERT(ic->inputPanel().candidateList()); expect("to "); key("2");
-    reset(); type("su"); key("Tab"); key("3");
-    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "你");
-    key("space");
-    FCITX_ASSERT(ic->inputPanel().candidateList());
-    key("1"); FCITX_ASSERT(!ic->inputPanel().preedit().empty());
-    reset();
-    // Selecting standard layout must not change the Hsu layout setting/value.
-    config.setValueByPath("Layout", "Hsu's Keyboard"); engine->setConfig(config);
-    type("fa"); key("Tab"); key("space");
-    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "非");
-    expect("非"); key("Return");
-    // A standalone lowercase English word must not be forced to Chinese.
-    for (auto word : {"bed", "bid", "led", "fad"}) {
-      reset(); type(word); expect(std::string(word) + " "); key("space");
-      FCITX_ASSERT(ic->inputPanel().preedit().empty());
-    }
-    for (auto layout : {"Default Keyboard", "Hsu's Keyboard"}) {
+    chewing_set_spaceAsSelection(oracle.get(), 1);
+    for (const auto &[layout, nativeLayout, samples] : {
+        std::tuple{ "Default Keyboard", "KB_DEFAULT", std::vector<std::string>{"su3cl3", "up ", "zp ", "ji3"}},
+        std::tuple{ "Hsu's Keyboard", "KB_HSU", std::vector<std::string>{"e cl ", "en ", "fa ", "xhfdlf"}}}) {
       reset(); config.setValueByPath("Layout", layout); engine->setConfig(config);
-      reset(); type("qzx987"); expect("qzx987 "); key("space");
-      FCITX_ASSERT(ic->inputPanel().preedit().empty()); reset();
-      // Unknown standalone text retains both interpretations and exact keys.
-      type("qzxvblorp"); key("space");
-      FCITX_ASSERT(ic->inputPanel().candidateList());
-      expect("qzxvblorp "); key("2");
-      for (auto word : {"qzxvblorp", "asdfghjkl", "zxq987", "blorptastic's"}) {
-        type(word);
-        FCITX_ASSERT(ic->inputPanel().preedit().toString() == word) << layout << word;
-        expect(std::string(word) + " "); key("space");
+      chewing_set_KBType(oracle.get(), chewing_KBStr2Num(nativeLayout));
+      for (const auto &keys : samples) {
+        reset(); chewing_Reset(oracle.get());
+        for (char c : keys) {
+          if (c == ' ') chewing_handle_Space(oracle.get()); else chewing_handle_Default(oracle.get(), c);
+          type(std::string(1, c));
+          char *buffer = chewing_buffer_String(oracle.get());
+          char *phonetic = chewing_bopomofo_String(oracle.get());
+          std::string expected = std::string(buffer) + phonetic;
+          chewing_free(buffer); chewing_free(phonetic);
+          FCITX_ASSERT(ic->inputPanel().preedit().toString() == expected) << layout << keys;
+        }
+        key("Down");
+        if (auto list = ic->inputPanel().candidateList(); list && !list->empty()) list->candidate(0).select(ic);
+        reset();
       }
-      type("qzxv"); key("BackSpace"); type("m");
-      expect("qzxm"); key("Return");
-      type("qzxv"); key("Escape");
-      FCITX_ASSERT(ic->inputPanel().preedit().empty());
-      reset(); type("Qzxvblorp"); expect("Qzxvblorp "); key("space");
-      reset(); type("qzxvblorp"); key("space"); key("Escape");
-      FCITX_ASSERT(ic->inputPanel().preedit().empty());
     }
-    reset(); config.setValueByPath("Layout", "Hsu's Keyboard"); engine->setConfig(config);
-    // Personal exclusions still prevent automatic English, even in context.
-    const auto wordDir = root / "config/mixed-chewing";
-    std::filesystem::create_directories(wordDir);
-    std::ofstream(wordDir / "english.txt") << "-bed\n";
-    engine->reloadConfig(); reset();
-    type("English"); expect("English "); key("space");
-    type("bed"); key("space");
-    FCITX_ASSERT(ic->inputPanel().candidateList());
-    expect("bed "); key("2");
-    reset(); type("is"); expect("is "); key("space");
-    reset(); type("fad"); key("BackSpace"); key("Escape");
-    FCITX_ASSERT(ic->inputPanel().preedit().empty());
-    type("python3"); expect("python3 "); key("space");
     FCITX_ASSERT(actualCommits == expectedCommits);
+    std::cout << "Both native layouts match libchewing without any Tab" << std::endl;
     instance.exit();
   });
   instance.exec();

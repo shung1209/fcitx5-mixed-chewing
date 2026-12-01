@@ -39,7 +39,7 @@ add_executable(teststandard teststandard.cpp)
 target_include_directories(teststandard PRIVATE ../src ${CMAKE_CURRENT_BINARY_DIR})
 target_link_libraries(teststandard Fcitx5::Core Fcitx5::Config Fcitx5::Module::TestFrontend PkgConfig::Chewing)
 add_dependencies(teststandard mixedchewing)
-add_test(NAME standard-zhuyin-mixed-input COMMAND teststandard)
+add_test(NAME native-layout-libchewing-parity COMMAND teststandard)
 
 add_test(NAME mixed-decoder-prototype
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_decoder_prototype.py)

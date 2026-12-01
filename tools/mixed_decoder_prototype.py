@@ -43,6 +43,12 @@ def standard_shape(keys):
     return bool(keys)
 
 
+def closing_quote(keys, index):
+    return index < len(keys) and keys[index] == "'" and index > 0 and (
+        keys[index - 1].isalpha() or keys[index - 1].isdigit()) and (
+        index + 1 == len(keys) or not (keys[index + 1].isalpha() or keys[index + 1].isdigit()))
+
+
 class NativeProbe:
     def __init__(self, layout):
         library = ctypes.util.find_library('chewing')
@@ -179,7 +185,7 @@ class Decoder:
                 if raw[0].isalpha() and all(c.isalpha() or c.isdigit() or c == "'" for c in raw):
                     listed = raw.lower() in self.words and (len(raw) > 1 or raw in ("a", "I"))
                     known = listed
-                    boundary = end == len(keys) or keys[end] == ' '
+                    boundary = end == len(keys) or (not keys[end].isalnum() and (keys[end] != "'" or closing_quote(keys, end)))
                     # Short rare spellings/abbreviations are weak evidence for
                     # an internal switch, though valid as complete English words.
                     if not boundary and len(raw) <= 3 and raw.lower() not in self.common_words:
@@ -200,7 +206,8 @@ class Decoder:
                             base.lower() in self.words or digit_run >= 2))
                     score = 2 * len(raw) + 4 if known else .6 * len(raw) - 2
                     bonus = 2 * len(raw) if known and boundary else 0
-                    if explicit_word_boundary and listed and start == 0 and keys[end:] in ('', ' '):
+                    if explicit_word_boundary and listed and start == 0 and all(
+                            not (c.isalpha() or c.isdigit()) for c in keys[end:]):
                         score += bonus
                         bonus = 0
                     edges.append((end, Segment(raw, 'english', raw), score, bonus))
@@ -214,7 +221,7 @@ class Decoder:
             if pending:
                 edges.append((len(keys), Segment(tail, 'pending', pending), .4 * len(tail) - 1, 0))
             # Preserve punctuation literally when it is not part of a syllable.
-            if not keys[start].isalnum() and keys[start] not in " '":
+            if not keys[start].isalnum() and keys[start] != " " and (keys[start] != "'" or closing_quote(keys, start)):
                 edges.append((start + 1, Segment(keys[start], 'separator', keys[start]), -1, 0))
             for previous, analyses in list(states[start].items()):
                 for analysis in analyses:

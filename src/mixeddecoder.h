@@ -120,6 +120,11 @@ public:
     return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
   }
   static bool digit(char c) { return c >= '0' && c <= '9'; }
+  static bool closingQuote(std::string_view keys, size_t i) {
+    return i < keys.size() && keys[i] == '\'' && i > 0 &&
+        (alpha(keys[i - 1]) || digit(keys[i - 1])) &&
+        (i + 1 == keys.size() || (!alpha(keys[i + 1]) && !digit(keys[i + 1])));
+  }
   static bool shape(std::string_view keys) {
     int previous = -1;
     if (keys.empty())
@@ -180,7 +185,9 @@ public:
           for (auto &c : lower)
             if (c >= 'A' && c <= 'Z')
               c += 'a' - 'A';
-          const bool boundary = end == keys.size() || keys[end] == ' ';
+          const bool boundary = end == keys.size() ||
+              (!alpha(keys[end]) && !digit(keys[end]) &&
+               (keys[end] != '\'' || closingQuote(keys, end)));
           const bool listed = listedEnglishWord(raw);
           bool known = listed;
           if (!boundary && raw.size() <= 3 && !common_.contains(lower))
@@ -200,7 +207,9 @@ public:
           double score = known ? 2 * raw.size() + 4 : .6 * raw.size() - 2;
           const bool wholeWordAfterSeparator =
               explicitWordBoundary && listed && start == 0 &&
-              (end == keys.size() || (end + 1 == keys.size() && keys[end] == ' '));
+              std::all_of(keys.begin() + end, keys.end(), [](char c) {
+                return !alpha(c) && !digit(c);
+              });
           const double completionBonus = known && boundary ? 2 * raw.size() : 0;
           if (wholeWordAfterSeparator) score += completionBonus;
           edges.push_back({end, {raw, raw, DecodeLanguage::English}, score,
@@ -222,7 +231,7 @@ public:
                          .4 * tail.size() - 1});
       }
       if (!alpha(keys[start]) && !digit(keys[start]) && keys[start] != ' ' &&
-          keys[start] != '\'')
+          (keys[start] != '\'' || closingQuote(keys, start)))
         edges.push_back({start + 1,
                          {keys.substr(start, 1), keys.substr(start, 1),
                           DecodeLanguage::Separator},

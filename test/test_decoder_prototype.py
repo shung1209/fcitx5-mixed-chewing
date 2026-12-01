@@ -100,6 +100,11 @@ class DecoderTests(unittest.TestCase):
         self.assertTrue(any(s.language == 'pending' for a in before for s in a.segments))
         self.assertEqual(self.standard.decode('callsu3')[0].text, 'call你')
 
+    def test_english_punctuation_and_closing_quotes(self):
+        for decoder in (self.standard, self.hsu):
+            for keys in ("herself,", "ordered';", "can't", "tea's", "dogs'"):
+                self.assertEqual(decoder.decode(keys, 'english', True)[0].text, keys)
+
     def test_limits(self):
         self.assertEqual(self.standard.decode('')[-1].text, '')
         with self.assertRaises(ValueError):

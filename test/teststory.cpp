@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 #include "testdir.h"
 #include "testfrontend_public.h"
+#include <fcitx-config/rawconfig.h>
+#include <fcitx/inputmethodengine.h>
 #include <fcitx-utils/eventdispatcher.h>
 #include <fcitx-utils/log.h>
 #include <fcitx-utils/testing.h>
@@ -55,6 +57,9 @@ int main() {
         frontend->call<ITestFrontend::pushCommitExpectation>(text);
       });
     frontend->call<ITestFrontend::sendKeyEvent>(uuid,Key("Control+space"),false);
+    RawConfig config;
+    config.setValueByPath("ExperimentalMixedDecoder", "True");
+    instance.inputMethodEngine(ic)->setConfig(config);
     for (const auto file : {"carroll-alice.txt", "chesterton-brown.txt"}) {
       auto expected=normalize(read(std::filesystem::path(TESTING_SOURCE_DIR)/"test/corpora"/file));
       delivered.clear();

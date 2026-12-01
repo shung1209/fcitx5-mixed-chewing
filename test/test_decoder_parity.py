@@ -29,7 +29,7 @@ for layout in ('standard', 'hsu'):
                   for base in ('sensor', 'relay', 'feeder', 'meter', 'control', 'station',
                                'device', 'project', 'custom', 'model', 'node', 'worker')
                   for suffix in ('42', '104', '987', '2026', '20b')]
-        cases += [(word, prior) for word in ('bed', 'callsu', 'qzxvblorp', 'xyz987', 'hello world')
+        cases += [(word, prior) for word in ('bed', 'callsu', 'qzxvblorp', 'xyz987', 'hello world', "herself,", "ordered';", "tea's", "dogs'")
                   for prior in ('neutral', 'english', 'chinese')]
         cases += [(keys, 'neutral') for keys in ('ji32/32/3callsu3', 'xhfdlfdlfcallnef', 'x' * 128)]
         for keys, prior in cases:

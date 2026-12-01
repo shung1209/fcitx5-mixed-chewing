@@ -1095,7 +1095,8 @@ void MixedChewingEngine::keyEvent(const InputMethodEntry &entry,
 
   if (!replaying_) {
     if (handleDecodedKey(entry, keyEvent)) return;
-    if (!decoderNative_ && handleMixedKey(entry, keyEvent)) return;
+    // With experimental mixing disabled, all keys go directly to Chewing.
+    // Do not fall back to the old English-buffering implementation.
   }
   chewing_set_easySymbolInput(ctx, 0);
   CHEWING_DEBUG() << "KeyEvent: " << keyEvent.key().toString();

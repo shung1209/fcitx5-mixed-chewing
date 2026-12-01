@@ -252,7 +252,7 @@ int main() {
     reset(); type("bedcallfaj"); expect("鼻call費"); key("Control+v");
     // Disabling the preview restores the original Hsu input path.
     reset(); config.setValueByPath("ExperimentalMixedDecoder", "False"); engine->setConfig(config);
-    type("fa"); key("Tab"); key("space");
+    type("fa"); key("space");
     FCITX_ASSERT(ic->inputPanel().preedit().toString() == "非");
     expect("非"); key("Return");
     FCITX_ASSERT(actualCommits == expectedCommits);

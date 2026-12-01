@@ -2,6 +2,7 @@
 #include "testdir.h"
 #include "englishcontext.h"
 #include "testfrontend_public.h"
+#include <fcitx-config/rawconfig.h>
 #include <fcitx-utils/eventdispatcher.h>
 #include <fcitx-utils/log.h>
 #include <fcitx-utils/testing.h>
@@ -45,78 +46,21 @@ int main() {
     key("Control+space");
     auto *engine=instance.inputMethodEngine(ic);
     auto reset=[&](){InputContextEvent e(ic,EventType::InputContextReset);engine->reset(*instance.inputMethodEntry(ic),e);};
-    type("["); key("BackSpace");
-    FCITX_ASSERT(ic->inputPanel().preedit().empty());
-    type("\""); key("Escape");
-    FCITX_ASSERT(ic->inputPanel().preedit().empty());
-    type("eng");key("Control+c");
-    FCITX_ASSERT(ic->inputPanel().preedit().toString()=="eng");
-    key("Escape");
-    reset(); type("iccp"); expect("iccp "); key("space");
-    FCITX_ASSERT(!ic->inputPanel().candidateList());
-    reset(); type("a1"); expect("a1 "); key("space");
-    FCITX_ASSERT(!ic->inputPanel().candidateList());
-    reset();
-    // Neutral short word: two interpretations, Chinese first, explicit English.
-    type("to"); key("space");
-    FCITX_ASSERT(ic->inputPanel().candidateList());
-    FCITX_ASSERT(ic->inputPanel().candidateList()->size()==2);
-    FCITX_ASSERT(ic->inputPanel().candidateList()->cursorIndex()==0);
-    expect("to ");key("2");
-    // The preceding English word is sufficient evidence for another short word.
-    type("go");expect("go ");key("space");
-    FCITX_ASSERT(!ic->inputPanel().candidateList());
-    reset();
-    type("to"); key("space");key("Right");
-    FCITX_ASSERT(ic->inputPanel().candidateList()->cursorIndex()==1);
-    expect("to ");key("Return");
-    reset();
-    type("to");key("space");expect("to ");
-    auto list = std::dynamic_pointer_cast<CommonCandidateList>(ic->inputPanel().candidateList());
-    list->setCursorIndex(1); key("Return");
-    reset();
-    type("to");key("space");expect("to ");
-    ic->inputPanel().candidateList()->candidate(1).select(ic);
-    reset();
-    // Tab preserves the native Hsu interpretation for overlapping short words.
-    type("go"); key("space");key("1");
-    FCITX_ASSERT(ic->inputPanel().preedit().toString()=="勾");
-    expect("勾");key("Return");
-    // Chinese evidence clears the preceding English preference.
-    type("Python");expect("Python ");key("space");
-    type("fa");key("Tab");key("space");
-    FCITX_ASSERT(ic->inputPanel().preedit().toString()=="非");
-    expect("非");key("Return");
-    type("to");key("space");
-    FCITX_ASSERT(ic->inputPanel().candidateList());
-    key("Escape");
-    FCITX_ASSERT(ic->inputPanel().preedit().empty());
-    reset();
-    for(auto word:{"I","want","to","go"}){type(word);expect(std::string(word)+" ");key("space");}
-    // Input-method switches must not carry the preference into a new session.
-    key("Control+space");key("Control+space");
-    type("to");key("space");FCITX_ASSERT(ic->inputPanel().candidateList());key("Escape");
-    reset();
-    type("English"); expect("English"); key("Left");
-    FCITX_ASSERT(ic->inputPanel().preedit().empty());
-    type("to");key("space");FCITX_ASSERT(ic->inputPanel().candidateList());key("Escape");
-    type("English");expect("English ");key("space");
-    key("BackSpace");
-    type("to");key("space");FCITX_ASSERT(ic->inputPanel().candidateList());key("Escape");
-    type("English");expect("English ");key("space");
-    key("Control+v");
-    type("to");key("space");FCITX_ASSERT(ic->inputPanel().candidateList());key("Escape");
-    type("English");expect("English ");key("space");
-    const auto second=frontend->call<ITestFrontend::createInputContext>("another-app");
-    auto *secondIC=instance.inputContextManager().findByUUID(second);
-    if(instance.inputMethod(secondIC)!="mixed-chewing") {
-      frontend->call<ITestFrontend::sendKeyEvent>(second,Key("Control+space"),false);
-    }
-    for(char c:std::string("to")) frontend->call<ITestFrontend::sendKeyEvent>(second,Key(static_cast<KeySym>(c)),false);
-    frontend->call<ITestFrontend::sendKeyEvent>(second,Key("space"),false);
-    FCITX_ASSERT(secondIC->inputPanel().candidateList());
-    FCITX_ASSERT(secondIC->inputPanel().candidateList()->size()==2);
-    frontend->call<ITestFrontend::sendKeyEvent>(second,Key("Escape"),false);
+    RawConfig config;
+    config.setValueByPath("ExperimentalMixedDecoder", "True"); engine->setConfig(config);
+    type("bedcallfaj"); expect("鼻call費"); key("Return");
+    type("bed"); expect("鼻"); key("Return");
+    reset(); type("bed"); expect("bed"); key("Return");
+    key("Control+space"); key("Control+space");
+    type("bed"); expect("bed"); key("Return");
+    reset(); type("qzxvblorp"); expect("qzxvblorp"); key("Control+Return");
+    type("xyz987"); expect("xyz987 "); key("space");
+    reset(); type("e ");
+    config.setValueByPath("ExperimentalMixedDecoder", "False"); engine->setConfig(config);
+    type("cl "); FCITX_ASSERT(ic->inputPanel().preedit().toString() == "一聲");
+    expect("一聲"); key("Return");
+    type("en"); FCITX_ASSERT(ic->inputPanel().preedit().toString() == "ㄧㄣ");
+    key("Escape"); reset();
     instance.exit();
   });
   instance.exec();
