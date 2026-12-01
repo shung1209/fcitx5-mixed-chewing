@@ -1,0 +1,332 @@
+// SPDX-License-Identifier: LGPL-2.1-or-later
+#pragma once
+#include "englishlexicon.h"
+#include <algorithm>
+#include <array>
+#include <chewing.h>
+#include <fcitx-utils/utf8.h>
+#include <cmath>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <vector>
+
+namespace fcitx {
+enum class DecodeLanguage {
+  Neutral,
+  English,
+  Chinese,
+  Pending,
+  Separator,
+  Raw
+};
+struct DecodeSegment {
+  std::string keys, text;
+  DecodeLanguage language;
+};
+struct DecodeAnalysis {
+  double score = 0;
+  std::vector<DecodeSegment> segments;
+  std::string text() const {
+    std::string result;
+    for (const auto &segment : segments)
+      result += segment.text;
+    return result;
+  }
+};
+
+// Native port of tools/mixed_decoder_prototype.py. No subprocess or Python in
+// the key path. The probe owns a separate dictionary and never commits/learns.
+class MixedDecoder {
+public:
+  MixedDecoder(ChewingContext *probe, const EnglishLexicon &lexicon)
+      : probe_(probe, chewing_delete), lexicon_(lexicon) {
+    std::istringstream common{std::string(dailyEnglishWords)};
+    std::string word;
+    while (common >> word)
+      common_.insert(word);
+  }
+  void layout(bool hsu) {
+    if (!initialized_ || hsu_ != hsu) {
+      hsu_ = hsu;
+      initialized_ = true;
+      cache_.clear();
+      phraseCache_.clear();
+      chewing_set_KBType(probe_.get(),
+                         chewing_KBStr2Num(hsu ? "KB_HSU" : "KB_DEFAULT"));
+    }
+  }
+  void refineChinese(DecodeAnalysis &analysis) {
+    for (size_t start = 0; start < analysis.segments.size();) {
+      if (analysis.segments[start].language != DecodeLanguage::Chinese) { ++start; continue; }
+      size_t end = start;
+      std::string key;
+      while (end < analysis.segments.size() && analysis.segments[end].language == DecodeLanguage::Chinese)
+        key += analysis.segments[end++].keys;
+      if (end - start < 2) { start = end; continue; }
+      std::string text;
+      auto cached = phraseCache_.find(key);
+      if (cached != phraseCache_.end()) text = cached->second;
+      else {
+        auto *ctx = probe_.get();
+        const size_t window = std::clamp(chewing_get_maxChiSymbolLen(ctx), 1, 128);
+        bool valid = true;
+        for (size_t chunk = start; chunk < end && valid; chunk += window) {
+          chewing_Reset(ctx);
+          for (size_t i = chunk; i < std::min(end, chunk + window) && valid; ++i) {
+            for (unsigned char c : analysis.segments[i].keys) {
+              if (c == ' ') chewing_handle_Space(ctx); else chewing_handle_Default(ctx, c);
+              if (chewing_keystroke_CheckIgnore(ctx) || chewing_commit_Check(ctx)) { valid = false; break; }
+            }
+          }
+          if (valid && !chewing_bopomofo_Check(ctx)) text += nativeString(true);
+          else valid = false;
+        }
+        if (!valid) text.clear();
+        if (phraseCache_.size() >= 512) phraseCache_.clear();
+        phraseCache_[key] = text;
+      }
+      // Never change segment boundaries or lose keys while improving glyphs.
+      if (utf8::lengthValidated(text) == end - start) {
+        size_t offset = 0;
+        for (size_t i = start; i < end; ++i) {
+          auto bytes = utf8::ncharByteLength(text.begin() + offset, 1);
+          analysis.segments[i].text = text.substr(offset, bytes);
+          offset += bytes;
+        }
+      }
+      start = end;
+    }
+  }
+  std::string completedChineseKeys(const std::string &keys) {
+    if (!inspect(keys, true).empty()) return keys;
+    if (!inspect(keys + " ", true).empty()) return keys + " ";
+    return {};
+  }
+  bool preferFirstTone(const std::string &keys, DecodeLanguage prior) {
+    if (prior == DecodeLanguage::English || keys.empty() ||
+        !std::all_of(keys.begin(), keys.end(), [](char c) { return c >= 'a' && c <= 'z'; })) return false;
+    if (inspect(keys + " ", true).empty()) return false;
+    return prior == DecodeLanguage::Chinese || !common_.contains(keys);
+  }
+  static bool alpha(char c) {
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+  }
+  static bool digit(char c) { return c >= '0' && c <= '9'; }
+  static bool shape(std::string_view keys) {
+    int previous = -1;
+    if (keys.empty())
+      return false;
+    for (char c : keys) {
+      int category = -1;
+      if (std::string_view("1qaz2wsxedcrfv5tgbyhn").find(c) !=
+          std::string_view::npos)
+        category = 0;
+      else if (std::string_view("ujm").find(c) != std::string_view::npos)
+        category = 1;
+      else if (std::string_view("8ik,9ol.0p;/-").find(c) !=
+               std::string_view::npos)
+        category = 2;
+      if (category <= previous)
+        return false;
+      previous = category;
+    }
+    return true;
+  }
+  std::vector<DecodeAnalysis> decode(const std::string &keys,
+                                     DecodeLanguage prior) {
+    if (keys.size() > 128)
+      return {{-1000, {{keys, keys, DecodeLanguage::Raw}}}};
+    using Bucket = std::vector<DecodeAnalysis>;
+    std::vector<std::array<Bucket, 6>> states(keys.size() + 1);
+    states[0][0].push_back({});
+    auto push = [&](size_t end, DecodeAnalysis analysis) {
+      auto &bucket =
+          states[end][static_cast<size_t>(analysis.segments.back().language)];
+      bucket.push_back(std::move(analysis));
+      std::stable_sort(
+          bucket.begin(), bucket.end(),
+          [](const auto &a, const auto &b) { return a.score > b.score; });
+      if (bucket.size() > 6)
+        bucket.resize(6);
+    };
+    struct Edge {
+      size_t end;
+      DecodeSegment segment;
+      double score;
+    };
+    for (size_t start = 0; start < keys.size(); ++start) {
+      std::vector<Edge> edges;
+      if (keys[start] == ' ')
+        edges.push_back({start + 1, {" ", " ", DecodeLanguage::Separator}, 0});
+      for (size_t end = start + 1; end <= std::min(keys.size(), start + 64);
+           ++end) {
+        auto raw = keys.substr(start, end - start);
+        bool latin = alpha(raw.front()) &&
+                     std::all_of(raw.begin(), raw.end(), [](char c) {
+                       return alpha(c) || digit(c) || c == '\'';
+                     });
+        if (latin) {
+          auto lower = raw;
+          for (auto &c : lower)
+            if (c >= 'A' && c <= 'Z')
+              c += 'a' - 'A';
+          const bool boundary = end == keys.size() || keys[end] == ' ';
+          bool known = lexicon_.isListedWord(raw) &&
+                       (raw.size() > 1 || raw == "a" || raw == "I");
+          if (!boundary && raw.size() <= 3 && !common_.contains(lower))
+            known = false;
+          auto firstDigit = raw.find_first_of("0123456789");
+          if (firstDigit != std::string::npos && firstDigit) {
+            auto base = raw.substr(0, firstDigit);
+            bool phonetic = hsu_ ? !inspect(base, false).empty() : shape(base);
+            size_t run = 0;
+            while (firstDigit + run < raw.size() &&
+                   digit(raw[firstDigit + run]))
+              ++run;
+            known = known ||
+                    (!phonetic && (lexicon_.isListedWord(base) || run >= 2));
+          }
+          double score = known ? 2 * raw.size() + 4 : .6 * raw.size() - 2;
+          if (known && prior != DecodeLanguage::Chinese && boundary)
+            score += 2 * raw.size();
+          if (lexicon_.isExcluded(raw))
+            score = .6 * raw.size() - 2;
+          edges.push_back({end, {raw, raw, DecodeLanguage::English}, score});
+        }
+        if (raw.size() <= 5) {
+          auto text = inspect(raw, true);
+          if (!text.empty())
+            edges.push_back({end,
+                             {raw, text, DecodeLanguage::Chinese},
+                             2 + 2.5 * raw.size()});
+        }
+      }
+      auto tail = keys.substr(start);
+      if (!inspect(tail, false).empty()) {
+        // An unfinished syllable stays as raw keys in the live preview/commit.
+        edges.push_back({keys.size(),
+                         {tail, tail, DecodeLanguage::Pending},
+                         .4 * tail.size() - 1});
+      }
+      if (!alpha(keys[start]) && !digit(keys[start]) && keys[start] != ' ' &&
+          keys[start] != '\'')
+        edges.push_back({start + 1,
+                         {keys.substr(start, 1), keys.substr(start, 1),
+                          DecodeLanguage::Separator},
+                         -1});
+      for (size_t previous = 0; previous < states[start].size(); ++previous) {
+        for (const auto &analysis : states[start][previous]) {
+          for (const auto &edge : edges) {
+            if (previous == static_cast<size_t>(DecodeLanguage::English) &&
+                edge.segment.language == DecodeLanguage::English)
+              continue;
+            auto previousLanguage = prior;
+            for (auto it = analysis.segments.rbegin();
+                 it != analysis.segments.rend(); ++it) {
+              if (it->language != DecodeLanguage::Separator &&
+                  it->language != DecodeLanguage::Pending) {
+                previousLanguage = it->language;
+                break;
+              }
+            }
+            auto current = edge.segment.language == DecodeLanguage::Pending
+                               ? DecodeLanguage::Chinese
+                               : edge.segment.language;
+            double continuity =
+                previousLanguage == current
+                    ? 1
+                    : ((previousLanguage == DecodeLanguage::English ||
+                        previousLanguage == DecodeLanguage::Chinese) &&
+                               (current == DecodeLanguage::English ||
+                                current == DecodeLanguage::Chinese)
+                           ? -.8
+                           : 0);
+            auto next = analysis;
+            next.score += edge.score + continuity;
+            next.segments.push_back(edge.segment);
+            push(edge.end, std::move(next));
+          }
+        }
+      }
+    }
+    std::vector<DecodeAnalysis> results;
+    for (auto &bucket : states.back())
+      for (auto &analysis : bucket)
+        results.push_back(std::move(analysis));
+    std::stable_sort(
+        results.begin(), results.end(),
+        [](const auto &a, const auto &b) { return a.score > b.score; });
+    if (results.size() > 6)
+      results.resize(6);
+    results.push_back({-1000, {{keys, keys, DecodeLanguage::Raw}}});
+    return results;
+  }
+
+private:
+  std::string nativeString(bool buffer) {
+    auto *value = buffer ? chewing_buffer_String(probe_.get())
+                         : chewing_bopomofo_String(probe_.get());
+    std::string result = value ? value : "";
+    chewing_free(value);
+    return result;
+  }
+  std::string inspect(const std::string &keys, bool complete) {
+    if (keys.empty() || keys.size() > (hsu_ ? 4 : 5))
+      return {};
+    const std::string cacheKey = (complete ? "C" : "P") + keys;
+    if (auto it = cache_.find(cacheKey); it != cache_.end())
+      return it->second;
+    auto compute = [&]() -> std::string {
+      if (complete &&
+          std::string_view(hsu_ ? " dfjs" : " 3467").find(keys.back()) ==
+              std::string_view::npos)
+        return {};
+      if (!hsu_ &&
+          !shape(complete ? std::string_view(keys).substr(0, keys.size() - 1)
+                          : std::string_view(keys)))
+        return {};
+      if (hsu_ && !std::all_of(keys.begin(), keys.end(), [](char c) {
+            return (c >= 'a' && c <= 'z') || c == ' ';
+          }))
+        return {};
+      auto *ctx = probe_.get();
+      chewing_Reset(ctx);
+      size_t previousSize = 0;
+      for (size_t i = 0; i < keys.size(); ++i) {
+        if (keys[i] == ' ')
+          chewing_handle_Space(ctx);
+        else
+          chewing_handle_Default(ctx, static_cast<unsigned char>(keys[i]));
+        if (chewing_keystroke_CheckIgnore(ctx) || chewing_commit_Check(ctx))
+          return {};
+        if (i + 1 < keys.size() && chewing_buffer_Len(ctx))
+          return {};
+        if (hsu_ && (!complete || i + 1 < keys.size())) {
+          auto size = nativeString(false).size();
+          if (size <= previousSize)
+            return {};
+          previousSize = size;
+        }
+      }
+      if (complete && chewing_buffer_Len(ctx) == 1 &&
+          !chewing_bopomofo_Check(ctx))
+        return nativeString(true);
+      if (!complete && !chewing_buffer_Len(ctx) && chewing_bopomofo_Check(ctx))
+        return nativeString(false);
+      return {};
+    };
+    auto value = compute();
+    if (cache_.size() >= 4096)
+      cache_.clear();
+    cache_.emplace(cacheKey, value);
+    return value;
+  }
+  std::unique_ptr<ChewingContext, decltype(&chewing_delete)> probe_;
+  const EnglishLexicon &lexicon_;
+  std::set<std::string> common_;
+  bool hsu_ = true, initialized_ = false;
+  std::unordered_map<std::string, std::string> cache_, phraseCache_;
+};
+} // namespace fcitx

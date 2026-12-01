@@ -51,6 +51,10 @@ void testBasic(Instance *instance) {
             uuid, Key("z"), false));
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("p"), false));
+        // Native-Chinese checks explicitly select the phonetic interpretation;
+        // unknown Latin prefixes now remain available as original text.
+        FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
+            uuid, Key("Tab"), false));
         FCITX_ASSERT(ic->inputPanel().preedit().toString() == "ㄈㄣ");
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("space"), false));
@@ -64,6 +68,10 @@ void testBasic(Instance *instance) {
             uuid, Key("z"), false));
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("p"), false));
+        // Native-Chinese checks explicitly select the phonetic interpretation;
+        // unknown Latin prefixes now remain available as original text.
+        FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
+            uuid, Key("Tab"), false));
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("space"), false));
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
@@ -143,7 +151,7 @@ void testBackspaceWithBuffer(Instance *instance) {
         auto *chewing = instance->addonManager().addon("mixedchewing", true);
         FCITX_ASSERT(chewing);
         RawConfig config;
-        config.setValueByPath("Layout", "Default");
+        config.setValueByPath("Layout", "Default Keyboard");
         chewing->setConfig(config);
         auto *testfrontend = instance->addonManager().addon("testfrontend");
         auto uuid =
@@ -157,6 +165,10 @@ void testBackspaceWithBuffer(Instance *instance) {
             uuid, Key("z"), false));
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("p"), false));
+        // Native-Chinese checks explicitly select the phonetic interpretation;
+        // unknown Latin prefixes now remain available as original text.
+        FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
+            uuid, Key("Tab"), false));
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("space"), false));
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
@@ -173,7 +185,7 @@ void testBackspaceWhenBufferEmpty(Instance *instance) {
         auto *chewing = instance->addonManager().addon("mixedchewing", true);
         FCITX_ASSERT(chewing);
         RawConfig config;
-        config.setValueByPath("Layout", "Default");
+        config.setValueByPath("Layout", "Default Keyboard");
         chewing->setConfig(config);
         auto *testfrontend = instance->addonManager().addon("testfrontend");
         auto uuid =
@@ -187,12 +199,20 @@ void testBackspaceWhenBufferEmpty(Instance *instance) {
             uuid, Key("z"), false));
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("p"), false));
+        // Native-Chinese checks explicitly select the phonetic interpretation;
+        // unknown Latin prefixes now remain available as original text.
+        FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
+            uuid, Key("Tab"), false));
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("space"), false));
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("z"), false));
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("p"), false));
+        // Native-Chinese checks explicitly select the phonetic interpretation;
+        // unknown Latin prefixes now remain available as original text.
+        FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
+            uuid, Key("Tab"), false));
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("space"), false));
         auto text = ic->inputPanel().preedit().toString();
@@ -211,7 +231,7 @@ void testBackspaceWithBopomofo(Instance *instance) {
         auto *chewing = instance->addonManager().addon("mixedchewing", true);
         FCITX_ASSERT(chewing);
         RawConfig config;
-        config.setValueByPath("Layout", "Default");
+        config.setValueByPath("Layout", "Default Keyboard");
         chewing->setConfig(config);
         auto *testfrontend = instance->addonManager().addon("testfrontend");
         auto uuid =
@@ -225,12 +245,20 @@ void testBackspaceWithBopomofo(Instance *instance) {
             uuid, Key("z"), false));
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("p"), false));
+        // Native-Chinese checks explicitly select the phonetic interpretation;
+        // unknown Latin prefixes now remain available as original text.
+        FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
+            uuid, Key("Tab"), false));
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("space"), false));
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("z"), false));
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("p"), false));
+        // Native-Chinese checks explicitly select the phonetic interpretation;
+        // unknown Latin prefixes now remain available as original text.
+        FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
+            uuid, Key("Tab"), false));
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("space"), false));
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
@@ -267,18 +295,30 @@ void testCommitPreedit(Instance *instance) {
             uuid, Key("z"), false));
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("p"), false));
+        // Native-Chinese checks explicitly select the phonetic interpretation;
+        // unknown Latin prefixes now remain available as original text.
+        FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
+            uuid, Key("Tab"), false));
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("space"), false));
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("z"), false));
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("p"), false));
+        // Native-Chinese checks explicitly select the phonetic interpretation;
+        // unknown Latin prefixes now remain available as original text.
+        FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
+            uuid, Key("Tab"), false));
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("space"), false));
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("z"), false));
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("p"), false));
+        // Native-Chinese checks explicitly select the phonetic interpretation;
+        // unknown Latin prefixes now remain available as original text.
+        FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
+            uuid, Key("Tab"), false));
         auto text = ic->inputPanel().preedit().toString();
         testfrontend->call<ITestFrontend::pushCommitExpectation>(text);
 

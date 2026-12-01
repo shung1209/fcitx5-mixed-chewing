@@ -303,10 +303,12 @@ int main() {
     FCITX_ASSERT(ic->inputPanel().preedit().toString() != "git");
     key("Escape");
     FCITX_ASSERT(ic->inputPanel().preedit().empty());
-    // Incomplete English prefix must fall back to Chinese on space.
+    // An unknown standalone prefix keeps an explicit original-text option.
     type("py");
     key("space");
-    FCITX_ASSERT(ic->inputPanel().preedit().toString() != "py");
+    FCITX_ASSERT(ic->inputPanel().candidateList());
+    expect("py "); key("2");
+    type("py");
     key("Escape");
     config.setValueByPath("SwitchInputMethodBehavior",
                           "Commit default selection");

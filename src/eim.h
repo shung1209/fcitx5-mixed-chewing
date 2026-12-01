@@ -9,6 +9,7 @@
 
 #include "englishlexicon.h"
 #include "englishcontext.h"
+#include "mixeddecoder.h"
 #include <chewing.h>
 #include <cstddef>
 #include <fcitx-config/configuration.h>
@@ -168,6 +169,8 @@ FCITX_CONFIGURATION(
                                  _("Enable easy symbol"), false};
     Option<bool> SpaceAsSelection{this, "SpaceAsSelection",
                                   _("Space as selection key"), true};
+    Option<bool> ExperimentalMixedDecoder{this, "ExperimentalMixedDecoder",
+        "實驗：自動判斷中英切段", false};
     MixedChewingLayoutOption Layout{this, "Layout", _("Keyboard Layout"),
                                     MixedChewingLayout::Hsu};);
 
@@ -205,9 +208,22 @@ public:
 
   ChewingContext *context() { return context_.get(); }
   void chooseLanguage(InputContext *ic, bool english);
+  void chooseDecoded(InputContext *ic, size_t index);
+  void commitNativeText(InputContext *ic, const std::string &text);
 
 
 private:
+  bool handleDecodedKey(const InputMethodEntry &entry, KeyEvent &event);
+  void updateDecoded();
+  bool openDecodedChinese(const InputMethodEntry &entry, InputContext *ic);
+  std::string decoderFrozenPrefix_, decoderSelectionRaw_, decoderSelectionPrefix_;
+  void commitDecoded(InputContext *ic, bool space = false, bool raw = false);
+  std::unique_ptr<MixedDecoder> decoder_;
+  std::string decoderKeys_;
+  std::vector<DecodeAnalysis> decoderChoices_;
+  size_t decoderIndex_ = 0;
+  DecodeLanguage decoderPrior_ = DecodeLanguage::Neutral;
+  bool decoderNative_ = false;
   bool handleMixedKey(const InputMethodEntry &entry, KeyEvent &event);
   void replayEnglish(const InputMethodEntry &entry, InputContext *ic);
   bool commitEnglish(InputContext *ic, const std::string &ending);
@@ -220,7 +236,6 @@ private:
   std::string english_;
   bool replaying_ = false;
   bool handleCandidateKeyEvent(const KeyEvent &keyEvent) const;
-  bool isExplicitHsuSyllable(const std::string &keys);
   void updatePreeditImpl(InputContext *ic);
 
   FCITX_ADDON_DEPENDENCY_LOADER(chttrans, instance_->addonManager());
@@ -229,7 +244,6 @@ private:
   Instance *instance_;
   MixedChewingConfig config_;
   UniqueCPtr<ChewingContext, chewing_delete> context_;
-  UniqueCPtr<ChewingContext, chewing_delete> phoneticProbe_;
   TrackableObjectReference<InputContext> ic_;
   std::unique_ptr<HandlerTableEntry<EventHandler>> contextKeyWatcher_;
 };

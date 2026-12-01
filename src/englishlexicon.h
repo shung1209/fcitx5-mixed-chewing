@@ -76,6 +76,12 @@ public:
     loadedUserWords_ = std::move(userWords);
     loaded_ = true;
   }
+  bool isListedWord(const std::string &word) const {
+    return words_.contains(lower(word)) && !isExcluded(word);
+  }
+  bool isExcluded(const std::string &word) const {
+    return excluded_.contains(lower(word));
+  }
   bool isWord(const std::string &word) const {
     const auto value = lower(word);
     if (excluded_.contains(value)) {

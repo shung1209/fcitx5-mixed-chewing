@@ -1,0 +1,254 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: LGPL-2.1-or-later
+"""Offline beam-search experiment; never commits text to an application."""
+from __future__ import annotations
+
+import argparse
+import ctypes as C
+import ctypes.util
+from dataclasses import dataclass
+from functools import lru_cache
+import json
+from pathlib import Path
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@dataclass(frozen=True)
+class Segment:
+    keys: str
+    language: str
+    text: str
+
+
+@dataclass(frozen=True)
+class Analysis:
+    score: float
+    segments: tuple[Segment, ...]
+
+    @property
+    def text(self):
+        return ''.join(s.text for s in self.segments)
+
+
+def standard_shape(keys):
+    previous = -1
+    for key in keys:
+        category = next((i for i, group in enumerate(
+            ('1qaz2wsxedcrfv5tgbyhn', 'ujm', '8ik,9ol.0p;/-')) if key in group), -1)
+        if category <= previous:
+            return False
+        previous = category
+    return bool(keys)
+
+
+class NativeProbe:
+    def __init__(self, layout):
+        library = ctypes.util.find_library('chewing')
+        if not library:
+            raise RuntimeError('libchewing is required for the offline prototype')
+        self.lib = C.CDLL(library)
+        signatures = {
+            'chewing_new2': ([C.c_char_p] * 4, C.c_void_p),
+            'chewing_delete': ([C.c_void_p], None),
+            'chewing_free': ([C.c_void_p], None),
+            'chewing_KBStr2Num': ([C.c_char_p], C.c_int),
+            'chewing_set_KBType': ([C.c_void_p, C.c_int], C.c_int),
+            'chewing_handle_Default': ([C.c_void_p, C.c_int], C.c_int),
+        }
+        for name in ('Reset', 'handle_Space', 'buffer_Len', 'bopomofo_Check',
+                     'commit_Check', 'keystroke_CheckIgnore'):
+            signatures['chewing_' + name] = ([C.c_void_p], C.c_int)
+        for name in ('buffer_String', 'bopomofo_String'):
+            signatures['chewing_' + name] = ([C.c_void_p], C.c_void_p)
+        for name, (args, result) in signatures.items():
+            function = getattr(self.lib, name)
+            function.argtypes, function.restype = args, result
+        self.storage = tempfile.TemporaryDirectory(prefix='mixed-decoder-')
+        self.context = self.lib.chewing_new2(
+            None, str(Path(self.storage.name) / 'probe.dat').encode(), None, None)
+        if not self.context:
+            self.storage.cleanup()
+            raise RuntimeError('Cannot create isolated libchewing probe')
+        self.layout = layout
+        self.lib.chewing_set_KBType(self.context, self.lib.chewing_KBStr2Num(
+            b'KB_DEFAULT' if layout == 'standard' else b'KB_HSU'))
+
+    def close(self):
+        if self.context:
+            self.lib.chewing_delete(self.context)
+            self.context = None
+        self.inspect.cache_clear()
+        self.storage.cleanup()
+
+    def _string(self, name):
+        pointer = getattr(self.lib, 'chewing_' + name)(self.context)
+        try:
+            return C.string_at(pointer).decode('utf-8') if pointer else ''
+        finally:
+            self.lib.chewing_free(pointer)
+
+    @lru_cache(maxsize=4096)
+    def inspect(self, keys, complete=True):
+        if not keys or len(keys) > (4 if self.layout == 'hsu' else 5):
+            return None
+        tones = ' 3467' if self.layout == 'standard' else ' dfjs'
+        if complete and keys[-1] not in tones:
+            return None
+        if self.layout == 'standard' and not standard_shape(keys[:-1] if complete else keys):
+            return None
+        if self.layout == 'hsu' and any(c not in 'abcdefghijklmnopqrstuvwxyz ' for c in keys):
+            return None
+        lib, ctx = self.lib, self.context
+        lib.chewing_Reset(ctx)
+        previous_phonemes = 0
+        for i, key in enumerate(keys):
+            if key == ' ':
+                lib.chewing_handle_Space(ctx)
+            else:
+                lib.chewing_handle_Default(ctx, ord(key))
+            if lib.chewing_keystroke_CheckIgnore(ctx) or lib.chewing_commit_Check(ctx):
+                return None
+            if i + 1 < len(keys) and lib.chewing_buffer_Len(ctx):
+                return None
+            if self.layout == 'hsu' and (not complete or i + 1 < len(keys)):
+                # Chewing tolerates replacement of an earlier consonant/final.
+                # Such editing is not evidence that *all* buffered letters form
+                # a syllable. Require each non-tone key to add a phoneme.
+                phonemes = len(self._string('bopomofo_String'))
+                if phonemes <= previous_phonemes:
+                    return None
+                previous_phonemes = phonemes
+        if complete:
+            if lib.chewing_buffer_Len(ctx) == 1 and not lib.chewing_bopomofo_Check(ctx):
+                return self._string('buffer_String')
+        elif not lib.chewing_buffer_Len(ctx) and lib.chewing_bopomofo_Check(ctx):
+            return self._string('bopomofo_String')
+        return None
+
+
+class Decoder:
+    """Bounded N-best search over (position, last language), plus raw escape.
+
+    Scores are experimental hand-set preferences, not probabilities. The lexicon
+    contributes evidence; it never rejects an unknown English span.
+    """
+    def __init__(self, layout='standard', beam=6):
+        if layout not in ('standard', 'hsu') or not 1 <= beam <= 16:
+            raise ValueError('Choose standard/hsu and beam size 1..16')
+        self.probe = NativeProbe(layout)
+        self.beam = beam
+        self.common_words = {
+            line.strip().lower() for line in (ROOT / 'data/daily-english.txt').read_text().splitlines()
+            if line.strip() and not line.startswith('#')}
+        self.words = set()
+        for name in ('standard-english.txt', 'daily-english.txt',
+                     'story-english.txt', 'power-english.txt'):
+            self.words.update(line.strip().lower() for line in (ROOT / 'data' / name).read_text().splitlines()
+                              if line.strip() and not line.startswith('#'))
+
+    def close(self):
+        self.probe.close()
+
+    def decode(self, keys, prior='neutral'):
+        if len(keys) > 128:
+            raise ValueError('Prototype accepts at most 128 buffered keys; no keys were committed')
+        if prior not in ('neutral', 'english', 'chinese'):
+            raise ValueError('Unknown language prior')
+        if any(ord(c) < 32 or ord(c) > 126 for c in keys):
+            raise ValueError('Prototype currently accepts printable ASCII keys only')
+        states = [dict() for _ in range(len(keys) + 1)]
+        states[0]['start'] = [Analysis(0, ())]
+
+        def push(end, analysis):
+            language = analysis.segments[-1].language
+            bucket = states[end].setdefault(language, [])
+            if any(a.segments == analysis.segments for a in bucket):
+                return
+            bucket.append(analysis)
+            bucket.sort(key=lambda a: a.score, reverse=True)
+            del bucket[self.beam:]
+
+        for start in range(len(keys)):
+            edges = []
+            if keys[start] == ' ':
+                edges.append((start + 1, Segment(' ', 'separator', ' '), 0))
+            for end in range(start + 1, min(len(keys), start + 64) + 1):
+                raw = keys[start:end]
+                if raw[0].isalpha() and all(c.isalpha() or c.isdigit() or c == "'" for c in raw):
+                    known = raw.lower() in self.words and (len(raw) > 1 or raw in ("a", "I"))
+                    boundary = end == len(keys) or keys[end] == ' '
+                    # Short rare spellings/abbreviations are weak evidence for
+                    # an internal switch, though valid as complete English words.
+                    if not boundary and len(raw) <= 3 and raw.lower() not in self.common_words:
+                        known = False
+                    first_digit = next((i for i, c in enumerate(raw) if c.isdigit()), None)
+                    if first_digit:
+                        base = raw[:first_digit]
+                        phonetic = (standard_shape(base) if self.probe.layout == 'standard'
+                                    else self.probe.inspect(base, False) is not None)
+                        digit_run = 0
+                        for char in raw[first_digit:]:
+                            if not char.isdigit():
+                                break
+                            digit_run += 1
+                        # Multiple digits after a non-phonetic base are stronger
+                        # identifier evidence than isolated tone-key matches.
+                        known = known or (not phonetic and (
+                            base.lower() in self.words or digit_run >= 2))
+                    score = 2 * len(raw) + 4 if known else .6 * len(raw) - 2
+                    # Completed English words outweigh coincidental syllables;
+                    # a Chinese prior can still favor their native reading.
+                    if known and prior != 'chinese' and boundary:
+                        score += 2 * len(raw)
+                    edges.append((end, Segment(raw, 'english', raw), score))
+                if end - start <= 5:
+                    text = self.probe.inspect(raw)
+                    if text:
+                        edges.append((end, Segment(raw, 'chinese', text), 2 + 2.5 * len(raw)))
+            # Keep an incomplete Chinese tail rather than forcing an early decision.
+            tail = keys[start:]
+            pending = self.probe.inspect(tail, False)
+            if pending:
+                edges.append((len(keys), Segment(tail, 'pending', pending), .4 * len(tail) - 1))
+            # Preserve punctuation literally when it is not part of a syllable.
+            if not keys[start].isalnum() and keys[start] not in " '":
+                edges.append((start + 1, Segment(keys[start], 'separator', keys[start]), -1))
+            for previous, analyses in list(states[start].items()):
+                for analysis in analyses:
+                    for end, segment, score in edges:
+                        if previous == segment.language == 'english':
+                            continue  # Never manufacture word boundaries inside raw English.
+                        previous_language = next((s.language for s in reversed(analysis.segments)
+                                                  if s.language not in ('separator', 'pending')), prior)
+                        current = 'chinese' if segment.language == 'pending' else segment.language
+                        continuity = 1 if previous_language == current else (
+                            -.8 if previous_language in ('english', 'chinese') and current in ('english', 'chinese') else 0)
+                        push(end, Analysis(analysis.score + score + continuity,
+                                           analysis.segments + (segment,)))
+        results = sorted((a for group in states[-1].values() for a in group),
+                         key=lambda a: a.score, reverse=True)[:self.beam]
+        # The exact raw input is always recoverable, even if all language guesses fail.
+        fallback = Analysis(-1000, (Segment(keys, 'raw', keys),))
+        return results + [fallback]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('keys', help='Literal physical keys, e.g. ji32/32/3callsu3')
+    parser.add_argument('--layout', choices=('standard', 'hsu'), default='standard')
+    parser.add_argument('--prior', choices=('neutral', 'english', 'chinese'), default='neutral')
+    args = parser.parse_args()
+    decoder = Decoder(args.layout)
+    try:
+        results = decoder.decode(args.keys, args.prior)
+        print(json.dumps([{'score': round(a.score, 2), 'text': a.text,
+                           'segments': [vars(s) for s in a.segments]} for a in results],
+                         ensure_ascii=False, indent=2))
+    finally:
+        decoder.close()
+
+
+if __name__ == '__main__':
+    main()

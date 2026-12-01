@@ -40,3 +40,18 @@ target_include_directories(teststandard PRIVATE ../src ${CMAKE_CURRENT_BINARY_DI
 target_link_libraries(teststandard Fcitx5::Core Fcitx5::Config Fcitx5::Module::TestFrontend PkgConfig::Chewing)
 add_dependencies(teststandard mixedchewing)
 add_test(NAME standard-zhuyin-mixed-input COMMAND teststandard)
+
+add_test(NAME mixed-decoder-prototype
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_decoder_prototype.py)
+
+add_executable(testdecoded testdecoded.cpp)
+target_include_directories(testdecoded PRIVATE ../src ${CMAKE_CURRENT_BINARY_DIR})
+target_link_libraries(testdecoded Fcitx5::Core Fcitx5::Config Fcitx5::Module::TestFrontend)
+add_dependencies(testdecoded mixedchewing)
+add_test(NAME live-mixed-decoder COMMAND testdecoded)
+
+add_executable(decoderparity decoderparity.cpp)
+target_include_directories(decoderparity PRIVATE ../src)
+target_link_libraries(decoderparity Fcitx5::Core PkgConfig::Chewing)
+add_test(NAME mixed-decoder-port-parity
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_decoder_parity.py $<TARGET_FILE:decoderparity>)
