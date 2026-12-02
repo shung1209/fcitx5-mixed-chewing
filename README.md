@@ -2,18 +2,16 @@
 
 Linux／Fcitx 5 的獨立注音輸入法，以 [fcitx5-chewing](https://github.com/fcitx/fcitx5-chewing) 為基礎，支援**許氏與標準注音**。可與原版新酷音並存，另提供實驗性的中英文自動切段，減少切換輸入語言。
 
-目前版本：**v0.2.21 測試版**；本機修正分支：`fix/mixed-numeric-boundaries`。已合併 `feature/mixed-editing-learning`。依序加入中英反轉、前文可信度、中文跨標點組字與可選的個人中英偏好。版本紀錄見 [CHANGELOG](CHANGELOG.md)。
+目前版本：**v0.2.21**；主開發分支：`mixed-chewing`。已合併中英數交界修正。已合併 `feature/mixed-editing-learning`。依序加入中英反轉、前文可信度、中文跨標點組字與可選的個人中英偏好。版本紀錄見 [CHANGELOG](CHANGELOG.md)。
 
 一聲判斷：無英文前文時，只有大型字典收錄的低優先短詞，若也是合法注音音節，按空白可優先完成中文（例如許氏 `gk` →「剛」）。日常詞表及常用短詞受保護；獨立 `my` 保留英文，在連續中文組字中則可完成「ㄇㄚ」。英文前文、大寫起首與 Ctrl＋Enter 仍可保留英文。這是詞表分層規則，並非統計語料詞頻模型。
 
 ## 安裝
 
-修正分支尚未推送時，請使用既有工作目錄或預編譯包；以下 clone 指令需等分支發布。
-
 需要 C++20、CMake、pkg-config、Fcitx5 Core ≥ 5.1.13、Fcitx5 Config 與 libchewing ≥ 0.13.1 的開發檔。測試另需 Fcitx5 TestFrontend 與 Python 3。
 
 ```bash
-git clone --branch fix/mixed-numeric-boundaries https://github.com/shung1209/fcitx5-mixed-chewing.git
+git clone --branch mixed-chewing https://github.com/shung1209/fcitx5-mixed-chewing.git
 cd fcitx5-mixed-chewing
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build -j2
@@ -76,7 +74,7 @@ TerminalDirectInput=True
 
 未知英文也會保留原始按鍵。若單字撞到注音而被判成中文，可改選切段或用 Ctrl＋Enter 送原文。前文會影響判斷。已知英文詞、大寫或明確選擇英文可作為較強線索；未知字母串不會單獨讓後續一聲一直偏向英文。例如無前文的小寫 `bed` 可保留英文，剛輸入中文後則可能延續中文方向。
 
-## 中英數交界（v0.2.21 測試）
+## 中英數交界
 
 新增數字開頭的解讀路徑，避免中文遇到數字時整段退回原始按鍵。支援整數、小數、日期、時間、百分比、常見單位、解析度，以及數字結尾的底線識別字與版本號，例如 `08:45`、`13.75`、`25%`、`sensor_19`、`v1.3.7`、`720p`。
 
