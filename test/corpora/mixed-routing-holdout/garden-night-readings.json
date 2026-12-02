@@ -1,0 +1,3668 @@
+{
+  "source": "New garden/astronomy holdout, not supplied to optimization agent or used to tune rules",
+  "transcriber": "pypinyin",
+  "version": "0.55.0",
+  "reading_overrides": {
+    "意思": [
+      "ㄧˋ",
+      "ㄙ"
+    ]
+  },
+  "policy": "Contextual default readings except explicit documented phrase overrides; not fully manually reviewed; punctuation uses Unicode key events",
+  "characters": [
+    {
+      "text": "週",
+      "bopomofo": "ㄓㄡ",
+      "standard": "5. ",
+      "hsu": "jo "
+    },
+    {
+      "text": "六",
+      "bopomofo": "ㄌㄧㄡˋ",
+      "standard": "xu.4",
+      "hsu": "leoj"
+    },
+    {
+      "text": "上",
+      "bopomofo": "ㄕㄤˋ",
+      "standard": "g;4",
+      "hsu": "ckj"
+    },
+    {
+      "text": "午",
+      "bopomofo": "ㄨˇ",
+      "standard": "j3",
+      "hsu": "xf"
+    },
+    {
+      "text": "我",
+      "bopomofo": "ㄨㄛˇ",
+      "standard": "ji3",
+      "hsu": "xhf"
+    },
+    {
+      "text": "帶",
+      "bopomofo": "ㄉㄞˋ",
+      "standard": "294",
+      "hsu": "dij"
+    },
+    {
+      "text": "著",
+      "bopomofo": "ㄓㄨˋ",
+      "standard": "5j4",
+      "hsu": "jxj"
+    },
+    {
+      "text": "一",
+      "bopomofo": "ㄧ",
+      "standard": "u ",
+      "hsu": "e "
+    },
+    {
+      "text": "本",
+      "bopomofo": "ㄅㄣˇ",
+      "standard": "1p3",
+      "hsu": "bnf"
+    },
+    {
+      "text": "走",
+      "bopomofo": "ㄗㄡˇ",
+      "standard": "y.3",
+      "hsu": "ozf"
+    },
+    {
+      "text": "進",
+      "bopomofo": "ㄐㄧㄣˋ",
+      "standard": "rup4",
+      "hsu": "genj"
+    },
+    {
+      "text": "植",
+      "bopomofo": "ㄓˊ",
+      "standard": "56",
+      "hsu": "jd"
+    },
+    {
+      "text": "物",
+      "bopomofo": "ㄨˋ",
+      "standard": "j4",
+      "hsu": "xj"
+    },
+    {
+      "text": "園",
+      "bopomofo": "ㄩㄢˊ",
+      "standard": "m06",
+      "hsu": "umd"
+    },
+    {
+      "text": "打",
+      "bopomofo": "ㄉㄚˇ",
+      "standard": "283",
+      "hsu": "dyf"
+    },
+    {
+      "text": "算",
+      "bopomofo": "ㄙㄨㄢˋ",
+      "standard": "nj04",
+      "hsu": "smxj"
+    },
+    {
+      "text": "記",
+      "bopomofo": "ㄐㄧˋ",
+      "standard": "ru4",
+      "hsu": "gej"
+    },
+    {
+      "text": "錄",
+      "bopomofo": "ㄌㄨˋ",
+      "standard": "xj4",
+      "hsu": "lxj"
+    },
+    {
+      "text": "花",
+      "bopomofo": "ㄏㄨㄚ",
+      "standard": "cj8 ",
+      "hsu": "hxy "
+    },
+    {
+      "text": "葉",
+      "bopomofo": "ㄧㄝˋ",
+      "standard": "u,4",
+      "hsu": "eej"
+    },
+    {
+      "text": "的",
+      "bopomofo": "ㄉㄜ˙",
+      "standard": "2k7",
+      "hsu": "dgs"
+    },
+    {
+      "text": "變",
+      "bopomofo": "ㄅㄧㄢˋ",
+      "standard": "1u04",
+      "hsu": "bemj"
+    },
+    {
+      "text": "化",
+      "bopomofo": "ㄏㄨㄚˋ",
+      "standard": "cj84",
+      "hsu": "hxyj"
+    },
+    {
+      "text": "入",
+      "bopomofo": "ㄖㄨˋ",
+      "standard": "bj4",
+      "hsu": "rxj"
+    },
+    {
+      "text": "口",
+      "bopomofo": "ㄎㄡˇ",
+      "standard": "d.3",
+      "hsu": "kof"
+    },
+    {
+      "text": "時",
+      "bopomofo": "ㄕˊ",
+      "standard": "g6",
+      "hsu": "cd"
+    },
+    {
+      "text": "鐘",
+      "bopomofo": "ㄓㄨㄥ",
+      "standard": "5j/ ",
+      "hsu": "jlx "
+    },
+    {
+      "text": "顯",
+      "bopomofo": "ㄒㄧㄢˇ",
+      "standard": "vu03",
+      "hsu": "cemf"
+    },
+    {
+      "text": "示",
+      "bopomofo": "ㄕˋ",
+      "standard": "g4",
+      "hsu": "cj"
+    },
+    {
+      "text": "溫",
+      "bopomofo": "ㄨㄣ",
+      "standard": "jp ",
+      "hsu": "xn "
+    },
+    {
+      "text": "度",
+      "bopomofo": "ㄉㄨˋ",
+      "standard": "2j4",
+      "hsu": "dxj"
+    },
+    {
+      "text": "是",
+      "bopomofo": "ㄕˋ",
+      "standard": "g4",
+      "hsu": "cj"
+    },
+    {
+      "text": "度",
+      "bopomofo": "ㄉㄨˋ",
+      "standard": "2j4",
+      "hsu": "dxj"
+    },
+    {
+      "text": "空",
+      "bopomofo": "ㄎㄨㄥ",
+      "standard": "dj/ ",
+      "hsu": "klx "
+    },
+    {
+      "text": "氣",
+      "bopomofo": "ㄑㄧˋ",
+      "standard": "fu4",
+      "hsu": "vej"
+    },
+    {
+      "text": "裡",
+      "bopomofo": "ㄌㄧˇ",
+      "standard": "xu3",
+      "hsu": "lef"
+    },
+    {
+      "text": "有",
+      "bopomofo": "ㄧㄡˇ",
+      "standard": "u.3",
+      "hsu": "eof"
+    },
+    {
+      "text": "一",
+      "bopomofo": "ㄧ",
+      "standard": "u ",
+      "hsu": "e "
+    },
+    {
+      "text": "點",
+      "bopomofo": "ㄉㄧㄢˇ",
+      "standard": "2u03",
+      "hsu": "demf"
+    },
+    {
+      "text": "潮",
+      "bopomofo": "ㄔㄠˊ",
+      "standard": "tl6",
+      "hsu": "vwd"
+    },
+    {
+      "text": "濕",
+      "bopomofo": "ㄕ",
+      "standard": "g ",
+      "hsu": "c "
+    },
+    {
+      "text": "的",
+      "bopomofo": "ㄉㄜ˙",
+      "standard": "2k7",
+      "hsu": "dgs"
+    },
+    {
+      "text": "氣",
+      "bopomofo": "ㄑㄧˋ",
+      "standard": "fu4",
+      "hsu": "vej"
+    },
+    {
+      "text": "味",
+      "bopomofo": "ㄨㄟˋ",
+      "standard": "jo4",
+      "hsu": "xaj"
+    },
+    {
+      "text": "我",
+      "bopomofo": "ㄨㄛˇ",
+      "standard": "ji3",
+      "hsu": "xhf"
+    },
+    {
+      "text": "先",
+      "bopomofo": "ㄒㄧㄢ",
+      "standard": "vu0 ",
+      "hsu": "cem "
+    },
+    {
+      "text": "把",
+      "bopomofo": "ㄅㄚˇ",
+      "standard": "183",
+      "hsu": "byf"
+    },
+    {
+      "text": "手",
+      "bopomofo": "ㄕㄡˇ",
+      "standard": "g.3",
+      "hsu": "cof"
+    },
+    {
+      "text": "機",
+      "bopomofo": "ㄐㄧ",
+      "standard": "ru ",
+      "hsu": "ge "
+    },
+    {
+      "text": "收",
+      "bopomofo": "ㄕㄡ",
+      "standard": "g. ",
+      "hsu": "co "
+    },
+    {
+      "text": "起",
+      "bopomofo": "ㄑㄧˇ",
+      "standard": "fu3",
+      "hsu": "vef"
+    },
+    {
+      "text": "來",
+      "bopomofo": "ㄌㄞˊ",
+      "standard": "x96",
+      "hsu": "ild"
+    },
+    {
+      "text": "觀",
+      "bopomofo": "ㄍㄨㄢ",
+      "standard": "ej0 ",
+      "hsu": "gmx "
+    },
+    {
+      "text": "察",
+      "bopomofo": "ㄔㄚˊ",
+      "standard": "t86",
+      "hsu": "vyd"
+    },
+    {
+      "text": "光",
+      "bopomofo": "ㄍㄨㄤ",
+      "standard": "ej; ",
+      "hsu": "gkx "
+    },
+    {
+      "text": "線",
+      "bopomofo": "ㄒㄧㄢˋ",
+      "standard": "vu04",
+      "hsu": "cemj"
+    },
+    {
+      "text": "落",
+      "bopomofo": "ㄌㄨㄛˋ",
+      "standard": "xji4",
+      "hsu": "lhxj"
+    },
+    {
+      "text": "在",
+      "bopomofo": "ㄗㄞˋ",
+      "standard": "y94",
+      "hsu": "izj"
+    },
+    {
+      "text": "葉",
+      "bopomofo": "ㄧㄝˋ",
+      "standard": "u,4",
+      "hsu": "eej"
+    },
+    {
+      "text": "面",
+      "bopomofo": "ㄇㄧㄢˋ",
+      "standard": "au04",
+      "hsu": "memj"
+    },
+    {
+      "text": "上",
+      "bopomofo": "ㄕㄤˋ",
+      "standard": "g;4",
+      "hsu": "ckj"
+    },
+    {
+      "text": "的",
+      "bopomofo": "ㄉㄜ˙",
+      "standard": "2k7",
+      "hsu": "dgs"
+    },
+    {
+      "text": "方",
+      "bopomofo": "ㄈㄤ",
+      "standard": "z; ",
+      "hsu": "fk "
+    },
+    {
+      "text": "向",
+      "bopomofo": "ㄒㄧㄤˋ",
+      "standard": "vu;4",
+      "hsu": "cekj"
+    },
+    {
+      "text": "再",
+      "bopomofo": "ㄗㄞˋ",
+      "standard": "y94",
+      "hsu": "izj"
+    },
+    {
+      "text": "決",
+      "bopomofo": "ㄐㄩㄝˊ",
+      "standard": "rm,6",
+      "hsu": "gued"
+    },
+    {
+      "text": "定",
+      "bopomofo": "ㄉㄧㄥˋ",
+      "standard": "2u/4",
+      "hsu": "delj"
+    },
+    {
+      "text": "哪",
+      "bopomofo": "ㄋㄚˇ",
+      "standard": "s83",
+      "hsu": "nyf"
+    },
+    {
+      "text": "些",
+      "bopomofo": "ㄒㄧㄝ",
+      "standard": "vu, ",
+      "hsu": "cee "
+    },
+    {
+      "text": "細",
+      "bopomofo": "ㄒㄧˋ",
+      "standard": "vu4",
+      "hsu": "cej"
+    },
+    {
+      "text": "節",
+      "bopomofo": "ㄐㄧㄝˊ",
+      "standard": "ru,6",
+      "hsu": "geed"
+    },
+    {
+      "text": "值",
+      "bopomofo": "ㄓˊ",
+      "standard": "56",
+      "hsu": "jd"
+    },
+    {
+      "text": "得",
+      "bopomofo": "ㄉㄜ˙",
+      "standard": "2k7",
+      "hsu": "dgs"
+    },
+    {
+      "text": "留",
+      "bopomofo": "ㄌㄧㄡˊ",
+      "standard": "xu.6",
+      "hsu": "leod"
+    },
+    {
+      "text": "下",
+      "bopomofo": "ㄒㄧㄚˋ",
+      "standard": "vu84",
+      "hsu": "ceyj"
+    },
+    {
+      "text": "今",
+      "bopomofo": "ㄐㄧㄣ",
+      "standard": "rup ",
+      "hsu": "gen "
+    },
+    {
+      "text": "天",
+      "bopomofo": "ㄊㄧㄢ",
+      "standard": "wu0 ",
+      "hsu": "emt "
+    },
+    {
+      "text": "不",
+      "bopomofo": "ㄅㄨˊ",
+      "standard": "1j6",
+      "hsu": "bxd"
+    },
+    {
+      "text": "是",
+      "bopomofo": "ㄕˋ",
+      "standard": "g4",
+      "hsu": "cj"
+    },
+    {
+      "text": "在",
+      "bopomofo": "ㄗㄞˋ",
+      "standard": "y94",
+      "hsu": "izj"
+    },
+    {
+      "text": "比",
+      "bopomofo": "ㄅㄧˇ",
+      "standard": "1u3",
+      "hsu": "bef"
+    },
+    {
+      "text": "誰",
+      "bopomofo": "ㄕㄨㄟˊ",
+      "standard": "gjo6",
+      "hsu": "caxd"
+    },
+    {
+      "text": "拍",
+      "bopomofo": "ㄆㄞ",
+      "standard": "q9 ",
+      "hsu": "ip "
+    },
+    {
+      "text": "得",
+      "bopomofo": "ㄉㄜˊ",
+      "standard": "2k6",
+      "hsu": "dgd"
+    },
+    {
+      "text": "多",
+      "bopomofo": "ㄉㄨㄛ",
+      "standard": "2ji ",
+      "hsu": "dhx "
+    },
+    {
+      "text": "而",
+      "bopomofo": "ㄦˊ",
+      "standard": "-6",
+      "hsu": "ld"
+    },
+    {
+      "text": "是",
+      "bopomofo": "ㄕˋ",
+      "standard": "g4",
+      "hsu": "cj"
+    },
+    {
+      "text": "練",
+      "bopomofo": "ㄌㄧㄢˋ",
+      "standard": "xu04",
+      "hsu": "lemj"
+    },
+    {
+      "text": "習",
+      "bopomofo": "ㄒㄧˊ",
+      "standard": "vu6",
+      "hsu": "ced"
+    },
+    {
+      "text": "把",
+      "bopomofo": "ㄅㄚˇ",
+      "standard": "183",
+      "hsu": "byf"
+    },
+    {
+      "text": "看",
+      "bopomofo": "ㄎㄢˋ",
+      "standard": "d04",
+      "hsu": "kmj"
+    },
+    {
+      "text": "到",
+      "bopomofo": "ㄉㄠˋ",
+      "standard": "2l4",
+      "hsu": "dwj"
+    },
+    {
+      "text": "的",
+      "bopomofo": "ㄉㄜ˙",
+      "standard": "2k7",
+      "hsu": "dgs"
+    },
+    {
+      "text": "內",
+      "bopomofo": "ㄋㄟˋ",
+      "standard": "so4",
+      "hsu": "naj"
+    },
+    {
+      "text": "容",
+      "bopomofo": "ㄖㄨㄥˊ",
+      "standard": "bj/6",
+      "hsu": "rlxd"
+    },
+    {
+      "text": "寫",
+      "bopomofo": "ㄒㄧㄝˇ",
+      "standard": "vu,3",
+      "hsu": "ceef"
+    },
+    {
+      "text": "清",
+      "bopomofo": "ㄑㄧㄥ",
+      "standard": "fu/ ",
+      "hsu": "vel "
+    },
+    {
+      "text": "楚",
+      "bopomofo": "ㄔㄨˇ",
+      "standard": "tj3",
+      "hsu": "vxf"
+    },
+    {
+      "text": "溫",
+      "bopomofo": "ㄨㄣ",
+      "standard": "jp ",
+      "hsu": "xn "
+    },
+    {
+      "text": "室",
+      "bopomofo": "ㄕˋ",
+      "standard": "g4",
+      "hsu": "cj"
+    },
+    {
+      "text": "裡",
+      "bopomofo": "ㄌㄧˇ",
+      "standard": "xu3",
+      "hsu": "lef"
+    },
+    {
+      "text": "有",
+      "bopomofo": "ㄧㄡˇ",
+      "standard": "u.3",
+      "hsu": "eof"
+    },
+    {
+      "text": "種",
+      "bopomofo": "ㄓㄨㄥˇ",
+      "standard": "5j/3",
+      "hsu": "jlxf"
+    },
+    {
+      "text": "不",
+      "bopomofo": "ㄅㄨˋ",
+      "standard": "1j4",
+      "hsu": "bxj"
+    },
+    {
+      "text": "同",
+      "bopomofo": "ㄊㄨㄥˊ",
+      "standard": "wj/6",
+      "hsu": "tlxd"
+    },
+    {
+      "text": "的",
+      "bopomofo": "ㄉㄜ˙",
+      "standard": "2k7",
+      "hsu": "dgs"
+    },
+    {
+      "text": "工",
+      "bopomofo": "ㄍㄨㄥ",
+      "standard": "ej/ ",
+      "hsu": "glx "
+    },
+    {
+      "text": "作",
+      "bopomofo": "ㄗㄨㄛˋ",
+      "standard": "yji4",
+      "hsu": "xhzj"
+    },
+    {
+      "text": "人",
+      "bopomofo": "ㄖㄣˊ",
+      "standard": "bp6",
+      "hsu": "rnd"
+    },
+    {
+      "text": "員",
+      "bopomofo": "ㄩㄢˊ",
+      "standard": "m06",
+      "hsu": "umd"
+    },
+    {
+      "text": "用",
+      "bopomofo": "ㄩㄥˋ",
+      "standard": "m/4",
+      "hsu": "ulj"
+    },
+    {
+      "text": "和",
+      "bopomofo": "ㄏㄜˊ",
+      "standard": "ck6",
+      "hsu": "hgd"
+    },
+    {
+      "text": "區",
+      "bopomofo": "ㄑㄩ",
+      "standard": "fm ",
+      "hsu": "vu "
+    },
+    {
+      "text": "分",
+      "bopomofo": "ㄈㄣ",
+      "standard": "zp ",
+      "hsu": "fn "
+    },
+    {
+      "text": "觀",
+      "bopomofo": "ㄍㄨㄢ",
+      "standard": "ej0 ",
+      "hsu": "gmx "
+    },
+    {
+      "text": "察",
+      "bopomofo": "ㄔㄚˊ",
+      "standard": "t86",
+      "hsu": "vyd"
+    },
+    {
+      "text": "盆",
+      "bopomofo": "ㄆㄣˊ",
+      "standard": "qp6",
+      "hsu": "pnd"
+    },
+    {
+      "text": "我",
+      "bopomofo": "ㄨㄛˇ",
+      "standard": "ji3",
+      "hsu": "xhf"
+    },
+    {
+      "text": "在",
+      "bopomofo": "ㄗㄞˋ",
+      "standard": "y94",
+      "hsu": "izj"
+    },
+    {
+      "text": "欄",
+      "bopomofo": "ㄌㄢˊ",
+      "standard": "x06",
+      "hsu": "lmd"
+    },
+    {
+      "text": "位",
+      "bopomofo": "ㄨㄟˋ",
+      "standard": "jo4",
+      "hsu": "xaj"
+    },
+    {
+      "text": "填",
+      "bopomofo": "ㄊㄧㄢˊ",
+      "standard": "wu06",
+      "hsu": "emtd"
+    },
+    {
+      "text": "入",
+      "bopomofo": "ㄖㄨˋ",
+      "standard": "bj4",
+      "hsu": "rxj"
+    },
+    {
+      "text": "再",
+      "bopomofo": "ㄗㄞˋ",
+      "standard": "y94",
+      "hsu": "izj"
+    },
+    {
+      "text": "把",
+      "bopomofo": "ㄅㄚˇ",
+      "standard": "183",
+      "hsu": "byf"
+    },
+    {
+      "text": "記",
+      "bopomofo": "ㄐㄧˋ",
+      "standard": "ru4",
+      "hsu": "gej"
+    },
+    {
+      "text": "成",
+      "bopomofo": "ㄔㄥˊ",
+      "standard": "t/6",
+      "hsu": "vld"
+    },
+    {
+      "text": "這",
+      "bopomofo": "ㄓㄜˋ",
+      "standard": "5k4",
+      "hsu": "jgj"
+    },
+    {
+      "text": "些",
+      "bopomofo": "ㄒㄧㄝ",
+      "standard": "vu, ",
+      "hsu": "cee "
+    },
+    {
+      "text": "都",
+      "bopomofo": "ㄉㄡ",
+      "standard": "2. ",
+      "hsu": "do "
+    },
+    {
+      "text": "是",
+      "bopomofo": "ㄕˋ",
+      "standard": "g4",
+      "hsu": "cj"
+    },
+    {
+      "text": "虛",
+      "bopomofo": "ㄒㄩ",
+      "standard": "vm ",
+      "hsu": "cu "
+    },
+    {
+      "text": "構",
+      "bopomofo": "ㄍㄡˋ",
+      "standard": "e.4",
+      "hsu": "goj"
+    },
+    {
+      "text": "測",
+      "bopomofo": "ㄘㄜˋ",
+      "standard": "hk4",
+      "hsu": "agj"
+    },
+    {
+      "text": "試",
+      "bopomofo": "ㄕˋ",
+      "standard": "g4",
+      "hsu": "cj"
+    },
+    {
+      "text": "值",
+      "bopomofo": "ㄓˊ",
+      "standard": "56",
+      "hsu": "jd"
+    },
+    {
+      "text": "不",
+      "bopomofo": "ㄅㄨˋ",
+      "standard": "1j4",
+      "hsu": "bxj"
+    },
+    {
+      "text": "代",
+      "bopomofo": "ㄉㄞˋ",
+      "standard": "294",
+      "hsu": "dij"
+    },
+    {
+      "text": "表",
+      "bopomofo": "ㄅㄧㄠˇ",
+      "standard": "1ul3",
+      "hsu": "bewf"
+    },
+    {
+      "text": "植",
+      "bopomofo": "ㄓˊ",
+      "standard": "56",
+      "hsu": "jd"
+    },
+    {
+      "text": "物",
+      "bopomofo": "ㄨˋ",
+      "standard": "j4",
+      "hsu": "xj"
+    },
+    {
+      "text": "照",
+      "bopomofo": "ㄓㄠˋ",
+      "standard": "5l4",
+      "hsu": "jwj"
+    },
+    {
+      "text": "護",
+      "bopomofo": "ㄏㄨˋ",
+      "standard": "cj4",
+      "hsu": "hxj"
+    },
+    {
+      "text": "建",
+      "bopomofo": "ㄐㄧㄢˋ",
+      "standard": "ru04",
+      "hsu": "gemj"
+    },
+    {
+      "text": "議",
+      "bopomofo": "ㄧˋ",
+      "standard": "u4",
+      "hsu": "ej"
+    },
+    {
+      "text": "數",
+      "bopomofo": "ㄕㄨˋ",
+      "standard": "gj4",
+      "hsu": "cxj"
+    },
+    {
+      "text": "字",
+      "bopomofo": "ㄗˋ",
+      "standard": "y4",
+      "hsu": "zj"
+    },
+    {
+      "text": "後",
+      "bopomofo": "ㄏㄡˋ",
+      "standard": "c.4",
+      "hsu": "hoj"
+    },
+    {
+      "text": "面",
+      "bopomofo": "ㄇㄧㄢˋ",
+      "standard": "au04",
+      "hsu": "memj"
+    },
+    {
+      "text": "接",
+      "bopomofo": "ㄐㄧㄝ",
+      "standard": "ru, ",
+      "hsu": "gee "
+    },
+    {
+      "text": "著",
+      "bopomofo": "ㄓㄨˋ",
+      "standard": "5j4",
+      "hsu": "jxj"
+    },
+    {
+      "text": "中",
+      "bopomofo": "ㄓㄨㄥ",
+      "standard": "5j/ ",
+      "hsu": "jlx "
+    },
+    {
+      "text": "文",
+      "bopomofo": "ㄨㄣˊ",
+      "standard": "jp6",
+      "hsu": "xnd"
+    },
+    {
+      "text": "時",
+      "bopomofo": "ㄕˊ",
+      "standard": "g6",
+      "hsu": "cd"
+    },
+    {
+      "text": "應",
+      "bopomofo": "ㄧㄥ",
+      "standard": "u/ ",
+      "hsu": "el "
+    },
+    {
+      "text": "該",
+      "bopomofo": "ㄍㄞ",
+      "standard": "e9 ",
+      "hsu": "gi "
+    },
+    {
+      "text": "保",
+      "bopomofo": "ㄅㄠˇ",
+      "standard": "1l3",
+      "hsu": "bwf"
+    },
+    {
+      "text": "留",
+      "bopomofo": "ㄌㄧㄡˊ",
+      "standard": "xu.6",
+      "hsu": "leod"
+    },
+    {
+      "text": "原",
+      "bopomofo": "ㄩㄢˊ",
+      "standard": "m06",
+      "hsu": "umd"
+    },
+    {
+      "text": "文",
+      "bopomofo": "ㄨㄣˊ",
+      "standard": "jp6",
+      "hsu": "xnd"
+    },
+    {
+      "text": "而",
+      "bopomofo": "ㄦˊ",
+      "standard": "-6",
+      "hsu": "ld"
+    },
+    {
+      "text": "不",
+      "bopomofo": "ㄅㄨˊ",
+      "standard": "1j6",
+      "hsu": "bxd"
+    },
+    {
+      "text": "是",
+      "bopomofo": "ㄕˋ",
+      "standard": "g4",
+      "hsu": "cj"
+    },
+    {
+      "text": "讓",
+      "bopomofo": "ㄖㄤˋ",
+      "standard": "b;4",
+      "hsu": "rkj"
+    },
+    {
+      "text": "整",
+      "bopomofo": "ㄓㄥˇ",
+      "standard": "5/3",
+      "hsu": "jlf"
+    },
+    {
+      "text": "段",
+      "bopomofo": "ㄉㄨㄢˋ",
+      "standard": "2j04",
+      "hsu": "dmxj"
+    },
+    {
+      "text": "備",
+      "bopomofo": "ㄅㄟˋ",
+      "standard": "1o4",
+      "hsu": "baj"
+    },
+    {
+      "text": "註",
+      "bopomofo": "ㄓㄨˋ",
+      "standard": "5j4",
+      "hsu": "jxj"
+    },
+    {
+      "text": "變",
+      "bopomofo": "ㄅㄧㄢˋ",
+      "standard": "1u04",
+      "hsu": "bemj"
+    },
+    {
+      "text": "成",
+      "bopomofo": "ㄔㄥˊ",
+      "standard": "t/6",
+      "hsu": "vld"
+    },
+    {
+      "text": "看",
+      "bopomofo": "ㄎㄢˋ",
+      "standard": "d04",
+      "hsu": "kmj"
+    },
+    {
+      "text": "不",
+      "bopomofo": "ㄅㄨˋ",
+      "standard": "1j4",
+      "hsu": "bxj"
+    },
+    {
+      "text": "懂",
+      "bopomofo": "ㄉㄨㄥˇ",
+      "standard": "2j/3",
+      "hsu": "dlxf"
+    },
+    {
+      "text": "的",
+      "bopomofo": "ㄉㄜ˙",
+      "standard": "2k7",
+      "hsu": "dgs"
+    },
+    {
+      "text": "字",
+      "bopomofo": "ㄗˋ",
+      "standard": "y4",
+      "hsu": "zj"
+    },
+    {
+      "text": "母",
+      "bopomofo": "ㄇㄨˇ",
+      "standard": "aj3",
+      "hsu": "mxf"
+    },
+    {
+      "text": "另",
+      "bopomofo": "ㄌㄧㄥˋ",
+      "standard": "xu/4",
+      "hsu": "lelj"
+    },
+    {
+      "text": "一",
+      "bopomofo": "ㄧ",
+      "standard": "u ",
+      "hsu": "e "
+    },
+    {
+      "text": "張",
+      "bopomofo": "ㄓㄤ",
+      "standard": "5; ",
+      "hsu": "jk "
+    },
+    {
+      "text": "標",
+      "bopomofo": "ㄅㄧㄠ",
+      "standard": "1ul ",
+      "hsu": "bew "
+    },
+    {
+      "text": "籤",
+      "bopomofo": "ㄑㄧㄢ",
+      "standard": "fu0 ",
+      "hsu": "vem "
+    },
+    {
+      "text": "寫",
+      "bopomofo": "ㄒㄧㄝˇ",
+      "standard": "vu,3",
+      "hsu": "ceef"
+    },
+    {
+      "text": "著",
+      "bopomofo": "ㄓㄨˋ",
+      "standard": "5j4",
+      "hsu": "jxj"
+    },
+    {
+      "text": "旁",
+      "bopomofo": "ㄆㄤˊ",
+      "standard": "q;6",
+      "hsu": "pkd"
+    },
+    {
+      "text": "邊",
+      "bopomofo": "ㄅㄧㄢ",
+      "standard": "1u0 ",
+      "hsu": "bem "
+    },
+    {
+      "text": "的",
+      "bopomofo": "ㄉㄜ˙",
+      "standard": "2k7",
+      "hsu": "dgs"
+    },
+    {
+      "text": "使",
+      "bopomofo": "ㄕˇ",
+      "standard": "g3",
+      "hsu": "cf"
+    },
+    {
+      "text": "用",
+      "bopomofo": "ㄩㄥˋ",
+      "standard": "m/4",
+      "hsu": "ulj"
+    },
+    {
+      "text": "快",
+      "bopomofo": "ㄎㄨㄞˋ",
+      "standard": "dj94",
+      "hsu": "ikxj"
+    },
+    {
+      "text": "門",
+      "bopomofo": "ㄇㄣˊ",
+      "standard": "ap6",
+      "hsu": "mnd"
+    },
+    {
+      "text": "設",
+      "bopomofo": "ㄕㄜˋ",
+      "standard": "gk4",
+      "hsu": "cgj"
+    },
+    {
+      "text": "定",
+      "bopomofo": "ㄉㄧㄥˋ",
+      "standard": "2u/4",
+      "hsu": "delj"
+    },
+    {
+      "text": "為",
+      "bopomofo": "ㄨㄟˋ",
+      "standard": "jo4",
+      "hsu": "xaj"
+    },
+    {
+      "text": "我",
+      "bopomofo": "ㄨㄛˇ",
+      "standard": "ji3",
+      "hsu": "xhf"
+    },
+    {
+      "text": "拍",
+      "bopomofo": "ㄆㄞ",
+      "standard": "q9 ",
+      "hsu": "ip "
+    },
+    {
+      "text": "了",
+      "bopomofo": "ㄌㄜ˙",
+      "standard": "xk7",
+      "hsu": "lgs"
+    },
+    {
+      "text": "張",
+      "bopomofo": "ㄓㄤ",
+      "standard": "5; ",
+      "hsu": "jk "
+    },
+    {
+      "text": "再",
+      "bopomofo": "ㄗㄞˋ",
+      "standard": "y94",
+      "hsu": "izj"
+    },
+    {
+      "text": "退",
+      "bopomofo": "ㄊㄨㄟˋ",
+      "standard": "wjo4",
+      "hsu": "taxj"
+    },
+    {
+      "text": "後",
+      "bopomofo": "ㄏㄡˋ",
+      "standard": "c.4",
+      "hsu": "hoj"
+    },
+    {
+      "text": "拍",
+      "bopomofo": "ㄆㄞ",
+      "standard": "q9 ",
+      "hsu": "ip "
+    },
+    {
+      "text": "一",
+      "bopomofo": "ㄧ",
+      "standard": "u ",
+      "hsu": "e "
+    },
+    {
+      "text": "張",
+      "bopomofo": "ㄓㄤ",
+      "standard": "5; ",
+      "hsu": "jk "
+    },
+    {
+      "text": "包",
+      "bopomofo": "ㄅㄠ",
+      "standard": "1l ",
+      "hsu": "bw "
+    },
+    {
+      "text": "含",
+      "bopomofo": "ㄏㄢˊ",
+      "standard": "c06",
+      "hsu": "hmd"
+    },
+    {
+      "text": "整",
+      "bopomofo": "ㄓㄥˇ",
+      "standard": "5/3",
+      "hsu": "jlf"
+    },
+    {
+      "text": "株",
+      "bopomofo": "ㄓㄨ",
+      "standard": "5j ",
+      "hsu": "jx "
+    },
+    {
+      "text": "植",
+      "bopomofo": "ㄓˊ",
+      "standard": "56",
+      "hsu": "jd"
+    },
+    {
+      "text": "物",
+      "bopomofo": "ㄨˋ",
+      "standard": "j4",
+      "hsu": "xj"
+    },
+    {
+      "text": "的",
+      "bopomofo": "ㄉㄜ˙",
+      "standard": "2k7",
+      "hsu": "dgs"
+    },
+    {
+      "text": "照",
+      "bopomofo": "ㄓㄠˋ",
+      "standard": "5l4",
+      "hsu": "jwj"
+    },
+    {
+      "text": "片",
+      "bopomofo": "ㄆㄧㄢ",
+      "standard": "qu0 ",
+      "hsu": "emp "
+    },
+    {
+      "text": "朋",
+      "bopomofo": "ㄆㄥˊ",
+      "standard": "q/6",
+      "hsu": "pld"
+    },
+    {
+      "text": "友",
+      "bopomofo": "ㄧㄡˇ",
+      "standard": "u.3",
+      "hsu": "eof"
+    },
+    {
+      "text": "說",
+      "bopomofo": "ㄕㄨㄛ",
+      "standard": "gji ",
+      "hsu": "chx "
+    },
+    {
+      "text": "是",
+      "bopomofo": "ㄕˋ",
+      "standard": "g4",
+      "hsu": "cj"
+    },
+    {
+      "text": "葉",
+      "bopomofo": "ㄧㄝˋ",
+      "standard": "u,4",
+      "hsu": "eej"
+    },
+    {
+      "text": "脈",
+      "bopomofo": "ㄇㄞˋ",
+      "standard": "a94",
+      "hsu": "imj"
+    },
+    {
+      "text": "的",
+      "bopomofo": "ㄉㄜ˙",
+      "standard": "2k7",
+      "hsu": "dgs"
+    },
+    {
+      "text": "形",
+      "bopomofo": "ㄒㄧㄥˊ",
+      "standard": "vu/6",
+      "hsu": "celd"
+    },
+    {
+      "text": "狀",
+      "bopomofo": "ㄓㄨㄤˋ",
+      "standard": "5j;4",
+      "hsu": "jkxj"
+    },
+    {
+      "text": "我",
+      "bopomofo": "ㄨㄛˇ",
+      "standard": "ji3",
+      "hsu": "xhf"
+    },
+    {
+      "text": "則",
+      "bopomofo": "ㄗㄜˊ",
+      "standard": "yk6",
+      "hsu": "zgd"
+    },
+    {
+      "text": "注",
+      "bopomofo": "ㄓㄨˋ",
+      "standard": "5j4",
+      "hsu": "jxj"
+    },
+    {
+      "text": "意",
+      "bopomofo": "ㄧˋ",
+      "standard": "u4",
+      "hsu": "ej"
+    },
+    {
+      "text": "到",
+      "bopomofo": "ㄉㄠˋ",
+      "standard": "2l4",
+      "hsu": "dwj"
+    },
+    {
+      "text": "邊",
+      "bopomofo": "ㄅㄧㄢ",
+      "standard": "1u0 ",
+      "hsu": "bem "
+    },
+    {
+      "text": "緣",
+      "bopomofo": "ㄩㄢˊ",
+      "standard": "m06",
+      "hsu": "umd"
+    },
+    {
+      "text": "有",
+      "bopomofo": "ㄧㄡˇ",
+      "standard": "u.3",
+      "hsu": "eof"
+    },
+    {
+      "text": "一",
+      "bopomofo": "ㄧ",
+      "standard": "u ",
+      "hsu": "e "
+    },
+    {
+      "text": "小",
+      "bopomofo": "ㄒㄧㄠˇ",
+      "standard": "vul3",
+      "hsu": "cewf"
+    },
+    {
+      "text": "段",
+      "bopomofo": "ㄉㄨㄢˋ",
+      "standard": "2j04",
+      "hsu": "dmxj"
+    },
+    {
+      "text": "乾",
+      "bopomofo": "ㄑㄧㄢˊ",
+      "standard": "fu06",
+      "hsu": "vemd"
+    },
+    {
+      "text": "燥",
+      "bopomofo": "ㄗㄠˋ",
+      "standard": "yl4",
+      "hsu": "wzj"
+    },
+    {
+      "text": "的",
+      "bopomofo": "ㄉㄜ˙",
+      "standard": "2k7",
+      "hsu": "dgs"
+    },
+    {
+      "text": "痕",
+      "bopomofo": "ㄏㄣˊ",
+      "standard": "cp6",
+      "hsu": "hnd"
+    },
+    {
+      "text": "跡",
+      "bopomofo": "ㄐㄧ",
+      "standard": "ru ",
+      "hsu": "ge "
+    },
+    {
+      "text": "我",
+      "bopomofo": "ㄨㄛˇ",
+      "standard": "ji3",
+      "hsu": "xhf"
+    },
+    {
+      "text": "們",
+      "bopomofo": "ㄇㄣ˙",
+      "standard": "ap7",
+      "hsu": "mns"
+    },
+    {
+      "text": "沒",
+      "bopomofo": "ㄇㄟˊ",
+      "standard": "ao6",
+      "hsu": "mad"
+    },
+    {
+      "text": "有",
+      "bopomofo": "ㄧㄡˇ",
+      "standard": "u.3",
+      "hsu": "eof"
+    },
+    {
+      "text": "急",
+      "bopomofo": "ㄐㄧˊ",
+      "standard": "ru6",
+      "hsu": "ged"
+    },
+    {
+      "text": "著",
+      "bopomofo": "ㄓㄨˋ",
+      "standard": "5j4",
+      "hsu": "jxj"
+    },
+    {
+      "text": "替",
+      "bopomofo": "ㄊㄧˋ",
+      "standard": "wu4",
+      "hsu": "etj"
+    },
+    {
+      "text": "植",
+      "bopomofo": "ㄓˊ",
+      "standard": "56",
+      "hsu": "jd"
+    },
+    {
+      "text": "物",
+      "bopomofo": "ㄨˋ",
+      "standard": "j4",
+      "hsu": "xj"
+    },
+    {
+      "text": "下",
+      "bopomofo": "ㄒㄧㄚˋ",
+      "standard": "vu84",
+      "hsu": "ceyj"
+    },
+    {
+      "text": "結",
+      "bopomofo": "ㄐㄧㄝˊ",
+      "standard": "ru,6",
+      "hsu": "geed"
+    },
+    {
+      "text": "論",
+      "bopomofo": "ㄌㄨㄣˋ",
+      "standard": "xjp4",
+      "hsu": "lnxj"
+    },
+    {
+      "text": "只",
+      "bopomofo": "ㄓˇ",
+      "standard": "53",
+      "hsu": "jf"
+    },
+    {
+      "text": "把",
+      "bopomofo": "ㄅㄚˇ",
+      "standard": "183",
+      "hsu": "byf"
+    },
+    {
+      "text": "當",
+      "bopomofo": "ㄉㄤ",
+      "standard": "2; ",
+      "hsu": "dk "
+    },
+    {
+      "text": "時",
+      "bopomofo": "ㄕˊ",
+      "standard": "g6",
+      "hsu": "cd"
+    },
+    {
+      "text": "看",
+      "bopomofo": "ㄎㄢˋ",
+      "standard": "d04",
+      "hsu": "kmj"
+    },
+    {
+      "text": "見",
+      "bopomofo": "ㄐㄧㄢˋ",
+      "standard": "ru04",
+      "hsu": "gemj"
+    },
+    {
+      "text": "的",
+      "bopomofo": "ㄉㄜ˙",
+      "standard": "2k7",
+      "hsu": "dgs"
+    },
+    {
+      "text": "樣",
+      "bopomofo": "ㄧㄤˋ",
+      "standard": "u;4",
+      "hsu": "ekj"
+    },
+    {
+      "text": "子",
+      "bopomofo": "ㄗ˙",
+      "standard": "y7",
+      "hsu": "zs"
+    },
+    {
+      "text": "記",
+      "bopomofo": "ㄐㄧˋ",
+      "standard": "ru4",
+      "hsu": "gej"
+    },
+    {
+      "text": "下",
+      "bopomofo": "ㄒㄧㄚˋ",
+      "standard": "vu84",
+      "hsu": "ceyj"
+    },
+    {
+      "text": "來",
+      "bopomofo": "ㄌㄞˊ",
+      "standard": "x96",
+      "hsu": "ild"
+    },
+    {
+      "text": "午",
+      "bopomofo": "ㄨˇ",
+      "standard": "j3",
+      "hsu": "xf"
+    },
+    {
+      "text": "休",
+      "bopomofo": "ㄒㄧㄡ",
+      "standard": "vu. ",
+      "hsu": "ceo "
+    },
+    {
+      "text": "後",
+      "bopomofo": "ㄏㄡˋ",
+      "standard": "c.4",
+      "hsu": "hoj"
+    },
+    {
+      "text": "我",
+      "bopomofo": "ㄨㄛˇ",
+      "standard": "ji3",
+      "hsu": "xhf"
+    },
+    {
+      "text": "整",
+      "bopomofo": "ㄓㄥˇ",
+      "standard": "5/3",
+      "hsu": "jlf"
+    },
+    {
+      "text": "理",
+      "bopomofo": "ㄌㄧˇ",
+      "standard": "xu3",
+      "hsu": "lef"
+    },
+    {
+      "text": "了",
+      "bopomofo": "ㄌㄜ˙",
+      "standard": "xk7",
+      "hsu": "lgs"
+    },
+    {
+      "text": "一",
+      "bopomofo": "ㄧ",
+      "standard": "u ",
+      "hsu": "e "
+    },
+    {
+      "text": "份",
+      "bopomofo": "ㄈㄣˋ",
+      "standard": "zp4",
+      "hsu": "fnj"
+    },
+    {
+      "text": "確",
+      "bopomofo": "ㄑㄩㄝˋ",
+      "standard": "fm,4",
+      "hsu": "vuej"
+    },
+    {
+      "text": "認",
+      "bopomofo": "ㄖㄣˋ",
+      "standard": "bp4",
+      "hsu": "rnj"
+    },
+    {
+      "text": "檔",
+      "bopomofo": "ㄉㄤˋ",
+      "standard": "2;4",
+      "hsu": "dkj"
+    },
+    {
+      "text": "名",
+      "bopomofo": "ㄇㄧㄥˊ",
+      "standard": "au/6",
+      "hsu": "meld"
+    },
+    {
+      "text": "日",
+      "bopomofo": "ㄖˋ",
+      "standard": "b4",
+      "hsu": "rj"
+    },
+    {
+      "text": "期",
+      "bopomofo": "ㄑㄧ",
+      "standard": "fu ",
+      "hsu": "ve "
+    },
+    {
+      "text": "與",
+      "bopomofo": "ㄩˇ",
+      "standard": "m3",
+      "hsu": "uf"
+    },
+    {
+      "text": "照",
+      "bopomofo": "ㄓㄠˋ",
+      "standard": "5l4",
+      "hsu": "jwj"
+    },
+    {
+      "text": "片",
+      "bopomofo": "ㄆㄧㄢ",
+      "standard": "qu0 ",
+      "hsu": "emp "
+    },
+    {
+      "text": "數",
+      "bopomofo": "ㄕㄨˋ",
+      "standard": "gj4",
+      "hsu": "cxj"
+    },
+    {
+      "text": "量",
+      "bopomofo": "ㄌㄧㄤˋ",
+      "standard": "xu;4",
+      "hsu": "lekj"
+    },
+    {
+      "text": "都",
+      "bopomofo": "ㄉㄡ",
+      "standard": "2. ",
+      "hsu": "do "
+    },
+    {
+      "text": "能",
+      "bopomofo": "ㄋㄥˊ",
+      "standard": "s/6",
+      "hsu": "nld"
+    },
+    {
+      "text": "對",
+      "bopomofo": "ㄉㄨㄟˋ",
+      "standard": "2jo4",
+      "hsu": "daxj"
+    },
+    {
+      "text": "應",
+      "bopomofo": "ㄧㄥ",
+      "standard": "u/ ",
+      "hsu": "el "
+    },
+    {
+      "text": "測",
+      "bopomofo": "ㄘㄜˋ",
+      "standard": "hk4",
+      "hsu": "agj"
+    },
+    {
+      "text": "試",
+      "bopomofo": "ㄕˋ",
+      "standard": "g4",
+      "hsu": "cj"
+    },
+    {
+      "text": "資",
+      "bopomofo": "ㄗ",
+      "standard": "y ",
+      "hsu": "z "
+    },
+    {
+      "text": "料",
+      "bopomofo": "ㄌㄧㄠˋ",
+      "standard": "xul4",
+      "hsu": "lewj"
+    },
+    {
+      "text": "夾",
+      "bopomofo": "ㄐㄧㄚ",
+      "standard": "ru8 ",
+      "hsu": "gey "
+    },
+    {
+      "text": "叫",
+      "bopomofo": "ㄐㄧㄠˋ",
+      "standard": "rul4",
+      "hsu": "gewj"
+    },
+    {
+      "text": "範",
+      "bopomofo": "ㄈㄢˋ",
+      "standard": "z04",
+      "hsu": "fmj"
+    },
+    {
+      "text": "例",
+      "bopomofo": "ㄌㄧˋ",
+      "standard": "xu4",
+      "hsu": "lej"
+    },
+    {
+      "text": "版",
+      "bopomofo": "ㄅㄢˇ",
+      "standard": "103",
+      "hsu": "bmf"
+    },
+    {
+      "text": "本",
+      "bopomofo": "ㄅㄣˇ",
+      "standard": "1p3",
+      "hsu": "bnf"
+    },
+    {
+      "text": "是",
+      "bopomofo": "ㄕˋ",
+      "standard": "g4",
+      "hsu": "cj"
+    },
+    {
+      "text": "另",
+      "bopomofo": "ㄌㄧㄥˋ",
+      "standard": "xu/4",
+      "hsu": "lelj"
+    },
+    {
+      "text": "有",
+      "bopomofo": "ㄧㄡˇ",
+      "standard": "u.3",
+      "hsu": "eof"
+    },
+    {
+      "text": "一",
+      "bopomofo": "ㄧ",
+      "standard": "u ",
+      "hsu": "e "
+    },
+    {
+      "text": "份",
+      "bopomofo": "ㄈㄣˋ",
+      "standard": "zp4",
+      "hsu": "fnj"
+    },
+    {
+      "text": "英",
+      "bopomofo": "ㄧㄥ",
+      "standard": "u/ ",
+      "hsu": "el "
+    },
+    {
+      "text": "文",
+      "bopomofo": "ㄨㄣˊ",
+      "standard": "jp6",
+      "hsu": "xnd"
+    },
+    {
+      "text": "與",
+      "bopomofo": "ㄩˇ",
+      "standard": "m3",
+      "hsu": "uf"
+    },
+    {
+      "text": "數",
+      "bopomofo": "ㄕㄨˋ",
+      "standard": "gj4",
+      "hsu": "cxj"
+    },
+    {
+      "text": "字",
+      "bopomofo": "ㄗˋ",
+      "standard": "y4",
+      "hsu": "zj"
+    },
+    {
+      "text": "之",
+      "bopomofo": "ㄓ",
+      "standard": "5 ",
+      "hsu": "j "
+    },
+    {
+      "text": "間",
+      "bopomofo": "ㄐㄧㄢ",
+      "standard": "ru0 ",
+      "hsu": "gem "
+    },
+    {
+      "text": "有",
+      "bopomofo": "ㄧㄡˇ",
+      "standard": "u.3",
+      "hsu": "eof"
+    },
+    {
+      "text": "時",
+      "bopomofo": "ㄕˊ",
+      "standard": "g6",
+      "hsu": "cd"
+    },
+    {
+      "text": "沒",
+      "bopomofo": "ㄇㄟˊ",
+      "standard": "ao6",
+      "hsu": "mad"
+    },
+    {
+      "text": "有",
+      "bopomofo": "ㄧㄡˇ",
+      "standard": "u.3",
+      "hsu": "eof"
+    },
+    {
+      "text": "空",
+      "bopomofo": "ㄎㄨㄥˋ",
+      "standard": "dj/4",
+      "hsu": "klxj"
+    },
+    {
+      "text": "白",
+      "bopomofo": "ㄅㄞˊ",
+      "standard": "196",
+      "hsu": "bid"
+    },
+    {
+      "text": "但",
+      "bopomofo": "ㄉㄢˋ",
+      "standard": "204",
+      "hsu": "dmj"
+    },
+    {
+      "text": "這",
+      "bopomofo": "ㄓㄜˋ",
+      "standard": "5k4",
+      "hsu": "jgj"
+    },
+    {
+      "text": "不",
+      "bopomofo": "ㄅㄨˋ",
+      "standard": "1j4",
+      "hsu": "bxj"
+    },
+    {
+      "text": "應",
+      "bopomofo": "ㄧㄥ",
+      "standard": "u/ ",
+      "hsu": "el "
+    },
+    {
+      "text": "該",
+      "bopomofo": "ㄍㄞ",
+      "standard": "e9 ",
+      "hsu": "gi "
+    },
+    {
+      "text": "成",
+      "bopomofo": "ㄔㄥˊ",
+      "standard": "t/6",
+      "hsu": "vld"
+    },
+    {
+      "text": "為",
+      "bopomofo": "ㄨㄟˋ",
+      "standard": "jo4",
+      "hsu": "xaj"
+    },
+    {
+      "text": "字",
+      "bopomofo": "ㄗˋ",
+      "standard": "y4",
+      "hsu": "zj"
+    },
+    {
+      "text": "串",
+      "bopomofo": "ㄔㄨㄢˋ",
+      "standard": "tj04",
+      "hsu": "vmxj"
+    },
+    {
+      "text": "被",
+      "bopomofo": "ㄅㄟˋ",
+      "standard": "1o4",
+      "hsu": "baj"
+    },
+    {
+      "text": "偷",
+      "bopomofo": "ㄊㄡ",
+      "standard": "w. ",
+      "hsu": "ot "
+    },
+    {
+      "text": "偷",
+      "bopomofo": "ㄊㄡ",
+      "standard": "w. ",
+      "hsu": "ot "
+    },
+    {
+      "text": "拆",
+      "bopomofo": "ㄔㄞ",
+      "standard": "t9 ",
+      "hsu": "iv "
+    },
+    {
+      "text": "開",
+      "bopomofo": "ㄎㄞ",
+      "standard": "d9 ",
+      "hsu": "ik "
+    },
+    {
+      "text": "的",
+      "bopomofo": "ㄉㄜ˙",
+      "standard": "2k7",
+      "hsu": "dgs"
+    },
+    {
+      "text": "理",
+      "bopomofo": "ㄌㄧˇ",
+      "standard": "xu3",
+      "hsu": "lef"
+    },
+    {
+      "text": "由",
+      "bopomofo": "ㄧㄡˊ",
+      "standard": "u.6",
+      "hsu": "eod"
+    },
+    {
+      "text": "若",
+      "bopomofo": "ㄖㄨㄛˋ",
+      "standard": "bji4",
+      "hsu": "rhxj"
+    },
+    {
+      "text": "工",
+      "bopomofo": "ㄍㄨㄥ",
+      "standard": "ej/ ",
+      "hsu": "glx "
+    },
+    {
+      "text": "具",
+      "bopomofo": "ㄐㄩˋ",
+      "standard": "rm4",
+      "hsu": "guj"
+    },
+    {
+      "text": "無",
+      "bopomofo": "ㄨˊ",
+      "standard": "j6",
+      "hsu": "xd"
+    },
+    {
+      "text": "法",
+      "bopomofo": "ㄈㄚˇ",
+      "standard": "z83",
+      "hsu": "fyf"
+    },
+    {
+      "text": "確",
+      "bopomofo": "ㄑㄩㄝˋ",
+      "standard": "fm,4",
+      "hsu": "vuej"
+    },
+    {
+      "text": "定",
+      "bopomofo": "ㄉㄧㄥˋ",
+      "standard": "2u/4",
+      "hsu": "delj"
+    },
+    {
+      "text": "就",
+      "bopomofo": "ㄐㄧㄡˋ",
+      "standard": "ru.4",
+      "hsu": "geoj"
+    },
+    {
+      "text": "保",
+      "bopomofo": "ㄅㄠˇ",
+      "standard": "1l3",
+      "hsu": "bwf"
+    },
+    {
+      "text": "留",
+      "bopomofo": "ㄌㄧㄡˊ",
+      "standard": "xu.6",
+      "hsu": "leod"
+    },
+    {
+      "text": "改",
+      "bopomofo": "ㄍㄞˇ",
+      "standard": "e93",
+      "hsu": "gif"
+    },
+    {
+      "text": "選",
+      "bopomofo": "ㄒㄩㄢˇ",
+      "standard": "vm03",
+      "hsu": "cmuf"
+    },
+    {
+      "text": "的",
+      "bopomofo": "ㄉㄜ˙",
+      "standard": "2k7",
+      "hsu": "dgs"
+    },
+    {
+      "text": "空",
+      "bopomofo": "ㄎㄨㄥ",
+      "standard": "dj/ ",
+      "hsu": "klx "
+    },
+    {
+      "text": "間",
+      "bopomofo": "ㄐㄧㄢ",
+      "standard": "ru0 ",
+      "hsu": "gem "
+    },
+    {
+      "text": "傍",
+      "bopomofo": "ㄅㄤˋ",
+      "standard": "1;4",
+      "hsu": "bkj"
+    },
+    {
+      "text": "晚",
+      "bopomofo": "ㄨㄢˇ",
+      "standard": "j03",
+      "hsu": "xmf"
+    },
+    {
+      "text": "我",
+      "bopomofo": "ㄨㄛˇ",
+      "standard": "ji3",
+      "hsu": "xhf"
+    },
+    {
+      "text": "們",
+      "bopomofo": "ㄇㄣ˙",
+      "standard": "ap7",
+      "hsu": "mns"
+    },
+    {
+      "text": "轉",
+      "bopomofo": "ㄓㄨㄢˇ",
+      "standard": "5j03",
+      "hsu": "jmxf"
+    },
+    {
+      "text": "往",
+      "bopomofo": "ㄨㄤˇ",
+      "standard": "j;3",
+      "hsu": "xkf"
+    },
+    {
+      "text": "附",
+      "bopomofo": "ㄈㄨˋ",
+      "standard": "zj4",
+      "hsu": "fxj"
+    },
+    {
+      "text": "近",
+      "bopomofo": "ㄐㄧㄣˋ",
+      "standard": "rup4",
+      "hsu": "genj"
+    },
+    {
+      "text": "的",
+      "bopomofo": "ㄉㄜ˙",
+      "standard": "2k7",
+      "hsu": "dgs"
+    },
+    {
+      "text": "準",
+      "bopomofo": "ㄓㄨㄣˇ",
+      "standard": "5jp3",
+      "hsu": "jnxf"
+    },
+    {
+      "text": "備",
+      "bopomofo": "ㄅㄟˋ",
+      "standard": "1o4",
+      "hsu": "baj"
+    },
+    {
+      "text": "參",
+      "bopomofo": "ㄘㄢ",
+      "standard": "h0 ",
+      "hsu": "am "
+    },
+    {
+      "text": "加",
+      "bopomofo": "ㄐㄧㄚ",
+      "standard": "ru8 ",
+      "hsu": "gey "
+    },
+    {
+      "text": "一",
+      "bopomofo": "ㄧ",
+      "standard": "u ",
+      "hsu": "e "
+    },
+    {
+      "text": "場",
+      "bopomofo": "ㄔㄤˇ",
+      "standard": "t;3",
+      "hsu": "vkf"
+    },
+    {
+      "text": "小",
+      "bopomofo": "ㄒㄧㄠˇ",
+      "standard": "vul3",
+      "hsu": "cewf"
+    },
+    {
+      "text": "型",
+      "bopomofo": "ㄒㄧㄥˊ",
+      "standard": "vu/6",
+      "hsu": "celd"
+    },
+    {
+      "text": "的",
+      "bopomofo": "ㄉㄜ˙",
+      "standard": "2k7",
+      "hsu": "dgs"
+    },
+    {
+      "text": "天",
+      "bopomofo": "ㄊㄧㄢ",
+      "standard": "wu0 ",
+      "hsu": "emt "
+    },
+    {
+      "text": "文",
+      "bopomofo": "ㄨㄣˊ",
+      "standard": "jp6",
+      "hsu": "xnd"
+    },
+    {
+      "text": "分",
+      "bopomofo": "ㄈㄣ",
+      "standard": "zp ",
+      "hsu": "fn "
+    },
+    {
+      "text": "享",
+      "bopomofo": "ㄒㄧㄤˇ",
+      "standard": "vu;3",
+      "hsu": "cekf"
+    },
+    {
+      "text": "活",
+      "bopomofo": "ㄏㄨㄛˊ",
+      "standard": "cji6",
+      "hsu": "hhxd"
+    },
+    {
+      "text": "動",
+      "bopomofo": "ㄉㄨㄥˋ",
+      "standard": "2j/4",
+      "hsu": "dlxj"
+    },
+    {
+      "text": "在",
+      "bopomofo": "ㄗㄞˋ",
+      "standard": "y94",
+      "hsu": "izj"
+    },
+    {
+      "text": "開",
+      "bopomofo": "ㄎㄞ",
+      "standard": "d9 ",
+      "hsu": "ik "
+    },
+    {
+      "text": "始",
+      "bopomofo": "ㄕˇ",
+      "standard": "g3",
+      "hsu": "cf"
+    },
+    {
+      "text": "講",
+      "bopomofo": "ㄐㄧㄤˇ",
+      "standard": "ru;3",
+      "hsu": "gekf"
+    },
+    {
+      "text": "師",
+      "bopomofo": "ㄕ",
+      "standard": "g ",
+      "hsu": "c "
+    },
+    {
+      "text": "先",
+      "bopomofo": "ㄒㄧㄢ",
+      "standard": "vu0 ",
+      "hsu": "cem "
+    },
+    {
+      "text": "介",
+      "bopomofo": "ㄐㄧㄝˋ",
+      "standard": "ru,4",
+      "hsu": "geej"
+    },
+    {
+      "text": "紹",
+      "bopomofo": "ㄕㄠˋ",
+      "standard": "gl4",
+      "hsu": "cwj"
+    },
+    {
+      "text": "與",
+      "bopomofo": "ㄩˇ",
+      "standard": "m3",
+      "hsu": "uf"
+    },
+    {
+      "text": "再",
+      "bopomofo": "ㄗㄞˋ",
+      "standard": "y94",
+      "hsu": "izj"
+    },
+    {
+      "text": "示",
+      "bopomofo": "ㄕˋ",
+      "standard": "g4",
+      "hsu": "cj"
+    },
+    {
+      "text": "範",
+      "bopomofo": "ㄈㄢˋ",
+      "standard": "z04",
+      "hsu": "fmj"
+    },
+    {
+      "text": "如",
+      "bopomofo": "ㄖㄨˊ",
+      "standard": "bj6",
+      "hsu": "rxd"
+    },
+    {
+      "text": "何",
+      "bopomofo": "ㄏㄜˊ",
+      "standard": "ck6",
+      "hsu": "hgd"
+    },
+    {
+      "text": "記",
+      "bopomofo": "ㄐㄧˋ",
+      "standard": "ru4",
+      "hsu": "gej"
+    },
+    {
+      "text": "錄",
+      "bopomofo": "ㄌㄨˋ",
+      "standard": "xj4",
+      "hsu": "lxj"
+    },
+    {
+      "text": "觀",
+      "bopomofo": "ㄍㄨㄢ",
+      "standard": "ej0 ",
+      "hsu": "gmx "
+    },
+    {
+      "text": "察",
+      "bopomofo": "ㄔㄚˊ",
+      "standard": "t86",
+      "hsu": "vyd"
+    },
+    {
+      "text": "方",
+      "bopomofo": "ㄈㄤ",
+      "standard": "z; ",
+      "hsu": "fk "
+    },
+    {
+      "text": "向",
+      "bopomofo": "ㄒㄧㄤˋ",
+      "standard": "vu;4",
+      "hsu": "cekj"
+    },
+    {
+      "text": "我",
+      "bopomofo": "ㄨㄛˇ",
+      "standard": "ji3",
+      "hsu": "xhf"
+    },
+    {
+      "text": "在",
+      "bopomofo": "ㄗㄞˋ",
+      "standard": "y94",
+      "hsu": "izj"
+    },
+    {
+      "text": "筆",
+      "bopomofo": "ㄅㄧˇ",
+      "standard": "1u3",
+      "hsu": "bef"
+    },
+    {
+      "text": "記",
+      "bopomofo": "ㄐㄧˋ",
+      "standard": "ru4",
+      "hsu": "gej"
+    },
+    {
+      "text": "裡",
+      "bopomofo": "ㄌㄧˇ",
+      "standard": "xu3",
+      "hsu": "lef"
+    },
+    {
+      "text": "寫",
+      "bopomofo": "ㄒㄧㄝˇ",
+      "standard": "vu,3",
+      "hsu": "ceef"
+    },
+    {
+      "text": "下",
+      "bopomofo": "ㄒㄧㄚˋ",
+      "standard": "vu84",
+      "hsu": "ceyj"
+    },
+    {
+      "text": "與",
+      "bopomofo": "ㄩˇ",
+      "standard": "m3",
+      "hsu": "uf"
+    },
+    {
+      "text": "並",
+      "bopomofo": "ㄅㄧㄥˋ",
+      "standard": "1u/4",
+      "hsu": "belj"
+    },
+    {
+      "text": "保",
+      "bopomofo": "ㄅㄠˇ",
+      "standard": "1l3",
+      "hsu": "bwf"
+    },
+    {
+      "text": "留",
+      "bopomofo": "ㄌㄧㄡˊ",
+      "standard": "xu.6",
+      "hsu": "leod"
+    },
+    {
+      "text": "天",
+      "bopomofo": "ㄊㄧㄢ",
+      "standard": "wu0 ",
+      "hsu": "emt "
+    },
+    {
+      "text": "空",
+      "bopomofo": "ㄎㄨㄥ",
+      "standard": "dj/ ",
+      "hsu": "klx "
+    },
+    {
+      "text": "當",
+      "bopomofo": "ㄉㄤ",
+      "standard": "2; ",
+      "hsu": "dk "
+    },
+    {
+      "text": "時",
+      "bopomofo": "ㄕˊ",
+      "standard": "g6",
+      "hsu": "cd"
+    },
+    {
+      "text": "的",
+      "bopomofo": "ㄉㄜ˙",
+      "standard": "2k7",
+      "hsu": "dgs"
+    },
+    {
+      "text": "顏",
+      "bopomofo": "ㄧㄢˊ",
+      "standard": "u06",
+      "hsu": "emd"
+    },
+    {
+      "text": "色",
+      "bopomofo": "ㄙㄜˋ",
+      "standard": "nk4",
+      "hsu": "sgj"
+    },
+    {
+      "text": "這",
+      "bopomofo": "ㄓㄜˋ",
+      "standard": "5k4",
+      "hsu": "jgj"
+    },
+    {
+      "text": "些",
+      "bopomofo": "ㄒㄧㄝ",
+      "standard": "vu, ",
+      "hsu": "cee "
+    },
+    {
+      "text": "名",
+      "bopomofo": "ㄇㄧㄥˊ",
+      "standard": "au/6",
+      "hsu": "meld"
+    },
+    {
+      "text": "稱",
+      "bopomofo": "ㄔㄥ",
+      "standard": "t/ ",
+      "hsu": "vl "
+    },
+    {
+      "text": "對",
+      "bopomofo": "ㄉㄨㄟˋ",
+      "standard": "2jo4",
+      "hsu": "daxj"
+    },
+    {
+      "text": "我",
+      "bopomofo": "ㄨㄛˇ",
+      "standard": "ji3",
+      "hsu": "xhf"
+    },
+    {
+      "text": "仍",
+      "bopomofo": "ㄖㄥˊ",
+      "standard": "b/6",
+      "hsu": "rld"
+    },
+    {
+      "text": "然",
+      "bopomofo": "ㄖㄢˊ",
+      "standard": "b06",
+      "hsu": "rmd"
+    },
+    {
+      "text": "有",
+      "bopomofo": "ㄧㄡˇ",
+      "standard": "u.3",
+      "hsu": "eof"
+    },
+    {
+      "text": "些",
+      "bopomofo": "ㄒㄧㄝ",
+      "standard": "vu, ",
+      "hsu": "cee "
+    },
+    {
+      "text": "陌",
+      "bopomofo": "ㄇㄛˋ",
+      "standard": "ai4",
+      "hsu": "mhj"
+    },
+    {
+      "text": "生",
+      "bopomofo": "ㄕㄥ",
+      "standard": "g/ ",
+      "hsu": "cl "
+    },
+    {
+      "text": "所",
+      "bopomofo": "ㄙㄨㄛˇ",
+      "standard": "nji3",
+      "hsu": "shxf"
+    },
+    {
+      "text": "以",
+      "bopomofo": "ㄧˇ",
+      "standard": "u3",
+      "hsu": "ef"
+    },
+    {
+      "text": "更",
+      "bopomofo": "ㄍㄥˋ",
+      "standard": "e/4",
+      "hsu": "glj"
+    },
+    {
+      "text": "需",
+      "bopomofo": "ㄒㄩ",
+      "standard": "vm ",
+      "hsu": "cu "
+    },
+    {
+      "text": "要",
+      "bopomofo": "ㄧㄠˋ",
+      "standard": "ul4",
+      "hsu": "ewj"
+    },
+    {
+      "text": "正",
+      "bopomofo": "ㄓㄥˋ",
+      "standard": "5/4",
+      "hsu": "jlj"
+    },
+    {
+      "text": "確",
+      "bopomofo": "ㄑㄩㄝˋ",
+      "standard": "fm,4",
+      "hsu": "vuej"
+    },
+    {
+      "text": "保",
+      "bopomofo": "ㄅㄠˇ",
+      "standard": "1l3",
+      "hsu": "bwf"
+    },
+    {
+      "text": "留",
+      "bopomofo": "ㄌㄧㄡˊ",
+      "standard": "xu.6",
+      "hsu": "leod"
+    },
+    {
+      "text": "拼",
+      "bopomofo": "ㄆㄧㄣ",
+      "standard": "qup ",
+      "hsu": "enp "
+    },
+    {
+      "text": "字",
+      "bopomofo": "ㄗˋ",
+      "standard": "y4",
+      "hsu": "zj"
+    },
+    {
+      "text": "演",
+      "bopomofo": "ㄧㄢˇ",
+      "standard": "u03",
+      "hsu": "emf"
+    },
+    {
+      "text": "示",
+      "bopomofo": "ㄕˋ",
+      "standard": "g4",
+      "hsu": "cj"
+    },
+    {
+      "text": "畫",
+      "bopomofo": "ㄏㄨㄚˋ",
+      "standard": "cj84",
+      "hsu": "hxyj"
+    },
+    {
+      "text": "面",
+      "bopomofo": "ㄇㄧㄢˋ",
+      "standard": "au04",
+      "hsu": "memj"
+    },
+    {
+      "text": "用",
+      "bopomofo": "ㄩㄥˋ",
+      "standard": "m/4",
+      "hsu": "ulj"
+    },
+    {
+      "text": "播",
+      "bopomofo": "ㄅㄛ",
+      "standard": "1i ",
+      "hsu": "bh "
+    },
+    {
+      "text": "放",
+      "bopomofo": "ㄈㄤˋ",
+      "standard": "z;4",
+      "hsu": "fkj"
+    },
+    {
+      "text": "另",
+      "bopomofo": "ㄌㄧㄥˋ",
+      "standard": "xu/4",
+      "hsu": "lelj"
+    },
+    {
+      "text": "外",
+      "bopomofo": "ㄨㄞˋ",
+      "standard": "j94",
+      "hsu": "ixj"
+    },
+    {
+      "text": "提",
+      "bopomofo": "ㄊㄧˊ",
+      "standard": "wu6",
+      "hsu": "etd"
+    },
+    {
+      "text": "供",
+      "bopomofo": "ㄍㄨㄥ",
+      "standard": "ej/ ",
+      "hsu": "glx "
+    },
+    {
+      "text": "與",
+      "bopomofo": "ㄩˇ",
+      "standard": "m3",
+      "hsu": "uf"
+    },
+    {
+      "text": "兩",
+      "bopomofo": "ㄌㄧㄤˇ",
+      "standard": "xu;3",
+      "hsu": "lekf"
+    },
+    {
+      "text": "種",
+      "bopomofo": "ㄓㄨㄥˇ",
+      "standard": "5j/3",
+      "hsu": "jlxf"
+    },
+    {
+      "text": "範",
+      "bopomofo": "ㄈㄢˋ",
+      "standard": "z04",
+      "hsu": "fmj"
+    },
+    {
+      "text": "例",
+      "bopomofo": "ㄌㄧˋ",
+      "standard": "xu4",
+      "hsu": "lej"
+    },
+    {
+      "text": "講",
+      "bopomofo": "ㄐㄧㄤˇ",
+      "standard": "ru;3",
+      "hsu": "gekf"
+    },
+    {
+      "text": "師",
+      "bopomofo": "ㄕ",
+      "standard": "g ",
+      "hsu": "c "
+    },
+    {
+      "text": "提",
+      "bopomofo": "ㄊㄧˊ",
+      "standard": "wu6",
+      "hsu": "etd"
+    },
+    {
+      "text": "醒",
+      "bopomofo": "ㄒㄧㄥˇ",
+      "standard": "vu/3",
+      "hsu": "celf"
+    },
+    {
+      "text": "畫",
+      "bopomofo": "ㄏㄨㄚˋ",
+      "standard": "cj84",
+      "hsu": "hxyj"
+    },
+    {
+      "text": "面",
+      "bopomofo": "ㄇㄧㄢˋ",
+      "standard": "au04",
+      "hsu": "memj"
+    },
+    {
+      "text": "清",
+      "bopomofo": "ㄑㄧㄥ",
+      "standard": "fu/ ",
+      "hsu": "vel "
+    },
+    {
+      "text": "楚",
+      "bopomofo": "ㄔㄨˇ",
+      "standard": "tj3",
+      "hsu": "vxf"
+    },
+    {
+      "text": "不",
+      "bopomofo": "ㄅㄨˋ",
+      "standard": "1j4",
+      "hsu": "bxj"
+    },
+    {
+      "text": "代",
+      "bopomofo": "ㄉㄞˋ",
+      "standard": "294",
+      "hsu": "dij"
+    },
+    {
+      "text": "表",
+      "bopomofo": "ㄅㄧㄠˇ",
+      "standard": "1ul3",
+      "hsu": "bewf"
+    },
+    {
+      "text": "每",
+      "bopomofo": "ㄇㄟˇ",
+      "standard": "ao3",
+      "hsu": "maf"
+    },
+    {
+      "text": "個",
+      "bopomofo": "ㄍㄜˋ",
+      "standard": "ek4",
+      "hsu": "ggj"
+    },
+    {
+      "text": "判",
+      "bopomofo": "ㄆㄢˋ",
+      "standard": "q04",
+      "hsu": "pmj"
+    },
+    {
+      "text": "斷",
+      "bopomofo": "ㄉㄨㄢˋ",
+      "standard": "2j04",
+      "hsu": "dmxj"
+    },
+    {
+      "text": "都",
+      "bopomofo": "ㄉㄡ",
+      "standard": "2. ",
+      "hsu": "do "
+    },
+    {
+      "text": "可",
+      "bopomofo": "ㄎㄜˇ",
+      "standard": "dk3",
+      "hsu": "kgf"
+    },
+    {
+      "text": "靠",
+      "bopomofo": "ㄎㄠˋ",
+      "standard": "dl4",
+      "hsu": "kwj"
+    },
+    {
+      "text": "看",
+      "bopomofo": "ㄎㄢˋ",
+      "standard": "d04",
+      "hsu": "kmj"
+    },
+    {
+      "text": "到",
+      "bopomofo": "ㄉㄠˋ",
+      "standard": "2l4",
+      "hsu": "dwj"
+    },
+    {
+      "text": "一",
+      "bopomofo": "ㄧ",
+      "standard": "u ",
+      "hsu": "e "
+    },
+    {
+      "text": "個",
+      "bopomofo": "ㄍㄜˋ",
+      "standard": "ek4",
+      "hsu": "ggj"
+    },
+    {
+      "text": "亮",
+      "bopomofo": "ㄌㄧㄤˋ",
+      "standard": "xu;4",
+      "hsu": "lekj"
+    },
+    {
+      "text": "點",
+      "bopomofo": "ㄉㄧㄢˇ",
+      "standard": "2u03",
+      "hsu": "demf"
+    },
+    {
+      "text": "時",
+      "bopomofo": "ㄕˊ",
+      "standard": "g6",
+      "hsu": "cd"
+    },
+    {
+      "text": "還",
+      "bopomofo": "ㄏㄞˊ",
+      "standard": "c96",
+      "hsu": "hid"
+    },
+    {
+      "text": "需",
+      "bopomofo": "ㄒㄩ",
+      "standard": "vm ",
+      "hsu": "cu "
+    },
+    {
+      "text": "要",
+      "bopomofo": "ㄧㄠˋ",
+      "standard": "ul4",
+      "hsu": "ewj"
+    },
+    {
+      "text": "核",
+      "bopomofo": "ㄏㄜˊ",
+      "standard": "ck6",
+      "hsu": "hgd"
+    },
+    {
+      "text": "對",
+      "bopomofo": "ㄉㄨㄟˋ",
+      "standard": "2jo4",
+      "hsu": "daxj"
+    },
+    {
+      "text": "時",
+      "bopomofo": "ㄕˊ",
+      "standard": "g6",
+      "hsu": "cd"
+    },
+    {
+      "text": "間",
+      "bopomofo": "ㄐㄧㄢ",
+      "standard": "ru0 ",
+      "hsu": "gem "
+    },
+    {
+      "text": "位",
+      "bopomofo": "ㄨㄟˋ",
+      "standard": "jo4",
+      "hsu": "xaj"
+    },
+    {
+      "text": "置",
+      "bopomofo": "ㄓˋ",
+      "standard": "54",
+      "hsu": "jj"
+    },
+    {
+      "text": "與",
+      "bopomofo": "ㄩˇ",
+      "standard": "m3",
+      "hsu": "uf"
+    },
+    {
+      "text": "其",
+      "bopomofo": "ㄑㄧˊ",
+      "standard": "fu6",
+      "hsu": "ved"
+    },
+    {
+      "text": "他",
+      "bopomofo": "ㄊㄚ",
+      "standard": "w8 ",
+      "hsu": "ty "
+    },
+    {
+      "text": "資",
+      "bopomofo": "ㄗ",
+      "standard": "y ",
+      "hsu": "z "
+    },
+    {
+      "text": "料",
+      "bopomofo": "ㄌㄧㄠˋ",
+      "standard": "xul4",
+      "hsu": "lewj"
+    },
+    {
+      "text": "我",
+      "bopomofo": "ㄨㄛˇ",
+      "standard": "ji3",
+      "hsu": "xhf"
+    },
+    {
+      "text": "們",
+      "bopomofo": "ㄇㄣ˙",
+      "standard": "ap7",
+      "hsu": "mns"
+    },
+    {
+      "text": "用",
+      "bopomofo": "ㄩㄥˋ",
+      "standard": "m/4",
+      "hsu": "ulj"
+    },
+    {
+      "text": "和",
+      "bopomofo": "ㄏㄜˊ",
+      "standard": "ck6",
+      "hsu": "hgd"
+    },
+    {
+      "text": "練",
+      "bopomofo": "ㄌㄧㄢˋ",
+      "standard": "xu04",
+      "hsu": "lemj"
+    },
+    {
+      "text": "習",
+      "bopomofo": "ㄒㄧˊ",
+      "standard": "vu6",
+      "hsu": "ced"
+    },
+    {
+      "text": "輸",
+      "bopomofo": "ㄕㄨ",
+      "standard": "gj ",
+      "hsu": "cx "
+    },
+    {
+      "text": "入",
+      "bopomofo": "ㄖㄨˋ",
+      "standard": "bj4",
+      "hsu": "rxj"
+    },
+    {
+      "text": "格",
+      "bopomofo": "ㄍㄜˊ",
+      "standard": "ek6",
+      "hsu": "ggd"
+    },
+    {
+      "text": "式",
+      "bopomofo": "ㄕˋ",
+      "standard": "g4",
+      "hsu": "cj"
+    },
+    {
+      "text": "也",
+      "bopomofo": "ㄧㄝˇ",
+      "standard": "u,3",
+      "hsu": "eef"
+    },
+    {
+      "text": "把",
+      "bopomofo": "ㄅㄚˇ",
+      "standard": "183",
+      "hsu": "byf"
+    },
+    {
+      "text": "原",
+      "bopomofo": "ㄩㄢˊ",
+      "standard": "m06",
+      "hsu": "umd"
+    },
+    {
+      "text": "始",
+      "bopomofo": "ㄕˇ",
+      "standard": "g3",
+      "hsu": "cf"
+    },
+    {
+      "text": "筆",
+      "bopomofo": "ㄅㄧˇ",
+      "standard": "1u3",
+      "hsu": "bef"
+    },
+    {
+      "text": "記",
+      "bopomofo": "ㄐㄧˋ",
+      "standard": "ru4",
+      "hsu": "gej"
+    },
+    {
+      "text": "保",
+      "bopomofo": "ㄅㄠˇ",
+      "standard": "1l3",
+      "hsu": "bwf"
+    },
+    {
+      "text": "留",
+      "bopomofo": "ㄌㄧㄡˊ",
+      "standard": "xu.6",
+      "hsu": "leod"
+    },
+    {
+      "text": "避",
+      "bopomofo": "ㄅㄧˋ",
+      "standard": "1u4",
+      "hsu": "bej"
+    },
+    {
+      "text": "免",
+      "bopomofo": "ㄇㄧㄢˇ",
+      "standard": "au03",
+      "hsu": "memf"
+    },
+    {
+      "text": "後",
+      "bopomofo": "ㄏㄡˋ",
+      "standard": "c.4",
+      "hsu": "hoj"
+    },
+    {
+      "text": "來",
+      "bopomofo": "ㄌㄞˊ",
+      "standard": "x96",
+      "hsu": "ild"
+    },
+    {
+      "text": "只",
+      "bopomofo": "ㄓˇ",
+      "standard": "53",
+      "hsu": "jf"
+    },
+    {
+      "text": "記",
+      "bopomofo": "ㄐㄧˋ",
+      "standard": "ru4",
+      "hsu": "gej"
+    },
+    {
+      "text": "得",
+      "bopomofo": "ㄉㄜˊ",
+      "standard": "2k6",
+      "hsu": "dgd"
+    },
+    {
+      "text": "一",
+      "bopomofo": "ㄧ",
+      "standard": "u ",
+      "hsu": "e "
+    },
+    {
+      "text": "個",
+      "bopomofo": "ㄍㄜˋ",
+      "standard": "ek4",
+      "hsu": "ggj"
+    },
+    {
+      "text": "看",
+      "bopomofo": "ㄎㄢˋ",
+      "standard": "d04",
+      "hsu": "kmj"
+    },
+    {
+      "text": "似",
+      "bopomofo": "ㄕˋ",
+      "standard": "g4",
+      "hsu": "cj"
+    },
+    {
+      "text": "確",
+      "bopomofo": "ㄑㄩㄝˋ",
+      "standard": "fm,4",
+      "hsu": "vuej"
+    },
+    {
+      "text": "定",
+      "bopomofo": "ㄉㄧㄥˋ",
+      "standard": "2u/4",
+      "hsu": "delj"
+    },
+    {
+      "text": "的",
+      "bopomofo": "ㄉㄜ˙",
+      "standard": "2k7",
+      "hsu": "dgs"
+    },
+    {
+      "text": "答",
+      "bopomofo": "ㄉㄚˊ",
+      "standard": "286",
+      "hsu": "dyd"
+    },
+    {
+      "text": "案",
+      "bopomofo": "ㄢˋ",
+      "standard": "04",
+      "hsu": "mj"
+    },
+    {
+      "text": "回",
+      "bopomofo": "ㄏㄨㄟˊ",
+      "standard": "cjo6",
+      "hsu": "haxd"
+    },
+    {
+      "text": "家",
+      "bopomofo": "ㄐㄧㄚ",
+      "standard": "ru8 ",
+      "hsu": "gey "
+    },
+    {
+      "text": "前",
+      "bopomofo": "ㄑㄧㄢˊ",
+      "standard": "fu06",
+      "hsu": "vemd"
+    },
+    {
+      "text": "我",
+      "bopomofo": "ㄨㄛˇ",
+      "standard": "ji3",
+      "hsu": "xhf"
+    },
+    {
+      "text": "寫",
+      "bopomofo": "ㄒㄧㄝˇ",
+      "standard": "vu,3",
+      "hsu": "ceef"
+    },
+    {
+      "text": "下",
+      "bopomofo": "ㄒㄧㄚˋ",
+      "standard": "vu84",
+      "hsu": "ceyj"
+    },
+    {
+      "text": "與",
+      "bopomofo": "ㄩˇ",
+      "standard": "m3",
+      "hsu": "uf"
+    },
+    {
+      "text": "兩",
+      "bopomofo": "ㄌㄧㄤˇ",
+      "standard": "xu;3",
+      "hsu": "lekf"
+    },
+    {
+      "text": "句",
+      "bopomofo": "ㄐㄩˋ",
+      "standard": "rm4",
+      "hsu": "guj"
+    },
+    {
+      "text": "話",
+      "bopomofo": "ㄏㄨㄚˋ",
+      "standard": "cj84",
+      "hsu": "hxyj"
+    },
+    {
+      "text": "當",
+      "bopomofo": "ㄉㄤ",
+      "standard": "2; ",
+      "hsu": "dk "
+    },
+    {
+      "text": "作",
+      "bopomofo": "ㄗㄨㄛˋ",
+      "standard": "yji4",
+      "hsu": "xhzj"
+    },
+    {
+      "text": "今",
+      "bopomofo": "ㄐㄧㄣ",
+      "standard": "rup ",
+      "hsu": "gen "
+    },
+    {
+      "text": "天",
+      "bopomofo": "ㄊㄧㄢ",
+      "standard": "wu0 ",
+      "hsu": "emt "
+    },
+    {
+      "text": "的",
+      "bopomofo": "ㄉㄜ˙",
+      "standard": "2k7",
+      "hsu": "dgs"
+    },
+    {
+      "text": "結",
+      "bopomofo": "ㄐㄧㄝˊ",
+      "standard": "ru,6",
+      "hsu": "geed"
+    },
+    {
+      "text": "尾",
+      "bopomofo": "ㄨㄟˇ",
+      "standard": "jo3",
+      "hsu": "xaf"
+    },
+    {
+      "text": "白",
+      "bopomofo": "ㄅㄞˊ",
+      "standard": "196",
+      "hsu": "bid"
+    },
+    {
+      "text": "天",
+      "bopomofo": "ㄊㄧㄢ",
+      "standard": "wu0 ",
+      "hsu": "emt "
+    },
+    {
+      "text": "與",
+      "bopomofo": "ㄩˇ",
+      "standard": "m3",
+      "hsu": "uf"
+    },
+    {
+      "text": "夜",
+      "bopomofo": "ㄧㄝˋ",
+      "standard": "u,4",
+      "hsu": "eej"
+    },
+    {
+      "text": "晚",
+      "bopomofo": "ㄨㄢˇ",
+      "standard": "j03",
+      "hsu": "xmf"
+    },
+    {
+      "text": "看",
+      "bopomofo": "ㄎㄢˋ",
+      "standard": "d04",
+      "hsu": "kmj"
+    },
+    {
+      "text": "起",
+      "bopomofo": "ㄑㄧˇ",
+      "standard": "fu3",
+      "hsu": "vef"
+    },
+    {
+      "text": "來",
+      "bopomofo": "ㄌㄞˊ",
+      "standard": "x96",
+      "hsu": "ild"
+    },
+    {
+      "text": "很",
+      "bopomofo": "ㄏㄣˇ",
+      "standard": "cp3",
+      "hsu": "hnf"
+    },
+    {
+      "text": "不",
+      "bopomofo": "ㄅㄨˋ",
+      "standard": "1j4",
+      "hsu": "bxj"
+    },
+    {
+      "text": "同",
+      "bopomofo": "ㄊㄨㄥˊ",
+      "standard": "wj/6",
+      "hsu": "tlxd"
+    },
+    {
+      "text": "卻",
+      "bopomofo": "ㄑㄩㄝˋ",
+      "standard": "fm,4",
+      "hsu": "vuej"
+    },
+    {
+      "text": "都",
+      "bopomofo": "ㄉㄡ",
+      "standard": "2. ",
+      "hsu": "do "
+    },
+    {
+      "text": "需",
+      "bopomofo": "ㄒㄩ",
+      "standard": "vm ",
+      "hsu": "cu "
+    },
+    {
+      "text": "要",
+      "bopomofo": "ㄧㄠˋ",
+      "standard": "ul4",
+      "hsu": "ewj"
+    },
+    {
+      "text": "耐",
+      "bopomofo": "ㄋㄞˋ",
+      "standard": "s94",
+      "hsu": "inj"
+    },
+    {
+      "text": "心",
+      "bopomofo": "ㄒㄧㄣ",
+      "standard": "vup ",
+      "hsu": "cen "
+    },
+    {
+      "text": "觀",
+      "bopomofo": "ㄍㄨㄢ",
+      "standard": "ej0 ",
+      "hsu": "gmx "
+    },
+    {
+      "text": "察",
+      "bopomofo": "ㄔㄚˊ",
+      "standard": "t86",
+      "hsu": "vyd"
+    },
+    {
+      "text": "照",
+      "bopomofo": "ㄓㄠˋ",
+      "standard": "5l4",
+      "hsu": "jwj"
+    },
+    {
+      "text": "片",
+      "bopomofo": "ㄆㄧㄢ",
+      "standard": "qu0 ",
+      "hsu": "emp "
+    },
+    {
+      "text": "可",
+      "bopomofo": "ㄎㄜˇ",
+      "standard": "dk3",
+      "hsu": "kgf"
+    },
+    {
+      "text": "以",
+      "bopomofo": "ㄧˇ",
+      "standard": "u3",
+      "hsu": "ef"
+    },
+    {
+      "text": "重",
+      "bopomofo": "ㄔㄨㄥˊ",
+      "standard": "tj/6",
+      "hsu": "vlxd"
+    },
+    {
+      "text": "拍",
+      "bopomofo": "ㄆㄞ",
+      "standard": "q9 ",
+      "hsu": "ip "
+    },
+    {
+      "text": "文",
+      "bopomofo": "ㄨㄣˊ",
+      "standard": "jp6",
+      "hsu": "xnd"
+    },
+    {
+      "text": "字",
+      "bopomofo": "ㄗˋ",
+      "standard": "y4",
+      "hsu": "zj"
+    },
+    {
+      "text": "也",
+      "bopomofo": "ㄧㄝˇ",
+      "standard": "u,3",
+      "hsu": "eef"
+    },
+    {
+      "text": "可",
+      "bopomofo": "ㄎㄜˇ",
+      "standard": "dk3",
+      "hsu": "kgf"
+    },
+    {
+      "text": "以",
+      "bopomofo": "ㄧˇ",
+      "standard": "u3",
+      "hsu": "ef"
+    },
+    {
+      "text": "修",
+      "bopomofo": "ㄒㄧㄡ",
+      "standard": "vu. ",
+      "hsu": "ceo "
+    },
+    {
+      "text": "改",
+      "bopomofo": "ㄍㄞˇ",
+      "standard": "e93",
+      "hsu": "gif"
+    },
+    {
+      "text": "但",
+      "bopomofo": "ㄉㄢˋ",
+      "standard": "204",
+      "hsu": "dmj"
+    },
+    {
+      "text": "我",
+      "bopomofo": "ㄨㄛˇ",
+      "standard": "ji3",
+      "hsu": "xhf"
+    },
+    {
+      "text": "希",
+      "bopomofo": "ㄒㄧ",
+      "standard": "vu ",
+      "hsu": "ce "
+    },
+    {
+      "text": "望",
+      "bopomofo": "ㄨㄤˋ",
+      "standard": "j;4",
+      "hsu": "xkj"
+    },
+    {
+      "text": "輸",
+      "bopomofo": "ㄕㄨ",
+      "standard": "gj ",
+      "hsu": "cx "
+    },
+    {
+      "text": "入",
+      "bopomofo": "ㄖㄨˋ",
+      "standard": "bj4",
+      "hsu": "rxj"
+    },
+    {
+      "text": "過",
+      "bopomofo": "ㄍㄨㄛˋ",
+      "standard": "eji4",
+      "hsu": "ghxj"
+    },
+    {
+      "text": "程",
+      "bopomofo": "ㄔㄥˊ",
+      "standard": "t/6",
+      "hsu": "vld"
+    },
+    {
+      "text": "不",
+      "bopomofo": "ㄅㄨˋ",
+      "standard": "1j4",
+      "hsu": "bxj"
+    },
+    {
+      "text": "會",
+      "bopomofo": "ㄏㄨㄟˋ",
+      "standard": "cjo4",
+      "hsu": "haxj"
+    },
+    {
+      "text": "打",
+      "bopomofo": "ㄉㄚˇ",
+      "standard": "283",
+      "hsu": "dyf"
+    },
+    {
+      "text": "斷",
+      "bopomofo": "ㄉㄨㄢˋ",
+      "standard": "2j04",
+      "hsu": "dmxj"
+    },
+    {
+      "text": "思",
+      "bopomofo": "ㄙ",
+      "standard": "n ",
+      "hsu": "s "
+    },
+    {
+      "text": "考",
+      "bopomofo": "ㄎㄠˇ",
+      "standard": "dl3",
+      "hsu": "kwf"
+    },
+    {
+      "text": "讓",
+      "bopomofo": "ㄖㄤˋ",
+      "standard": "b;4",
+      "hsu": "rkj"
+    },
+    {
+      "text": "每",
+      "bopomofo": "ㄇㄟˇ",
+      "standard": "ao3",
+      "hsu": "maf"
+    },
+    {
+      "text": "一",
+      "bopomofo": "ㄧ",
+      "standard": "u ",
+      "hsu": "e "
+    },
+    {
+      "text": "段",
+      "bopomofo": "ㄉㄨㄢˋ",
+      "standard": "2j04",
+      "hsu": "dmxj"
+    },
+    {
+      "text": "中",
+      "bopomofo": "ㄓㄨㄥ",
+      "standard": "5j/ ",
+      "hsu": "jlx "
+    },
+    {
+      "text": "文",
+      "bopomofo": "ㄨㄣˊ",
+      "standard": "jp6",
+      "hsu": "xnd"
+    },
+    {
+      "text": "每",
+      "bopomofo": "ㄇㄟˇ",
+      "standard": "ao3",
+      "hsu": "maf"
+    },
+    {
+      "text": "個",
+      "bopomofo": "ㄍㄜˋ",
+      "standard": "ek4",
+      "hsu": "ggj"
+    },
+    {
+      "text": "英",
+      "bopomofo": "ㄧㄥ",
+      "standard": "u/ ",
+      "hsu": "el "
+    },
+    {
+      "text": "文",
+      "bopomofo": "ㄨㄣˊ",
+      "standard": "jp6",
+      "hsu": "xnd"
+    },
+    {
+      "text": "詞",
+      "bopomofo": "ㄘˊ",
+      "standard": "h6",
+      "hsu": "ad"
+    },
+    {
+      "text": "與",
+      "bopomofo": "ㄩˇ",
+      "standard": "m3",
+      "hsu": "uf"
+    },
+    {
+      "text": "每",
+      "bopomofo": "ㄇㄟˇ",
+      "standard": "ao3",
+      "hsu": "maf"
+    },
+    {
+      "text": "個",
+      "bopomofo": "ㄍㄜˋ",
+      "standard": "ek4",
+      "hsu": "ggj"
+    },
+    {
+      "text": "數",
+      "bopomofo": "ㄕㄨˋ",
+      "standard": "gj4",
+      "hsu": "cxj"
+    },
+    {
+      "text": "字",
+      "bopomofo": "ㄗˋ",
+      "standard": "y4",
+      "hsu": "zj"
+    },
+    {
+      "text": "都",
+      "bopomofo": "ㄉㄡ",
+      "standard": "2. ",
+      "hsu": "do "
+    },
+    {
+      "text": "能",
+      "bopomofo": "ㄋㄥˊ",
+      "standard": "s/6",
+      "hsu": "nld"
+    },
+    {
+      "text": "照",
+      "bopomofo": "ㄓㄠˋ",
+      "standard": "5l4",
+      "hsu": "jwj"
+    },
+    {
+      "text": "原",
+      "bopomofo": "ㄩㄢˊ",
+      "standard": "m06",
+      "hsu": "umd"
+    },
+    {
+      "text": "本",
+      "bopomofo": "ㄅㄣˇ",
+      "standard": "1p3",
+      "hsu": "bnf"
+    },
+    {
+      "text": "的",
+      "bopomofo": "ㄉㄜ˙",
+      "standard": "2k7",
+      "hsu": "dgs"
+    },
+    {
+      "text": "意",
+      "bopomofo": "ㄧˋ",
+      "standard": "u4",
+      "hsu": "ej"
+    },
+    {
+      "text": "思",
+      "bopomofo": "ㄙ",
+      "standard": "n ",
+      "hsu": "s "
+    },
+    {
+      "text": "留",
+      "bopomofo": "ㄌㄧㄡˊ",
+      "standard": "xu.6",
+      "hsu": "leod"
+    },
+    {
+      "text": "下",
+      "bopomofo": "ㄒㄧㄚˋ",
+      "standard": "vu84",
+      "hsu": "ceyj"
+    },
+    {
+      "text": "來",
+      "bopomofo": "ㄌㄞˊ",
+      "standard": "x96",
+      "hsu": "ild"
+    }
+  ]
+}

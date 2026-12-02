@@ -175,7 +175,7 @@ class Decoder:
         if not match:
             return False
         suffix = match.group(1)
-        return not suffix or suffix in {'p','K','G','m','km','cm','mm','kg','g','L','ml','s','ms','h','Hz','V','A','W','Wh','kW','kWh','MW','MWh','kV','mA','GB','MB','TB'} or (len(suffix) >= 3 and suffix.lower() in self.words)
+        return not suffix or (len(suffix) <= 4 and suffix.isupper()) or suffix in {'p','K','G','m','km','cm','mm','kg','g','L','ml','s','ms','h','Hz','V','A','W','Wh','kW','kWh','MW','MWh','kV','mA','GB','MB','TB'} or (len(suffix) >= 3 and suffix.lower() in self.words)
 
     def structured_identifier(self, raw):
         import re
@@ -184,6 +184,9 @@ class Decoder:
         parts_raw = re.split(r"[_.]", raw)
         if not parts_raw[-1].isdigit():
             return False
+        if self.probe.layout == 'standard' and '_' not in raw:
+            if any(self.probe.inspect(raw[:end]) for end in range(2, min(4, len(raw)) + 1)):
+                return False
         base = parts_raw[0]
         if base.lower() in self.words:
             return True
@@ -217,6 +220,13 @@ class Decoder:
 
         for start in range(len(keys)):
             edges = []
+            syllable_end = start
+            if self.probe.layout == 'standard':
+                for end in range(start + 1, min(len(keys), start + 4) + 1):
+                    if keys[end - 1] in ' 3467':
+                        if self.probe.inspect(keys[start:end]):
+                            syllable_end = end
+                        break
             if keys[start] == ' ':
                 edges.append((start + 1, Segment(' ', 'separator', ' '), 0, 0))
             for end in range(start + 1, min(len(keys), start + 64) + 1):
@@ -251,21 +261,39 @@ class Decoder:
                     score = 2 * len(raw) + 4 if known else .6 * len(raw) - 2
                     if listed and len(raw) >= 4 and raw.lower() in self.common_words:
                         score += 6
+                    lower = raw.lower()
+                    if self.probe.layout == 'hsu' and listed and len(raw) >= 5 and lower.endswith('ed'):
+                        stem = lower[:-2]
+                        forms = [stem, stem + 'e']
+                        if stem.endswith('i'):
+                            forms.append(stem[:-1] + 'y')
+                        elif stem[-1] == stem[-2]:
+                            forms.append(stem[:-1])
+                        if any(form in self.words for form in forms):
+                            score += 5 if lower in self.common_words else 11
                     bonus = 2 * len(raw) if known and boundary else 0
                     if explicit_word_boundary and listed and start == 0 and all(
                             not (c.isalpha() or c.isdigit()) for c in keys[end:]):
                         score += bonus
                         bonus = 0
                     edges.append((end, Segment(raw, 'english', raw), score, bonus))
-                if self.number_literal(raw) or self.structured_identifier(raw):
+                identifier = self.structured_identifier(raw) and (
+                    self.probe.layout == 'hsu' or not self.chinese_sequence(raw))
+                if self.number_literal(raw) or identifier:
                     ambiguous = self.probe.layout == 'standard' and (standard_shape(raw) or self.probe.inspect(raw)) and prior != 'english' and not explicit_word_boundary
                     resolution = len(raw) >= 4 and raw.endswith('p') and raw[:-1].isdigit()
-                    literal_score = 4 * len(raw) + 8 if self.structured_identifier(raw) else .2 * len(raw) - 1 if ambiguous else 2.5 * len(raw) + 4 + (1 if resolution else 0)
+                    literal_score = 4 * len(raw) + 8 if identifier else .2 * len(raw) - 1 if ambiguous else 2.5 * len(raw) + 4 + (1 if resolution else 0)
                     edges.append((end, Segment(raw, 'english', raw), literal_score, 0))
                 if end - start <= 5:
                     text = self.probe.inspect(raw)
                     if text:
                         edges.append((end, Segment(raw, 'chinese', text), 2 + 2.5 * len(raw), 0))
+            for i, (end, segment, score, bonus) in enumerate(edges):
+                english_first_tone = (end == syllable_end - 1 and keys[end] == ' ' and
+                                      prior == 'english' and segment.keys.lower() in self.words and
+                                      (len(segment.keys) > 1 or segment.keys in ('a', 'I')))
+                if end < syllable_end and segment.language == 'english' and not english_first_tone:
+                    edges[i] = (end, segment, score - 12, bonus)
             # Keep an incomplete Chinese tail rather than forcing an early decision.
             tail = keys[start:]
             pending = self.probe.inspect(tail, False)

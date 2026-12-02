@@ -35,6 +35,10 @@ for layout in ('standard', 'hsu'):
         numeric = ('2027', '08:45', '13.75', '-12', '25%', 'sensor_19', 'v1.3.7', '720p', '8K')
         cases += [(word, prior) for word in numeric for prior in ('neutral', 'english', 'chinese')]
         cases += [((('ji3' + word + 'su3') if layout == 'standard' else ('xhf' + word + 'nef')), 'neutral') for word in numeric]
+        structural = ('u.3', 'c.4', 'vu04', 'fm,4', 'ru/4', 'u.316.25', 'c.473.6%', 'vu0416.25', '48MP', '30FPS', 'v3.2', 'Q4.1')
+        cases += [(word, prior) for word in structural for prior in ('neutral', 'english', 'chinese')]
+        if layout == 'hsu':
+            cases += [('xhf' + word + 'nef', 'neutral') for word in ('opened','reviewed','scanned','painted','signed','copied','tried','planned','enabled','saved')]
         for keys, prior in cases:
             result = decoder.decode(keys, prior)[0]
             text = ''.join(s.keys if s.language == 'pending' else s.text for s in result.segments)

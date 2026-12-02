@@ -68,6 +68,45 @@ int main() {
     config.setValueByPath("Layout", "Default Keyboard");
     config.setValueByPath("ExperimentalMixedDecoder", "True");
     engine->setConfig(config);
+    // Pure phonetic punctuation must not be mistaken for sentence punctuation
+    // after earlier syllables. Use native preedit as a reference without learning.
+    for (auto phonetics : {"vu84dk4c.4y94hk4g4", "u.3g.3", "dj;4dj;4", "1u,6u,4", "5j;4dj;4", "fm,4", "ru/4", "fm,4ru/4"}) {
+      reset(); config.setValueByPath("ExperimentalMixedDecoder", "False"); engine->setConfig(config);
+      type(phonetics);
+      const auto nativeReference = ic->inputPanel().preedit().toString();
+      FCITX_ASSERT(!nativeReference.empty());
+      key("Escape"); reset();
+      config.setValueByPath("ExperimentalMixedDecoder", "True"); engine->setConfig(config);
+      const auto beforePhoneticParity = actualCommits.size();
+      type(phonetics);
+      FCITX_ASSERT(actualCommits.size() == beforePhoneticParity);
+      FCITX_ASSERT(ic->inputPanel().preedit().toString() == nativeReference)
+          << phonetics << " expected=" << nativeReference << " actual=" << ic->inputPanel().preedit().toString();
+      expect(nativeReference); key("Return");
+    }
+    // Tone-delimited Chinese followed by a decimal is not a version identifier.
+    for (auto prefix : {"u.3", "c.4", "vu04"}) {
+      reset(); config.setValueByPath("ExperimentalMixedDecoder", "False"); engine->setConfig(config);
+      type(prefix); const auto nativePrefix = ic->inputPanel().preedit().toString();
+      key("Escape"); reset();
+      config.setValueByPath("ExperimentalMixedDecoder", "True"); engine->setConfig(config);
+      for (auto literal : {"16.25", "73.6%"}) {
+        reset(); type(std::string(prefix) + literal);
+        expect(nativePrefix + literal); key("Return");
+      }
+    }
+    for (auto version : {"v3.2", "v3.2.1", "Q4.1"}) {
+      reset(); type(version); expect(std::string(version) + " "); key("space");
+    }
+    for (auto layout : {"Default Keyboard", "Hsu's Keyboard"}) {
+      reset(); config.setValueByPath("Layout", layout); engine->setConfig(config);
+      const bool hsu = std::string(layout) == "Hsu's Keyboard";
+      for (auto unit : {"48MP", "30FPS"}) {
+        reset(); type(std::string(hsu ? "xhf" : "ji3") + unit + (hsu ? "nef" : "su3"));
+        expect(std::string("我") + unit + "你"); key("Return");
+      }
+    }
+    reset(); config.setValueByPath("Layout", "Default Keyboard"); engine->setConfig(config);
     // Ensure the client sees committed English before an empty preedit update.
     const auto initialFlags = ic->capabilityFlags();
     for (bool inlinePreedit : {false, true}) {
@@ -223,6 +262,22 @@ int main() {
       type(number); expect(std::string(number) + " "); key("space");
     }
     reset(); type("18"); expect("18"); key("Control+Return");
+    // A completed English word must not donate its ending to a first tone
+    // merely because Space is pressed after Chinese context.
+    config.setValueByPath("Layout", "Hsu's Keyboard"); engine->setConfig(config);
+    for (auto word : {"station", "diagram", "voltage", "packet", "thank", "camera", "garden", "weather", "oxygen"}) {
+      reset(); type("e "); type(word);
+      expect(std::string("一") + word + " "); key("space");
+    }
+    reset(); type("hello"); expect("hello "); key("space");
+    type("new-comer"); expect("new-comer "); key("space");
+    for (auto past : {"opened", "reviewed", "scanned", "uploaded", "limited", "benched", "delayed", "packed", "painted", "signed"}) {
+      reset(); type(std::string("xhf") + past + "nef");
+      expect(std::string("我") + past + "你"); key("Return");
+    }
+    reset(); type("hellogk"); expect("hello剛"); key("space");
+    reset(); type("e "); type("qzxvblorp"); expect("一qzxvblorp "); key("space");
+    reset(); config.setValueByPath("Layout", "Default Keyboard"); engine->setConfig(config);
     // Long candidate labels stay bounded; their payload remains complete.
     type(std::string(140, 'z'));
     FCITX_ASSERT(!ic->inputPanel().candidateList());
@@ -288,6 +343,17 @@ int main() {
     FCITX_ASSERT(ic->inputPanel().preedit().cursor() == 0);
     key("End"); FCITX_ASSERT(ic->inputPanel().preedit().cursor() == 9);
     key("Escape"); FCITX_ASSERT(ic->inputPanel().preedit().empty());
+    // Latin navigation commits before forwarding the movement to the client,
+    // without inserting a separator or swallowing the following word.
+    for (auto layout : {"Default Keyboard", "Hsu's Keyboard"}) {
+      reset(); config.setValueByPath("Layout", layout); engine->setConfig(config);
+      for (auto word : {"hello", "desktop", "qzxvblorp", "48MP"}) {
+        reset(); type(word); expect(word);
+        FCITX_ASSERT(!key("Right"));
+        FCITX_ASSERT(ic->inputPanel().preedit().empty());
+        expect("world "); type("world ");
+      }
+    }
     // Cursor moves at the right edge must stay inside the composition.
     for (auto layout : {"Default Keyboard", "Hsu's Keyboard"}) {
       reset(); config.setValueByPath("Layout", layout); engine->setConfig(config);

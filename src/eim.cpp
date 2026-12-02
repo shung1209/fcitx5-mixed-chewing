@@ -781,8 +781,21 @@ void MixedChewingEngine::commitDecoded(InputContext *ic, bool space, bool raw, b
     // Unknown free-form English must not lose its last letter to a first tone.
     const bool numericStart = !decoderKeys_.empty() &&
         (MixedDecoder::digit(decoderKeys_.front()) || decoderKeys_.front() == '+' || decoderKeys_.front() == '-');
-    if (!consumesTone || hadChinese ||
-        (numericStart && decoderPrior_ == DecodeLanguage::Chinese && (!decoderWordBoundary_ || decoderChineseBoundary_))) {
+    const auto &previousTail = decoderChoices_.front().segments.back();
+    const bool intactEnglishWord = previousTail.language == DecodeLanguage::English &&
+        previousTail.keys.size() >= 4 && englishLexicon_.isListedWord(previousTail.keys);
+    const bool listedPrefix = consumesTone && best.segments.size() >= 2 &&
+        previousTail.language == DecodeLanguage::Pending &&
+        best.segments.back().keys == previousTail.keys + " " &&
+        best.segments[best.segments.size() - 2].language == DecodeLanguage::English &&
+        englishLexicon_.isListedWord(best.segments[best.segments.size() - 2].keys) &&
+        !englishLexicon_.isListedWord(decoderKeys_);
+    // A space can finish Chinese or separate English words. Preserve a
+    // complete listed terminal word when rescoring would take its ending
+    // (e.g. new-comer -> new-come plus a first tone).
+    const bool allowFirstTone = !intactEnglishWord && (hadChinese || listedPrefix ||
+        (numericStart && decoderPrior_ == DecodeLanguage::Chinese && (!decoderWordBoundary_ || decoderChineseBoundary_)));
+    if (!consumesTone || allowFirstTone) {
       decoderKeys_ += ' ';
       decoderChoices_ = std::move(boundaryChoices);
     }
@@ -978,6 +991,17 @@ bool MixedChewingEngine::handleDecodedKey(const InputMethodEntry &entry, KeyEven
     commitDecoded(ic, false, false, true); event.filterAndAccept(); return true;
   }
   if (!decoderKeys_.empty() && key.check(FcitxKey_Right)) {
+    const auto &segments = decoderChoices_[decoderIndex_].segments;
+    const bool literal = !segments.empty() && decodedPhoneticPreview().empty() &&
+        std::all_of(segments.begin(), segments.end(), [](const auto &segment) {
+          return segment.language == DecodeLanguage::English || segment.language == DecodeLanguage::Raw;
+        });
+    // Let the client move after committing Latin text. Chinese keeps its
+    // right-edge guard so navigation cannot accidentally end composition.
+    if (literal) {
+      commitDecoded(ic); decoderPrior_ = DecodeLanguage::Neutral;
+      return false;
+    }
     event.filterAndAccept(); return true;
   }
   if (!decoderKeys_.empty() && key.isCursorMove()) {
@@ -1322,7 +1346,9 @@ bool MixedChewingEngine::handlePunctuation(const InputMethodEntry &entry, KeyEve
         decoderChoices_[decoderIndex_].segments.back().language == DecodeLanguage::English;
     const bool versionPrefix = decoderKeys_.front() == 'v' && decoderKeys_.size() > 1 &&
         std::all_of(decoderKeys_.begin() + 1, decoderKeys_.end(), MixedDecoder::digit);
-    if (numericTail || versionPrefix) return false;
+    const bool digitRun = decoderKeys_.size() >= 2 &&
+        MixedDecoder::digit(decoderKeys_[decoderKeys_.size() - 2]);
+    if (numericTail || versionPrefix || digitRun) return false;
   }
   // Keep native mode and active phonetic syllables entirely in libchewing.
   if (!*config_.ExperimentalMixedDecoder || replaying_ || decoderNative_ ||
@@ -1338,10 +1364,23 @@ bool MixedChewingEngine::handlePunctuation(const InputMethodEntry &entry, KeyEve
   case ':': choices = {":", "："}; break;
   default: return false;
   }
-  // Standard Zhuyin also uses , . ; as phonemes. Do not split an unfinished syllable.
+  // Standard Zhuyin finals also occupy punctuation keys. Check the current
+  // syllable, including one after a completed tone or a listed English word.
   if (*config_.Layout == MixedChewingLayout::Default && !decoderKeys_.empty() &&
-      (key.sym() == ',' || key.sym() == '.' || key.sym() == ';') &&
-      standardZhuyinSyllable(decoderKeys_)) return false;
+      (key.sym() == ',' || key.sym() == '.' || key.sym() == ';')) {
+    const auto finalKey = static_cast<char>(key.sym());
+    const auto syllableStart = decoderKeys_.find_last_of(" 3467") + 1;
+    const auto tail = decoderKeys_.substr(syllableStart);
+    if (!tail.empty() && decoder_->continuesPhonetic(tail, finalKey)) return false;
+    if (!englishLexicon_.isListedWord(tail)) {
+      // A consonant and a medial are the longest prefix before a final.
+      for (size_t length = 1; length <= 2 && length < tail.size(); ++length) {
+        if (decoder_->continuesPhonetic(tail.substr(tail.size() - length), finalKey) &&
+            englishLexicon_.isListedWord(tail.substr(0, tail.size() - length)))
+          return false;
+      }
+    }
+  }
   if (!decoderKeys_.empty()) {
     const auto &segments = decoderChoices_[decoderIndex_].segments;
     const bool allChinese = std::all_of(segments.begin(), segments.end(), [](const auto &s) {

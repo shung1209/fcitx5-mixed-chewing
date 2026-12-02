@@ -161,7 +161,9 @@ public:
     if (i == raw.size()) return true;
     const std::string suffix(raw.substr(i));
     static const std::set<std::string> units = {"p", "K", "G", "m", "km", "cm", "mm", "kg", "g", "L", "ml", "s", "ms", "h", "Hz", "V", "A", "W", "Wh", "kW", "kWh", "MW", "MWh", "kV", "mA", "GB", "MB", "TB"};
-    return units.contains(suffix) || (suffix.size() >= 3 && lexicon_.isListedWord(suffix));
+    const bool uppercaseUnit = suffix.size() <= 4 && std::all_of(suffix.begin(), suffix.end(),
+        [](char c) { return c >= 'A' && c <= 'Z'; });
+    return uppercaseUnit || units.contains(suffix) || (suffix.size() >= 3 && lexicon_.isListedWord(suffix));
   }
   bool structuredIdentifier(std::string_view raw) {
     if (raw.empty() || !alpha(raw.front()) || !std::any_of(raw.begin(), raw.end(), digit)) return false;
@@ -169,6 +171,13 @@ public:
     if (separator == std::string_view::npos || separator == 0 || separator + 1 == raw.size()) return false;
     const auto final = raw.substr(raw.find_last_of("_.") + 1);
     if (!std::all_of(final.begin(), final.end(), digit)) return false;
+    // A phonetic prefix and the start of an adjacent decimal can together
+    // resemble a version (e.g. u.3 followed by 16.25). A real underscore
+    // remains strong identifier syntax; an uppercase prefix is not Zhuyin.
+    if (!hsu_ && raw.find('_') == std::string_view::npos) {
+      for (size_t length = 2; length <= std::min<size_t>(4, raw.size()); ++length)
+        if (!inspect(std::string(raw.substr(0, length)), true).empty()) return false;
+    }
     const auto base = raw.substr(0, separator);
     if (!lexicon_.isListedWord(std::string(base))) {
       const auto firstDigit = base.find_first_of("0123456789");
@@ -244,6 +253,17 @@ public:
     };
     for (size_t start = 0; start < keys.size(); ++start) {
       std::vector<Edge> edges;
+      // Standard tone keys terminate a syllable unambiguously. A dictionary
+      // abbreviation or a single digit can otherwise take its initial away
+      // (e.g. fm in fm,4 or 1 in 1j4). Keep the whole phonetic edge available
+      // even when the preceding composition started at a word boundary.
+      size_t syllableEnd = start;
+      if (!hsu_) {
+        const auto tone = keys.find_first_of(" 3467", start);
+        if (tone != std::string::npos && tone - start <= 3 &&
+            !inspect(keys.substr(start, tone - start + 1), true).empty())
+          syllableEnd = tone + 1;
+      }
       if (keys[start] == ' ')
         edges.push_back({start + 1, {" ", " ", DecodeLanguage::Separator}, 0});
       for (size_t end = start + 1; end <= std::min(keys.size(), start + 64);
@@ -292,6 +312,19 @@ public:
           if (known && lexicon_.isExcluded(raw)) known = false;
           double score = known ? 2 * raw.size() + 4 : .6 * raw.size() - 2;
           if (listed && raw.size() >= 4 && common_.contains(lower)) score += 6;
+          // On Hsu the past-tense ending can itself be a toned syllable.
+          // Let a listed inflection use the lexical evidence of its stem.
+          if (hsu_ && listed && lower.size() >= 5 && lower.ends_with("ed")) {
+            const auto stem = lower.substr(0, lower.size() - 2);
+            std::array<std::string, 3> forms{stem, stem + "e", {}};
+            if (stem.ends_with("i")) forms[2] = stem.substr(0, stem.size() - 1) + "y";
+            else if (stem.back() == stem[stem.size() - 2]) forms[2] = stem.substr(0, stem.size() - 1);
+            const bool listedStem = std::any_of(forms.begin(), forms.end(),
+                [this](const std::string &form) { return !form.empty() && lexicon_.isListedWord(form); });
+            // The whole inflection competes with a short, frequent English
+            // prefix followed by a Chinese syllable (painted vs pain + ted).
+            if (listedStem) score += common_.contains(lower) ? 5 : 11;
+          }
           const bool wholeWordAfterSeparator =
               explicitWordBoundary && listed && start == 0 &&
               std::all_of(keys.begin() + end, keys.end(), [](char c) {
@@ -302,12 +335,14 @@ public:
           edges.push_back({end, {raw, raw, DecodeLanguage::English}, score,
                            wholeWordAfterSeparator ? 0 : completionBonus});
         }
-        if (numberLiteral(raw) || structuredIdentifier(raw)) {
+        const bool identifier = structuredIdentifier(raw) &&
+            (hsu_ || !chineseSequence(raw));
+        if (numberLiteral(raw) || identifier) {
           const bool ambiguous = !hsu_ && (shape(raw) || !inspect(raw, true).empty()) &&
               prior != DecodeLanguage::English && !explicitWordBoundary;
           const bool resolution = raw.size() >= 4 && raw.back() == 'p' &&
               std::all_of(raw.begin(), raw.end()-1, digit);
-          const double score = structuredIdentifier(raw) ? 4 * raw.size() + 8 :
+          const double score = identifier ? 4 * raw.size() + 8 :
               ambiguous ? .2 * raw.size() - 1 : 2.5 * raw.size() + 4 + (resolution ? 1 : 0);
           edges.push_back({end, {raw, raw, DecodeLanguage::English}, score});
         }
@@ -318,6 +353,12 @@ public:
                              {raw, text, DecodeLanguage::Chinese},
                              2 + 2.5 * raw.size()});
         }
+      }
+      for (auto &edge : edges) {
+        if (edge.end < syllableEnd && edge.segment.language == DecodeLanguage::English &&
+            !(keys[syllableEnd - 1] == ' ' && edge.end == syllableEnd - 1 &&
+              prior == DecodeLanguage::English && listedEnglishWord(edge.segment.keys)))
+          edge.score -= 12;
       }
       auto tail = keys.substr(start);
       if (!inspect(tail, false).empty()) {

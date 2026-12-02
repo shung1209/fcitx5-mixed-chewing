@@ -16,8 +16,13 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--corpus', type=Path, default=ROOT / 'test/corpora/user-mixed')
 parser.add_argument('--stem', default='life-reflection')
 parser.add_argument('--source-description', default='User-supplied article in this chat')
+parser.add_argument('--reading-overrides', type=Path, help='Explicit phrase-to-Bopomofo arrays; source text is unchanged')
 args = parser.parse_args()
 CORPUS = args.corpus
+overrides = json.loads(args.reading_overrides.read_text()) if args.reading_overrides else {}
+for phrase, sounds in overrides.items():
+    if len(phrase) != len(sounds):
+        raise ValueError("Reading override length mismatch")
 source = (CORPUS / (args.stem + '.txt')).read_text()
 symbols = 'ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙㄧㄨㄩㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦ'
 standard = dict(zip(symbols, '1qaz2wsxedcrfv5tgbyhnujm8ik,9ol.0p;/-'))
@@ -62,6 +67,10 @@ for match in re.finditer(r"[\u3400-\u9fff]+|[A-Za-z][A-Za-z0-9]*(?:[._'/-][A-Za-
     token = match.group()
     if '\u3400' <= token[0] <= '\u9fff':
         sounds = pinyin(token, style=Style.BOPOMOFO, heteronym=False)
+        for phrase, replacement in sorted(overrides.items(), key=lambda item: -len(item[0])):
+            for occurrence in re.finditer(re.escape(phrase), token):
+                for index, sound in enumerate(replacement, occurrence.start()):
+                    sounds[index] = [sound]
         for char, reading in zip(token, sounds):
             sound = reading[0]
             if sound.startswith('˙'):
@@ -86,7 +95,8 @@ if missing:
 (CORPUS / (args.stem + '-readings.json')).write_text(json.dumps({
     'source': args.source_description,
     'transcriber': 'pypinyin', 'version': importlib.metadata.version('pypinyin'),
-    'policy': 'Contextual default readings; not manually corrected; punctuation uses Unicode key events',
+    'reading_overrides': overrides,
+    'policy': 'Contextual default readings except explicit documented phrase overrides; not fully manually reviewed; punctuation uses Unicode key events',
     'characters': readings}, ensure_ascii=False, indent=2) + '\n')
 validity = {}
 for layout in ('standard', 'hsu'):

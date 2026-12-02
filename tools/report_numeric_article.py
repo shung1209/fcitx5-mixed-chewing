@@ -7,6 +7,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+from audit_metrics import character_metrics
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('corpus', type=Path)
@@ -51,7 +52,7 @@ report = {
     'phonetic_fixture': json.loads((args.corpus / (args.stem + '-phonetic-validity.json')).read_text()),
     'layouts': {},
 }
-lines = [f"v{report['version']} 五千字中英數文章驗證",
+lines = [f"v{report['version']} 中英數文章驗證（{report['nonwhitespace_characters']} 個非空白字元）",
          f"原文：{report['nonwhitespace_characters']} 個非空白字元；共 {len(source)} 字元，{report['han_characters']} 漢字、{report['ascii_letters']} 英文字母、{report['digit_characters']} 數字字元。",
          '兩種鍵位獨立乾淨詞庫，不按 Tab、不人工選字、不補詞、不以 Ctrl+Enter 強制通過。',
          '比對保留大小寫與數字格式；標點為 Unicode 按鍵，未人工驗證瀏覽器。', '']
@@ -68,8 +69,16 @@ for layout in ('standard', 'hsu'):
     groups = {}
     for name in ('english', 'alphanumeric', 'numeric'):
         indexes = [i for i, word in enumerate(literals) if category(word) == name]
-        groups[name] = {'total': len(indexes), 'full_in_order_exact': sum(i in kept for i in indexes),
-                        'isolated_exact': sum(isolated[i]['exact'] for i in indexes)}
+        matched = sum(i in kept for i in indexes)
+        actual_count = sum(category(word) == name for word in actual_literals)
+        recall = matched / len(indexes) if indexes else 1.0
+        precision = matched / actual_count if actual_count else float(not indexes)
+        groups[name] = {'total': len(indexes), 'full_in_order_exact': matched,
+                        'isolated_exact': sum(isolated[i]['exact'] for i in indexes),
+                        'actual_literal_tokens': actual_count,
+                        'recall': recall, 'precision': precision,
+                        'f1': 2 * recall * precision / (recall + precision) if recall + precision else 0.0,
+                        'meets_95_percent_recall': matched * 100 >= len(indexes) * 95}
     source_han = re.findall(r'[\u3400-\u9fff]', source)
     actual_han = re.findall(r'[\u3400-\u9fff]', actual)
     han_kept, _ = alignment(source_han, actual_han)
@@ -77,7 +86,10 @@ for layout in ('standard', 'hsu'):
     differences = [{'operation': tag, 'source_start': a, 'source_end': b,
                     'expected': source[a:b], 'actual': actual[c:d]}
                    for tag, a, b, c, d in char_matcher.get_opcodes() if tag != 'equal']
-    row = {'full_exact': actual == source,
+    characters = character_metrics(source, actual)
+    row = {'character_metrics': characters,
+           'meets_both_95_percent_targets': characters['meets_95_percent'] and all(g['meets_95_percent_recall'] for g in groups.values()),
+           'full_exact': actual == source,
            'exact_ignoring_whitespace': ''.join(source.split()) == ''.join(actual.split()),
            'delivered_characters': len(actual), 'literal_groups': groups,
            'full_in_order_exact_literals': len(kept),
@@ -95,7 +107,7 @@ for layout in ('standard', 'hsu'):
     (args.output / (layout + '-diff.html')).write_text(difflib.HtmlDiff(wrapcolumn=70).make_file(
         source.splitlines(), actual.splitlines(), fromdesc='原文', todesc=layout + ' 自動首選', charset='utf-8'))
     (args.output / (layout + '-differences.json')).write_text(json.dumps(differences, ensure_ascii=False, indent=2) + '\n')
-    lines += [layout, f"  全文完全一致：{'是' if row['full_exact'] else '否'}；忽略空白後一致：{'是' if row['exact_ignoring_whitespace'] else '否'}"]
+    lines += [layout, f"  非空白字元準確率：{characters['nonwhitespace_character_accuracy']:.2%}；編輯距離 {characters['nonwhitespace_edit_distance']}，95% 預算 {characters['maximum_edits_for_95_percent']}", f"  全文完全一致：{'是' if row['full_exact'] else '否'}；忽略空白後一致：{'是' if row['exact_ignoring_whitespace'] else '否'}"]
     for name, label in [('english', '英文'), ('alphanumeric', '英數詞'), ('numeric', '數字格式')]:
         group = groups[name]
         lines.append(f"  {label}：全文依序保留 {group['full_in_order_exact']}/{group['total']}；獨立輸入原文＋空格 {group['isolated_exact']}/{group['total']}")

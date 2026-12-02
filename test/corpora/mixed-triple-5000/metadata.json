@@ -1,0 +1,90 @@
+{
+  "definition": "Exactly 5000 non-whitespace Unicode codepoints per corpus; English letters and punctuation count individually.",
+  "generation": "Original topic narratives plus deliberately structured scenarios, not natural random samples; no vocabulary updates.",
+  "corpora": [
+    {
+      "stem": "grid-operations",
+      "title": "電網維運與跨團隊演練",
+      "nonwhitespace_characters": 5000,
+      "characters": 5111,
+      "han_characters": 3681,
+      "ascii_letters": 680,
+      "digit_characters": 217,
+      "paragraphs": 31,
+      "scenario_paragraphs": 17,
+      "closing_sentence_indexes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "sha256": "530c0b278d8b7f47a6b0489a1f74591bf073ddd26f4cde3792530bb3f01a98d7"
+    },
+    {
+      "stem": "travel-photography",
+      "title": "山城旅行與攝影日記",
+      "nonwhitespace_characters": 5000,
+      "characters": 5115,
+      "han_characters": 3762,
+      "ascii_letters": 597,
+      "digit_characters": 213,
+      "paragraphs": 32,
+      "scenario_paragraphs": 18,
+      "closing_sentence_indexes": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        13
+      ],
+      "sha256": "c497de96517b0fdb02ded618d6f6160dc8be8bf0007b2ab5677351e979891d67"
+    },
+    {
+      "stem": "community-workshop",
+      "title": "社區書店與創作工作坊",
+      "nonwhitespace_characters": 5000,
+      "characters": 5110,
+      "han_characters": 3792,
+      "ascii_letters": 636,
+      "digit_characters": 177,
+      "paragraphs": 31,
+      "scenario_paragraphs": 17,
+      "closing_sentence_indexes": [
+        0,
+        1,
+        2,
+        3,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        16
+      ],
+      "sha256": "0e4b5356294147553990cc178a6d43c2f60843595903f63c824f2974287b7fd2"
+    }
+  ],
+  "pairwise_10_character_shingle_jaccard": {
+    "grid-operations/travel-photography": 0.00040961223375204805,
+    "grid-operations/community-workshop": 0.0004100041000410004,
+    "travel-photography/community-workshop": 0.0006954102920723226
+  }
+}
