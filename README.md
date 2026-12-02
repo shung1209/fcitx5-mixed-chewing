@@ -2,14 +2,14 @@
 
 Linux／Fcitx 5 的獨立注音輸入法，以 [fcitx5-chewing](https://github.com/fcitx/fcitx5-chewing) 為基礎，支援**許氏與標準注音**。可與原版新酷音並存，另提供實驗性的中英文自動切段，減少切換輸入語言。
 
-目前版本：**v0.2.18**；本分支：`feature/composition-editing`。此分支包含候選框、中文游標、終端機切換與標點改選的最新操作改善。版本紀錄見 [CHANGELOG](CHANGELOG.md)。
+目前版本：**v0.2.18**；主開發分支：`mixed-chewing`。已合併 `feature/composition-editing`，包含候選框、中文游標、終端機切換與標點改選的最新操作改善。版本紀錄見 [CHANGELOG](CHANGELOG.md)。
 
 ## 安裝
 
 需要 C++20、CMake、pkg-config、Fcitx5 Core ≥ 5.1.13、Fcitx5 Config 與 libchewing ≥ 0.13.1 的開發檔。測試另需 Fcitx5 TestFrontend 與 Python 3。
 
 ```bash
-git clone --branch feature/composition-editing https://github.com/shung1209/fcitx5-mixed-chewing.git
+git clone --branch mixed-chewing https://github.com/shung1209/fcitx5-mixed-chewing.git
 cd fcitx5-mixed-chewing
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build -j2

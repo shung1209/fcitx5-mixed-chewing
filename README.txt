@@ -1,5 +1,5 @@
 混合酷音 Mixed Chewing v0.2.18
-分支：feature/composition-editing
+分支：mixed-chewing（已合併 feature/composition-editing）
 
 Linux / Fcitx 5 獨立輸入法，支援許氏與標準注音，可與原版新酷音並存。
 完整安裝、操作、詞表與限制請見 README.md；版本歷史見 CHANGELOG.md。
