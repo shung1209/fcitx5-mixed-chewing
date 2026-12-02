@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: LGPL-2.1-or-later
 """Generate fixed phonetic keystrokes; requires pypinyin 0.55.0 only when regenerating."""
+import argparse
 import ctypes as C
 import importlib.metadata
 import json
@@ -11,8 +12,13 @@ from pypinyin import pinyin, Style
 from mixed_decoder_prototype import NativeProbe
 
 ROOT = Path(__file__).resolve().parents[1]
-CORPUS = ROOT / 'test/corpora/user-mixed'
-source = (CORPUS / 'life-reflection.txt').read_text()
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--corpus', type=Path, default=ROOT / 'test/corpora/user-mixed')
+parser.add_argument('--stem', default='life-reflection')
+parser.add_argument('--source-description', default='User-supplied article in this chat')
+args = parser.parse_args()
+CORPUS = args.corpus
+source = (CORPUS / (args.stem + '.txt')).read_text()
 symbols = 'ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙㄧㄨㄩㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦ'
 standard = dict(zip(symbols, '1qaz2wsxedcrfv5tgbyhnujm8ik,9ol.0p;/-'))
 standard.update({'ˊ': '6', 'ˇ': '3', 'ˋ': '4', '˙': '7'})
@@ -52,7 +58,7 @@ finally:
     p.close()
 
 rows, readings, missing = [], [], []
-for match in re.finditer(r'[\u3400-\u9fff]+|[A-Za-z]+(?:[-\'][A-Za-z]+)*|[^\u3400-\u9fffA-Za-z]', source):
+for match in re.finditer(r"[\u3400-\u9fff]+|[A-Za-z][A-Za-z0-9]*(?:[._'/-][A-Za-z0-9]+)*|[0-9]+[A-Za-z][A-Za-z0-9]*(?:[._'/-][A-Za-z0-9]+)*|[+-]?\d+(?:[.,:/-]\d+)*(?:%)?|[^\u3400-\u9fffA-Za-z0-9]", source):
     token = match.group()
     if '\u3400' <= token[0] <= '\u9fff':
         sounds = pinyin(token, style=Style.BOPOMOFO, heteronym=False)
@@ -70,16 +76,27 @@ for match in re.finditer(r'[\u3400-\u9fff]+|[A-Za-z]+(?:[-\'][A-Za-z]+)*|[^\u340
             rows.append(('H', std_keys, hsu_keys, char))
             readings.append({'text': char, 'bopomofo': sound, 'standard': std_keys, 'hsu': hsu_keys})
     else:
-        kind = 'N' if token == '\n' else 'S' if token == ' ' else 'L' if token[0].isascii() and token[0].isalpha() else 'P'
+        kind = 'N' if token == '\n' else 'S' if token == ' ' else 'L' if token[0].isascii() and token[0].isalpha() else 'D' if any(c.isdigit() for c in token) else 'P'
         rows.append((kind, token, token, token))
 if missing:
     raise RuntimeError(f'Missing native Hsu readings: {missing}')
-(CORPUS / 'life-reflection-keystrokes.tsv').write_text(''.join(
+(CORPUS / (args.stem + '-keystrokes.tsv')).write_text(''.join(
     kind + '\t' + '\t'.join(s.encode().hex() for s in (std, hsu, original)) + '\n'
     for kind, std, hsu, original in rows))
-(CORPUS / 'life-reflection-readings.json').write_text(json.dumps({
-    'source': 'User-supplied article in this chat',
+(CORPUS / (args.stem + '-readings.json')).write_text(json.dumps({
+    'source': args.source_description,
     'transcriber': 'pypinyin', 'version': importlib.metadata.version('pypinyin'),
     'policy': 'Contextual default readings; not manually corrected; punctuation uses Unicode key events',
     'characters': readings}, ensure_ascii=False, indent=2) + '\n')
+validity = {}
+for layout in ('standard', 'hsu'):
+    probe = NativeProbe(layout)
+    try:
+        failures = [r for r in readings if not probe.inspect(r[layout], True)]
+        validity[layout] = {'syllables': len(readings), 'native_valid': len(readings) - len(failures), 'failures': failures}
+    finally:
+        probe.close()
+(CORPUS / (args.stem + '-phonetic-validity.json')).write_text(json.dumps(validity, ensure_ascii=False, indent=2) + '\n')
+if any(r['failures'] for r in validity.values()):
+    raise RuntimeError('Generated phonetic fixture contains invalid native syllables')
 print(json.dumps({'rows': len(rows), 'han_characters': len(readings), 'native_hsu_syllables': len(reverse)}, ensure_ascii=False))

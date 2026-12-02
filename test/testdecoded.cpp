@@ -204,6 +204,25 @@ int main() {
     config.setValueByPath("LearnLanguagePreferences", "False");
     config.setValueByPath("Layout", "Default Keyboard"); engine->setConfig(config);
     reset();
+    // Hold-out literal formats must survive without artificial word separators.
+    for (auto layout : {"Default Keyboard", "Hsu's Keyboard"}) {
+      config.setValueByPath("Layout", layout); engine->setConfig(config);
+      const bool hsu = std::string(layout) == "Hsu's Keyboard";
+      for (auto literal : {"2027", "08:45", "13.75", "25%", "sensor_19", "v1.3.7", "720p", "8K"}) {
+        reset(); type(std::string(hsu ? "xhf" : "ji3") + literal + (hsu ? "nef" : "su3"));
+        expect(std::string("我") + literal + "你"); key("Return");
+      }
+      reset(); type(std::string(hsu ? "xhf" : "ji3") + "coffee" + (hsu ? "nef" : "su3"));
+      expect("我coffee你"); key("Return");
+    }
+    reset(); config.setValueByPath("Layout", "Default Keyboard"); engine->setConfig(config);
+    reset(); type("18"); key("space");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "八"); key("Escape");
+    reset(); type("hello"); expect("hello "); key("space");
+    for (auto number : {"18", "2/3", "2", "0.95"}) {
+      type(number); expect(std::string(number) + " "); key("space");
+    }
+    reset(); type("18"); expect("18"); key("Control+Return");
     // Long candidate labels stay bounded; their payload remains complete.
     type(std::string(140, 'z'));
     FCITX_ASSERT(!ic->inputPanel().candidateList());

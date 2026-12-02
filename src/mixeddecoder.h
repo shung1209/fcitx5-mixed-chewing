@@ -133,6 +133,62 @@ public:
     return weakShortForm && prior != DecodeLanguage::English &&
         (!explicitWordBoundary || prior == DecodeLanguage::Chinese);
   }
+  bool chineseSequence(std::string_view keys) {
+    if (keys.empty() || keys.size() > 32) return false;
+    const std::string cacheKey = "S" + std::string(keys);
+    if (auto it = cache_.find(cacheKey); it != cache_.end()) return !it->second.empty();
+    std::vector<bool> reached(keys.size() + 1); reached[0] = true;
+    for (size_t start = 0; start < keys.size(); ++start) if (reached[start])
+      for (size_t end = start + 1; end <= std::min(keys.size(), start + 5); ++end)
+        if (!inspect(std::string(keys.substr(start, end-start)), true).empty()) reached[end] = true;
+    const bool valid = reached.back();
+    cache_[cacheKey] = valid ? "1" : "";
+    return valid;
+  }
+  bool continuesPhonetic(const std::string &keys, char key) {
+    return !inspect(keys + key, false).empty() || !inspect(keys + key, true).empty();
+  }
+  bool numberLiteral(std::string_view raw) const {
+    size_t i = 0;
+    if (i < raw.size() && (raw[i] == '+' || raw[i] == '-')) ++i;
+    const auto first = i;
+    while (i < raw.size() && digit(raw[i])) ++i;
+    if (i == first) return false;
+    while (i + 1 < raw.size() && std::string_view(".,:/-").find(raw[i]) != std::string_view::npos && digit(raw[i + 1])) {
+      ++i; while (i < raw.size() && digit(raw[i])) ++i;
+    }
+    if (i < raw.size() && raw[i] == '%') ++i;
+    if (i == raw.size()) return true;
+    const std::string suffix(raw.substr(i));
+    static const std::set<std::string> units = {"p", "K", "G", "m", "km", "cm", "mm", "kg", "g", "L", "ml", "s", "ms", "h", "Hz", "V", "A", "W", "Wh", "kW", "kWh", "MW", "MWh", "kV", "mA", "GB", "MB", "TB"};
+    return units.contains(suffix) || (suffix.size() >= 3 && lexicon_.isListedWord(suffix));
+  }
+  bool structuredIdentifier(std::string_view raw) {
+    if (raw.empty() || !alpha(raw.front()) || !std::any_of(raw.begin(), raw.end(), digit)) return false;
+    auto separator = raw.find_first_of("_.");
+    if (separator == std::string_view::npos || separator == 0 || separator + 1 == raw.size()) return false;
+    const auto final = raw.substr(raw.find_last_of("_.") + 1);
+    if (!std::all_of(final.begin(), final.end(), digit)) return false;
+    const auto base = raw.substr(0, separator);
+    if (!lexicon_.isListedWord(std::string(base))) {
+      const auto firstDigit = base.find_first_of("0123456789");
+      if (firstDigit == std::string_view::npos || firstDigit == 0) return false;
+      const auto prefix = base.substr(0, firstDigit);
+      std::string lowerPrefix(prefix);
+      std::transform(lowerPrefix.begin(), lowerPrefix.end(), lowerPrefix.begin(), [](char c) { return c >= 'A' && c <= 'Z' ? c + 'a' - 'A' : c; });
+      if (prefix != "v" && prefix != "V" && !common_.contains(lowerPrefix) &&
+          (chineseSequence(prefix) || chineseSequence(std::string(prefix) + base[firstDigit]))) return false;
+      if (!std::all_of(prefix.begin(), prefix.end(), alpha) ||
+          !std::all_of(base.begin()+firstDigit, base.end(), digit) ||
+          (!lexicon_.isListedWord(std::string(prefix)) && (prefix.size() > 3 || chineseSequence(prefix)))) return false;
+    }
+    for (size_t i = 0; i < raw.size(); ++i) {
+      if (alpha(raw[i]) || digit(raw[i])) continue;
+      if ((raw[i] != '_' && raw[i] != '.') || i == 0 || i + 1 == raw.size() ||
+          !(alpha(raw[i-1]) || digit(raw[i-1])) || !(alpha(raw[i+1]) || digit(raw[i+1]))) return false;
+    }
+    return true;
+  }
   static bool alpha(char c) {
     return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
   }
@@ -217,11 +273,25 @@ public:
             while (firstDigit + run < raw.size() &&
                    digit(raw[firstDigit + run]))
               ++run;
-            known = known ||
-                    (!phonetic && (lexicon_.isListedWord(base) || run >= 2));
+            const auto suffix = raw.substr(firstDigit + run);
+            const bool shortRevision = suffix.empty() ||
+                (suffix.size() == 1 && alpha(suffix.front()));
+            bool mixedBase = false;
+            if (!lexicon_.isListedWord(base)) {
+              for (size_t split = 1; split < base.size(); ++split) {
+                const auto prefix = base.substr(0, split);
+                const bool englishPrefix = listedEnglishWord(prefix) ||
+                    (prefix.size() == 1 && prefix.front() >= 'A' && prefix.front() <= 'Z');
+                if (englishPrefix && (chineseSequence(std::string_view(base).substr(split)) ||
+                    chineseSequence(base.substr(split) + raw[firstDigit]))) { mixedBase = true; break; }
+              }
+            }
+            known = known || (!phonetic && shortRevision && !mixedBase &&
+                (lexicon_.isListedWord(base) || (run >= 2 && !chineseSequence(base))));
           }
           if (known && lexicon_.isExcluded(raw)) known = false;
           double score = known ? 2 * raw.size() + 4 : .6 * raw.size() - 2;
+          if (listed && raw.size() >= 4 && common_.contains(lower)) score += 6;
           const bool wholeWordAfterSeparator =
               explicitWordBoundary && listed && start == 0 &&
               std::all_of(keys.begin() + end, keys.end(), [](char c) {
@@ -231,6 +301,15 @@ public:
           if (wholeWordAfterSeparator) score += completionBonus;
           edges.push_back({end, {raw, raw, DecodeLanguage::English}, score,
                            wholeWordAfterSeparator ? 0 : completionBonus});
+        }
+        if (numberLiteral(raw) || structuredIdentifier(raw)) {
+          const bool ambiguous = !hsu_ && (shape(raw) || !inspect(raw, true).empty()) &&
+              prior != DecodeLanguage::English && !explicitWordBoundary;
+          const bool resolution = raw.size() >= 4 && raw.back() == 'p' &&
+              std::all_of(raw.begin(), raw.end()-1, digit);
+          const double score = structuredIdentifier(raw) ? 4 * raw.size() + 8 :
+              ambiguous ? .2 * raw.size() - 1 : 2.5 * raw.size() + 4 + (resolution ? 1 : 0);
+          edges.push_back({end, {raw, raw, DecodeLanguage::English}, score});
         }
         if (raw.size() <= 5) {
           auto text = inspect(raw, true);

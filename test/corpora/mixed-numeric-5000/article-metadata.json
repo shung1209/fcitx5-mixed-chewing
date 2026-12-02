@@ -1,0 +1,16 @@
+{
+  "source_characters": 5061,
+  "nonwhitespace_characters": 5000,
+  "han_characters": 2961,
+  "ascii_letters": 1372,
+  "digit_characters": 243,
+  "literal_occurrences": 316,
+  "paragraphs": 27,
+  "source_sha256": "d3360fefb7e9b7c51e732ead8fa002474dafbe8789b8a4fe8106853bc5540e95",
+  "engine_commit": "5c37340ab6a095c032f119c806aaf0d08b67aa5d",
+  "categories": {
+    "english": 209,
+    "alphanumeric": 30,
+    "numeric": 77
+  }
+}

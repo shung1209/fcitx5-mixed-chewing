@@ -157,6 +157,45 @@ class Decoder:
     def close(self):
         self.probe.close()
 
+    def chinese_sequence(self, keys):
+        if not keys or len(keys) > 32:
+            return False
+        reached = [False] * (len(keys) + 1)
+        reached[0] = True
+        for start in range(len(keys)):
+            if reached[start]:
+                for end in range(start + 1, min(len(keys), start + 5) + 1):
+                    if self.probe.inspect(keys[start:end]):
+                        reached[end] = True
+        return reached[-1]
+
+    def number_literal(self, raw):
+        import re
+        match = re.fullmatch(r"[+-]?[0-9]+(?:[.,:/-][0-9]+)*(?:%)?([A-Za-z]+)?", raw)
+        if not match:
+            return False
+        suffix = match.group(1)
+        return not suffix or suffix in {'p','K','G','m','km','cm','mm','kg','g','L','ml','s','ms','h','Hz','V','A','W','Wh','kW','kWh','MW','MWh','kV','mA','GB','MB','TB'} or (len(suffix) >= 3 and suffix.lower() in self.words)
+
+    def structured_identifier(self, raw):
+        import re
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9]*(?:[_.][A-Za-z0-9]+)+", raw) or not any(c.isdigit() for c in raw):
+            return False
+        parts_raw = re.split(r"[_.]", raw)
+        if not parts_raw[-1].isdigit():
+            return False
+        base = parts_raw[0]
+        if base.lower() in self.words:
+            return True
+        parts = re.fullmatch(r'([A-Za-z]+)[0-9]+', base)
+        if not parts:
+            return False
+        prefix = parts[1]
+        if prefix not in ('v', 'V') and prefix.lower() not in self.common_words and (
+                self.chinese_sequence(prefix) or self.chinese_sequence(prefix + base[len(prefix)])):
+            return False
+        return prefix.lower() in self.words or (len(prefix) <= 3 and not self.chinese_sequence(prefix))
+
     def decode(self, keys, prior='neutral', explicit_word_boundary=False):
         if len(keys) > 128:
             raise ValueError('Prototype accepts at most 128 buffered keys; no keys were committed')
@@ -202,15 +241,27 @@ class Decoder:
                             digit_run += 1
                         # Multiple digits after a non-phonetic base are stronger
                         # identifier evidence than isolated tone-key matches.
-                        known = known or (not phonetic and (
-                            base.lower() in self.words or digit_run >= 2))
+                        suffix = raw[first_digit + digit_run:]
+                        short_revision = not suffix or (len(suffix) == 1 and suffix.isalpha())
+                        mixed_base = base.lower() not in self.words and any(
+                            ((base[:split].lower() in self.words and (split > 1 or base[:split] in ('a','I'))) or (split == 1 and base[0].isupper())) and (self.chinese_sequence(base[split:]) or self.chinese_sequence(base[split:] + raw[first_digit]))
+                            for split in range(1, len(base)))
+                        known = known or (not phonetic and short_revision and not mixed_base and (
+                            base.lower() in self.words or (digit_run >= 2 and not self.chinese_sequence(base))))
                     score = 2 * len(raw) + 4 if known else .6 * len(raw) - 2
+                    if listed and len(raw) >= 4 and raw.lower() in self.common_words:
+                        score += 6
                     bonus = 2 * len(raw) if known and boundary else 0
                     if explicit_word_boundary and listed and start == 0 and all(
                             not (c.isalpha() or c.isdigit()) for c in keys[end:]):
                         score += bonus
                         bonus = 0
                     edges.append((end, Segment(raw, 'english', raw), score, bonus))
+                if self.number_literal(raw) or self.structured_identifier(raw):
+                    ambiguous = self.probe.layout == 'standard' and (standard_shape(raw) or self.probe.inspect(raw)) and prior != 'english' and not explicit_word_boundary
+                    resolution = len(raw) >= 4 and raw.endswith('p') and raw[:-1].isdigit()
+                    literal_score = 4 * len(raw) + 8 if self.structured_identifier(raw) else .2 * len(raw) - 1 if ambiguous else 2.5 * len(raw) + 4 + (1 if resolution else 0)
+                    edges.append((end, Segment(raw, 'english', raw), literal_score, 0))
                 if end - start <= 5:
                     text = self.probe.inspect(raw)
                     if text:

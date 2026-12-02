@@ -105,6 +105,15 @@ class DecoderTests(unittest.TestCase):
             for keys in ("herself,", "ordered';", "can't", "tea's", "dogs'"):
                 self.assertEqual(decoder.decode(keys, 'english', True)[0].text, keys)
 
+    def test_numeric_formats_and_identifiers(self):
+        for decoder in (self.standard, self.hsu):
+            for literal in ('2027', '08:45', '13.75', '-12', '25%', 'sensor_19', 'v1.3.7', '720p', '8K'):
+                with self.subTest(layout=decoder.probe.layout, literal=literal):
+                    result = decoder.decode(literal, 'english')[0]
+                    self.assertEqual(result.text, literal)
+                    self.assertEqual(''.join(s.keys for s in result.segments), literal)
+        self.assertEqual(self.standard.decode('ji32/3')[0].text, '我等')
+
     def test_limits(self):
         self.assertEqual(self.standard.decode('')[-1].text, '')
         with self.assertRaises(ValueError):

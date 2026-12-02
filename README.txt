@@ -1,5 +1,5 @@
-混合酷音 Mixed Chewing v0.2.20
-分支：mixed-chewing（已合併 feature/mixed-editing-learning）
+混合酷音 Mixed Chewing v0.2.21
+本機測試分支：fix/mixed-numeric-boundaries
 
 Linux / Fcitx 5 獨立輸入法，支援許氏與標準注音，可與原版新酷音並存。
 完整安裝、操作、詞表與限制請見 README.md；版本歷史見 CHANGELOG.md。
@@ -7,6 +7,10 @@ Linux / Fcitx 5 獨立輸入法，支援許氏與標準注音，可與原版新�
 模式：
 - 預設原生注音，不需 Tab 指定中文。
 - 勾選「實驗：自動判斷中英切段」才啟用混輸，仍可能誤判。
+
+中英數修正：
+- 數字開頭有獨立解讀路徑，保留日期、時間、小數、百分比與常見識別字。
+- 標準注音數字仍可能與音節撞鍵；英文前文提高數字優先，Ctrl+Enter 可送原文。
 
 混輸常用操作：
 - ↓ 中文選字；←／→ 在未送出的連續中文中移動游標。

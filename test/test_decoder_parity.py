@@ -32,6 +32,9 @@ for layout in ('standard', 'hsu'):
         cases += [(word, prior) for word in ('bed', 'callsu', 'qzxvblorp', 'xyz987', 'hello world', "herself,", "ordered';", "tea's", "dogs'")
                   for prior in ('neutral', 'english', 'chinese')]
         cases += [(keys, 'neutral') for keys in ('ji32/32/3callsu3', 'xhfdlfdlfcallnef', 'x' * 128)]
+        numeric = ('2027', '08:45', '13.75', '-12', '25%', 'sensor_19', 'v1.3.7', '720p', '8K')
+        cases += [(word, prior) for word in numeric for prior in ('neutral', 'english', 'chinese')]
+        cases += [((('ji3' + word + 'su3') if layout == 'standard' else ('xhf' + word + 'nef')), 'neutral') for word in numeric]
         for keys, prior in cases:
             result = decoder.decode(keys, prior)[0]
             text = ''.join(s.keys if s.language == 'pending' else s.text for s in result.segments)

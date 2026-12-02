@@ -34,11 +34,12 @@ uint32_t codepoint(const std::string &s) {
 }
 struct Row {std::string kind,standard,hsu,original;};
 int main(int argc,char **argv) {
-  if(argc!=4)return 2;
+  if(argc!=4 && argc!=5)return 2;
   const std::string requested=argv[3];
   const std::filesystem::path corpus=argv[1],output=argv[2];
   std::filesystem::create_directories(output);
-  std::vector<Row> rows;std::ifstream file(corpus/"life-reflection-keystrokes.tsv");
+  const std::string stem = argc == 5 ? argv[4] : "life-reflection";
+  std::vector<Row> rows;std::ifstream file(corpus/(stem+"-keystrokes.tsv"));
   std::string line;
   while(std::getline(file,line)){
     std::istringstream in(line);Row r;std::string a,b,c;
@@ -77,7 +78,7 @@ int main(int argc,char **argv) {
       reset();delivered.clear();size_t checkpoints=0;
       for(const auto&r:rows){
         if(r.kind=="H")type(hsu?r.hsu:r.standard);
-        else if(r.kind=="L")type(r.original);
+        else if(r.kind=="L" || r.kind=="D")type(r.original);
         else if(r.kind=="S"){if(!key(Key("space")))delivered+=' ';}
         else if(r.kind=="N"){
           bool accepted=key(Key("Return"));
@@ -92,7 +93,7 @@ int main(int argc,char **argv) {
       std::ofstream(output/(hsu?"hsu-full.txt":"standard-full.txt"))<<delivered;
       std::ofstream(output/(hsu?"hsu-pending.txt":"standard-pending.txt"))<<ic->inputPanel().preedit().toString();
       std::ofstream isolated(output/(hsu?"hsu-english.tsv":"standard-english.tsv"));
-      for(const auto&r:rows)if(r.kind=="L"){
+      for(const auto&r:rows)if(r.kind=="L" || r.kind=="D"){
         reset();delivered.clear();type(r.original);key(Key("space"));
         isolated<<hex(r.original)<<'\t'<<hex(delivered)<<'\t'<<hex(ic->inputPanel().preedit().toString())<<'\n';
       }

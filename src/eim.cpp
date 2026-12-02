@@ -741,7 +741,9 @@ void MixedChewingEngine::commitDecoded(InputContext *ic, bool space, bool raw, b
   if (!raw && confirm && decoderIndex_ == 0) learnConfirmedLanguage();
   const auto tonePrior = decoderPrior_ == DecodeLanguage::English && !decoderEnglishStrong_
       ? DecodeLanguage::Neutral : decoderPrior_;
-  const bool firstTone = (space || decoderPrior_ == DecodeLanguage::Chinese) && !raw && decoderIndex_ == 0 && rankedLanguage_ != DecodeLanguage::English &&
+  const bool numberInEnglish = decoderPrior_ == DecodeLanguage::English && decoderEnglishStrong_ &&
+      decoder_->numberLiteral(decoderKeys_);
+  const bool firstTone = (space || decoderPrior_ == DecodeLanguage::Chinese) && !raw && decoderIndex_ == 0 && rankedLanguage_ != DecodeLanguage::English && !numberInEnglish &&
       decoder_->preferFirstTone(decoderKeys_, tonePrior, decoderWordBoundary_ && !decoderChineseBoundary_ &&
           !(decoderPrior_ == DecodeLanguage::English && !decoderEnglishStrong_));
   if (firstTone) {
@@ -777,7 +779,10 @@ void MixedChewingEngine::commitDecoded(InputContext *ic, bool space, bool raw, b
           return segment.language == DecodeLanguage::Chinese;
         });
     // Unknown free-form English must not lose its last letter to a first tone.
-    if (!consumesTone || hadChinese) {
+    const bool numericStart = !decoderKeys_.empty() &&
+        (MixedDecoder::digit(decoderKeys_.front()) || decoderKeys_.front() == '+' || decoderKeys_.front() == '-');
+    if (!consumesTone || hadChinese ||
+        (numericStart && decoderPrior_ == DecodeLanguage::Chinese && (!decoderWordBoundary_ || decoderChineseBoundary_))) {
       decoderKeys_ += ' ';
       decoderChoices_ = std::move(boundaryChoices);
     }
@@ -837,7 +842,9 @@ void MixedChewingEngine::commitDecoded(InputContext *ic, bool space, bool raw, b
   std::string lastEnglish;
   for (const auto &segment : chosen.segments)
     if (segment.language == DecodeLanguage::English) lastEnglish = segment.text;
-  const bool strongEnglish = raw || manualLanguage_ == DecodeLanguage::English ||
+  const bool carriedEnglish = decoderPrior_ == DecodeLanguage::English && decoderEnglishStrong_ &&
+      decoder_->numberLiteral(lastEnglish);
+  const bool strongEnglish = carriedEnglish || raw || manualLanguage_ == DecodeLanguage::English ||
       englishLexicon_.isListedWord(lastEnglish) ||
       (!lastEnglish.empty() && lastEnglish.front() >= 'A' && lastEnglish.front() <= 'Z');
   // Match native Chewing: publish the commit before clearing client preedit.
@@ -1299,6 +1306,23 @@ bool MixedChewingEngine::handlePunctuation(const InputMethodEntry &entry, KeyEve
       choosePunctuation(ic, punctuationIndex_); event.filterAndAccept(); return true;
     }
     choosePunctuation(ic, punctuationIndex_);
+  }
+  if (*config_.ExperimentalMixedDecoder && decoder_ && !decoderChoices_.empty() && key.isSimple() &&
+      !decoderChoices_[decoderIndex_].segments.empty()) {
+    const auto &tail = decoderChoices_[decoderIndex_].segments.back();
+    if (tail.language == DecodeLanguage::Pending &&
+        decoder_->continuesPhonetic(tail.keys, static_cast<char>(key.sym()))) return false;
+  }
+  // A numeric separator belongs to the buffered literal until its next digit
+  // or boundary decides; do not split decimals, timestamps, or version parts.
+  if (*config_.ExperimentalMixedDecoder && !decoderKeys_.empty() &&
+      MixedDecoder::digit(decoderKeys_.back()) && key.isSimple() &&
+      (key.sym() == '.' || key.sym() == ',' || key.sym() == ':')) {
+    const bool numericTail = !decoderChoices_.empty() && !decoderChoices_[decoderIndex_].segments.empty() &&
+        decoderChoices_[decoderIndex_].segments.back().language == DecodeLanguage::English;
+    const bool versionPrefix = decoderKeys_.front() == 'v' && decoderKeys_.size() > 1 &&
+        std::all_of(decoderKeys_.begin() + 1, decoderKeys_.end(), MixedDecoder::digit);
+    if (numericTail || versionPrefix) return false;
   }
   // Keep native mode and active phonetic syllables entirely in libchewing.
   if (!*config_.ExperimentalMixedDecoder || replaying_ || decoderNative_ ||
