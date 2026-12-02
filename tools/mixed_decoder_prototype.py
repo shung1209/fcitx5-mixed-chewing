@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import bisect
 import ctypes as C
 import ctypes.util
 from dataclasses import dataclass
@@ -153,6 +154,14 @@ class Decoder:
                      'story-english.txt', 'power-english.txt'):
             self.words.update(line.strip().lower() for line in (ROOT / 'data' / name).read_text().splitlines()
                               if line.strip() and not line.startswith('#'))
+
+    @lru_cache(maxsize=512)
+    def lexical_prefix(self, keys):
+        if not hasattr(self, '_sorted_words'):
+            self._sorted_words = sorted(self.words)
+        value = keys.lower()
+        i = bisect.bisect_left(self._sorted_words, value)
+        return i < len(self._sorted_words) and self._sorted_words[i].startswith(value)
 
     def close(self):
         self.probe.close()
@@ -312,7 +321,16 @@ class Decoder:
                         current = 'chinese' if segment.language == 'pending' else segment.language
                         continuity = 1 if previous_language == current else (
                             -.8 if previous_language in ('english', 'chinese') and current in ('english', 'chinese') else 0)
-                        total = analysis.score + (score + continuity)
+                        crossing_penalty = 0
+                        if (self.probe.layout == 'hsu' and previous_language == 'chinese'
+                                and segment.language == 'english' and len(segment.keys) <= 4
+                                and end < len(keys) and not self.lexical_prefix(keys[start:])
+                                and self.chinese_sequence(keys[start:])):
+                            if any(self.probe.inspect(segment.keys[:split])
+                                   and self.chinese_sequence(keys[start + split:])
+                                   for split in range(1, len(segment.keys))):
+                                crossing_penalty = 8
+                        total = analysis.score + (score + continuity) - crossing_penalty
                         if previous_language != 'chinese':
                             total += bonus
                         push(end, Analysis(total,

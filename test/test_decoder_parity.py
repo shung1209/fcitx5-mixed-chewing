@@ -38,6 +38,7 @@ for layout in ('standard', 'hsu'):
         structural = ('u.3', 'c.4', 'vu04', 'fm,4', 'ru/4', 'u.316.25', 'c.473.6%', 'vu0416.25', '48MP', '30FPS', 'v3.2', 'Q4.1')
         cases += [(word, prior) for word in structural for prior in ('neutral', 'english', 'chinese')]
         if layout == 'hsu':
+            cases += [(word, prior) for word in ('eofmadeof', 'madeof', 'made', 'xhfmadnef', 'xhfmade nef') for prior in ('neutral', 'chinese', 'english')]
             cases += [('xhf' + word + 'nef', 'neutral') for word in ('opened','reviewed','scanned','painted','signed','copied','tried','planned','enabled','saved')]
         for keys, prior in cases:
             result = decoder.decode(keys, prior)[0]

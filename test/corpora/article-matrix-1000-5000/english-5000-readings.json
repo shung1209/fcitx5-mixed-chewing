@@ -1,0 +1,13 @@
+{
+  "source": "Ordered complete-sentence excerpt of chesterton-brown.txt; public-domain source notice retained.",
+  "transcriber": "pypinyin",
+  "version": "0.55.0",
+  "reading_overrides": {
+    "意思": [
+      "ㄧˋ",
+      "ㄙ"
+    ]
+  },
+  "policy": "Contextual default readings except explicit documented phrase overrides; not fully manually reviewed; punctuation uses Unicode key events",
+  "characters": []
+}

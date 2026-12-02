@@ -68,6 +68,40 @@ int main() {
     config.setValueByPath("Layout", "Default Keyboard");
     config.setValueByPath("ExperimentalMixedDecoder", "True");
     engine->setConfig(config);
+    reset(); config.setValueByPath("Layout", "Hsu's Keyboard"); engine->setConfig(config);
+    type("eofmadeof");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "有沒有") << ic->inputPanel().preedit().toString();
+    expect("有沒有"); key("Return");
+    reset(); type("made"); expect("made "); key("space");
+    reset(); type("xhfmade"); expect("我made "); key("space");
+    type("nef"); expect("你"); key("Return");
+    reset(); config.setValueByPath("Layout", "Default Keyboard"); engine->setConfig(config);
+    // Completed Chinese is refreshed before Enter, using the same native
+    // context that will commit it; typing alone never publishes client text.
+    for (auto layout : {"Default Keyboard", "Hsu's Keyboard"}) {
+      reset(); config.setValueByPath("Layout", layout); engine->setConfig(config);
+      const bool standard = std::string(layout) == "Default Keyboard";
+      const std::vector<std::string> syllables = standard
+          ? std::vector<std::string>{"su3", "cl3", "ji3", "su3", "cl3"}
+          : std::vector<std::string>{"nef", "dlf", "xhf", "nef", "dlf"};
+      std::vector<std::string> references;
+      config.setValueByPath("ExperimentalMixedDecoder", "False"); engine->setConfig(config);
+      for (const auto &syllable : syllables) {
+        type(syllable); references.push_back(ic->inputPanel().preedit().toString());
+      }
+      key("Escape"); reset();
+      config.setValueByPath("ExperimentalMixedDecoder", "True"); engine->setConfig(config);
+      const auto beforeLive = actualCommits.size();
+      for (size_t i = 0; i < syllables.size(); ++i) {
+        type(syllables[i]);
+        FCITX_ASSERT(ic->inputPanel().preedit().toString() == references[i]);
+        FCITX_ASSERT(actualCommits.size() == beforeLive);
+        FCITX_ASSERT(!ic->inputPanel().candidateList());
+      }
+      expect(ic->inputPanel().preedit().toString()); key("Return");
+      reset();
+    }
+    config.setValueByPath("Layout", "Default Keyboard"); engine->setConfig(config);
     // Pure phonetic punctuation must not be mistaken for sentence punctuation
     // after earlier syllables. Use native preedit as a reference without learning.
     for (auto phonetics : {"vu84dk4c.4y94hk4g4", "u.3g.3", "dj;4dj;4", "1u,6u,4", "5j;4dj;4", "fm,4", "ru/4", "fm,4ru/4"}) {
@@ -306,7 +340,7 @@ int main() {
     auto before = actualCommits.size();
     type(sample);
     FCITX_ASSERT(actualCommits.size() == before);
-    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "我等等call你");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "我等等call你") << ic->inputPanel().preedit().toString();
     expect("我等等call你"); key("Return");
     reset(); type(sample); expect("我等等call你"); key("space");
     FCITX_ASSERT(ic->inputPanel().preedit().empty());
@@ -338,7 +372,11 @@ int main() {
     ic->inputPanel().candidateList()->candidate(1).select(ic);
     const auto earlierCorrection = ic->inputPanel().preedit().toString();
     FCITX_ASSERT(earlierCorrection.ends_with("好我"));
-    expect(earlierCorrection); key("Return");
+    key("End"); type("ji3");
+    const auto afterContinuation = ic->inputPanel().preedit().toString();
+    FCITX_ASSERT(afterContinuation.starts_with(earlierCorrection.substr(0, 3)));
+    FCITX_ASSERT(actualCommits.size() == before);
+    expect(afterContinuation); key("Return");
     reset(); type("su3cl3ji3"); key("Home");
     FCITX_ASSERT(ic->inputPanel().preedit().cursor() == 0);
     key("End"); FCITX_ASSERT(ic->inputPanel().preedit().cursor() == 9);
@@ -378,7 +416,7 @@ int main() {
     // Down opens native Chinese candidates without Tab or early commits.
     reset(); type(sample); before = actualCommits.size(); key("Down");
     FCITX_ASSERT(actualCommits.size() == before);
-    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "我等等call你");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "我等等call你") << ic->inputPanel().preedit().toString();
     FCITX_ASSERT(ic->inputPanel().candidateList()->size() > 1);
     ic->inputPanel().candidateList()->candidate(1).select(ic);
     auto corrected = ic->inputPanel().preedit().toString();
@@ -526,9 +564,16 @@ int main() {
     // English context protects lowercase abbreviations that can be Zhuyin.
     type("English"); expect("English "); key("space");
     type("cl"); expect("cl "); key("space");
-    reset(); type("xhfdlfdlfcallnef");
-    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "我等等call你");
-    expect("我等等call你"); key("Return");
+    // Earlier manual selections may have taught the native user dictionary.
+    // The live preview must honor that same dictionary, including before English.
+    reset(); config.setValueByPath("ExperimentalMixedDecoder", "False"); engine->setConfig(config);
+    type("xhfdlfdlf");
+    const auto learnedPrefix = ic->inputPanel().preedit().toString();
+    key("Escape"); reset();
+    config.setValueByPath("ExperimentalMixedDecoder", "True"); engine->setConfig(config);
+    type("xhfdlfdlfcallnef");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == learnedPrefix + "call你") << ic->inputPanel().preedit().toString();
+    expect(learnedPrefix + "call你"); key("Return");
     reset(); type("bedcallfaj");
     FCITX_ASSERT(ic->inputPanel().preedit().toString() == "鼻call費");
     expect("鼻call費"); key("Return");

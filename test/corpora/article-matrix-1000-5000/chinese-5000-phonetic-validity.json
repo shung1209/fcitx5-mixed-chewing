@@ -1,0 +1,12 @@
+{
+  "standard": {
+    "syllables": 4618,
+    "native_valid": 4618,
+    "failures": []
+  },
+  "hsu": {
+    "syllables": 4618,
+    "native_valid": 4618,
+    "failures": []
+  }
+}

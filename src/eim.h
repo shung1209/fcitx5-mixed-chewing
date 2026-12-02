@@ -255,6 +255,7 @@ private:
   bool decoderMenuVisible_ = false;
   DecodeLanguage decoderPrior_ = DecodeLanguage::Neutral;
   bool decoderNative_ = false;
+  bool decoderLiveChinese_ = false;
   bool decoderEnglishStrong_ = false;
   bool decoderWordBoundary_ = false;
   bool decoderChineseBoundary_ = false;

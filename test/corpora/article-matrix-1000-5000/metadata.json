@@ -1,0 +1,48 @@
+{
+  "articles": [
+    {
+      "stem": "chinese-1000",
+      "kind": "chinese",
+      "nonwhitespace_characters": 1000,
+      "sha256": "605fed43285d439fa89f7b808bf345d1ec11bf1fe97f781822c1e6781e90319f",
+      "source": "Complete Chinese-only sentences selected in source order from existing three original mixed narratives; reused diagnostic material."
+    },
+    {
+      "stem": "english-1000",
+      "kind": "english",
+      "nonwhitespace_characters": 1000,
+      "sha256": "1379b39e87a488eaf90ab4b8971449c3f2337c2448fdd835bbcbfcc1775fc1c1",
+      "source": "Ordered complete-sentence excerpt of carroll-alice.txt; public-domain source notice retained."
+    },
+    {
+      "stem": "mixed-1000",
+      "kind": "mixed",
+      "nonwhitespace_characters": 1000,
+      "sha256": "5ed159f02a2ff8d6a51515cbcb8d871c82605e168706a1fbf0ba1a38f53f8b8a",
+      "source": "Existing original grid-operations.txt; diagnostic reuse, not unseen validation."
+    },
+    {
+      "stem": "chinese-5000",
+      "kind": "chinese",
+      "nonwhitespace_characters": 5000,
+      "sha256": "9493f38e2725cf35266beca269dbc1d10f13b4d352748d7396916b3fd04d9ac1",
+      "source": "Complete Chinese-only sentences selected in source order from existing three original mixed narratives; reused diagnostic material."
+    },
+    {
+      "stem": "english-5000",
+      "kind": "english",
+      "nonwhitespace_characters": 5000,
+      "sha256": "9078e6fe4b5e7036cc2eec31c2e754ca4890fc0b4cd21af0d0adce687d38bada",
+      "source": "Ordered complete-sentence excerpt of chesterton-brown.txt; public-domain source notice retained."
+    },
+    {
+      "stem": "mixed-5000",
+      "kind": "mixed",
+      "nonwhitespace_characters": 5000,
+      "sha256": "0e4b5356294147553990cc178a6d43c2f60843595903f63c824f2974287b7fd2",
+      "source": "Existing original community-workshop.txt; diagnostic reuse, not unseen validation."
+    }
+  ],
+  "length_definition": "Non-whitespace Unicode codepoints, including punctuation; English is characters, not words.",
+  "method": "Ordered whole-sentence selection; not a random sample; shorter/longer articles may overlap."
+}

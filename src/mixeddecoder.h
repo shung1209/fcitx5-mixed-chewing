@@ -400,8 +400,22 @@ public:
                                 current == DecodeLanguage::Chinese)
                            ? -.8
                            : 0);
+            double crossingPenalty = 0;
+            if (hsu_ && previousLanguage == DecodeLanguage::Chinese &&
+                edge.segment.language == DecodeLanguage::English &&
+                edge.segment.keys.size() <= 4 && edge.end < keys.size() &&
+                !lexicon_.isPrefix(keys.substr(start)) && chineseSequence(keys.substr(start))) {
+              // A short word must not absorb the initial of the next native
+              // syllable: mad + eof (沒有) otherwise becomes made + of.
+              for (size_t split = 1; split < edge.segment.keys.size(); ++split)
+                if (!inspect(edge.segment.keys.substr(0, split), true).empty() &&
+                    chineseSequence(keys.substr(start + split))) {
+                  crossingPenalty = 8;
+                  break;
+                }
+            }
             auto next = analysis;
-            next.score += edge.score + continuity;
+            next.score += edge.score + continuity - crossingPenalty;
             if (previousLanguage != DecodeLanguage::Chinese)
               next.score += edge.englishCompletionBonus;
             next.segments.push_back(edge.segment);
