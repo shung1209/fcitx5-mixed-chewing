@@ -239,6 +239,23 @@ int main() {
     FCITX_ASSERT(ic->inputPanel().preedit().cursor() == 3);
     FCITX_ASSERT(utf8::lengthValidated(ic->inputPanel().preedit().toString()) == 2);
     key("Escape"); FCITX_ASSERT(ic->inputPanel().preedit().empty());
+    reset(); type("gk"); key("space");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "剛");
+    expect("剛"); key("Return");
+    reset(); type("Gk"); expect("Gk "); key("space");
+    reset(); type("gk"); expect("gk"); key("Control+Return");
+    reset(); type("e"); key("space"); type("gk"); key("space");
+    FCITX_ASSERT(utf8::lengthValidated(ic->inputPanel().preedit().toString()) == 2);
+    FCITX_ASSERT(ic->inputPanel().preedit().toString().find("gk") == std::string::npos);
+    expect(ic->inputPanel().preedit().toString()); key("Return");
+    reset(); type("my"); expect("my "); key("space");
+    reset(); type("hello"); expect("hello "); key("space");
+    type("my"); expect("my "); key("space");
+    type("gk"); expect("gk "); key("space");
+    reset(); type("e"); key("space"); type("my"); key("space");
+    FCITX_ASSERT(utf8::lengthValidated(ic->inputPanel().preedit().toString()) == 2);
+    FCITX_ASSERT(ic->inputPanel().preedit().toString().find("my") == std::string::npos);
+    expect(ic->inputPanel().preedit().toString()); key("Return");
     // A real separator after a first tone must not open candidates and swallow English.
     for (auto layout : {"Default Keyboard", "Hsu's Keyboard"}) {
       reset(); config.setValueByPath("Layout", layout); engine->setConfig(config);

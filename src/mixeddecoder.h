@@ -113,8 +113,21 @@ public:
     if (keys.empty() || inspect(keys + " ", true).empty()) return false;
     // The same physical keys may be a listed word or a Chinese syllable.
     // Only uninterrupted Chinese composition favors the latter on a tie.
-    return !listedEnglishWord(keys) ||
-           (prior == DecodeLanguage::Chinese && !explicitWordBoundary);
+    if (!listedEnglishWord(keys)) return true;
+    if (prior == DecodeLanguage::Chinese && !explicitWordBoundary) return true;
+    // Daily vocabulary excludes one/two-letter function words, so protect
+    // those separately. Dictionary-only short forms are weak evidence.
+    static const std::set<std::string> shortWords = {
+        "a", "i", "am", "an", "as", "at", "be", "by", "do", "go", "he",
+        "hi", "if", "in", "is", "it", "me", "my", "no", "of", "oh", "on",
+        "or", "ox", "so", "to", "up", "us", "we", "ok", "id", "tv", "uk", "un", "ad"};
+    const bool lowercase = std::all_of(keys.begin(), keys.end(), [](char c) {
+      return c >= 'a' && c <= 'z';
+    });
+    const bool weakShortForm = lowercase && keys.size() <= 3 &&
+        !common_.contains(keys) && !shortWords.contains(keys);
+    return weakShortForm && prior != DecodeLanguage::English &&
+        (!explicitWordBoundary || prior == DecodeLanguage::Chinese);
   }
   static bool alpha(char c) {
     return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
