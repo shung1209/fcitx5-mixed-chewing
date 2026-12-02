@@ -169,6 +169,8 @@ FCITX_CONFIGURATION(
                                  _("Enable easy symbol"), false};
     Option<bool> SpaceAsSelection{this, "SpaceAsSelection",
                                   _("Space as selection key"), true};
+    Option<bool> TerminalDirectInput{this, "TerminalDirectInput",
+        "終端機直接輸入（不組字，避免密碼預覽）", true};
     Option<bool> ExperimentalMixedDecoder{this, "ExperimentalMixedDecoder",
         "實驗：自動判斷中英切段", false};
     MixedChewingLayoutOption Layout{this, "Layout", _("Keyboard Layout"),
@@ -208,20 +210,30 @@ public:
 
   ChewingContext *context() { return context_.get(); }
   void chooseLanguage(InputContext *ic, bool english);
+  void choosePunctuation(InputContext *ic, size_t index);
   void chooseDecoded(InputContext *ic, size_t index);
   void commitNativeText(InputContext *ic, const std::string &text);
 
 
 private:
+  bool handlePunctuation(const InputMethodEntry &entry, KeyEvent &event);
+  std::vector<std::string> pendingPunctuation_;
+  size_t punctuationIndex_ = 0;
+  bool punctuationMenu_ = false;
+  bool terminalContext(InputContext *ic) const;
+  bool directInputContext(InputContext *ic) const;
+  TrackableObjectReference<InputContext> terminalChineseContext_;
   bool handleDecodedKey(const InputMethodEntry &entry, KeyEvent &event);
   void updateDecoded();
-  bool openDecodedChinese(const InputMethodEntry &entry, InputContext *ic);
+  std::string decodedPhoneticPreview();
+  bool openDecodedChinese(const InputMethodEntry &entry, InputContext *ic, bool showCandidates = true);
   std::string decoderFrozenPrefix_, decoderSelectionRaw_, decoderSelectionPrefix_;
   void commitDecoded(InputContext *ic, bool space = false, bool raw = false);
   std::unique_ptr<MixedDecoder> decoder_;
   std::string decoderKeys_;
   std::vector<DecodeAnalysis> decoderChoices_;
   size_t decoderIndex_ = 0;
+  bool decoderMenuVisible_ = false;
   DecodeLanguage decoderPrior_ = DecodeLanguage::Neutral;
   bool decoderNative_ = false;
   bool decoderWordBoundary_ = false;

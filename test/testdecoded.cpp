@@ -59,8 +59,46 @@ int main() {
     config.setValueByPath("Layout", "Default Keyboard");
     config.setValueByPath("ExperimentalMixedDecoder", "True");
     engine->setConfig(config);
+    // Punctuation is editable until confirmed or followed by another key.
+    for (auto layout : {"Default Keyboard", "Hsu's Keyboard"}) {
+      config.setValueByPath("Layout", layout); engine->setConfig(config);
+      for (auto pair : {std::pair{",", "，"}, {".", "。"}, {"?", "？"},
+                        {"!", "！"}, {";", "；"}, {":", "："}}) {
+        reset(); const auto beforeSymbol = actualCommits.size();
+        type(pair.first);
+        FCITX_ASSERT(actualCommits.size() == beforeSymbol);
+        FCITX_ASSERT(ic->inputPanel().preedit().toString() == pair.first);
+        FCITX_ASSERT(!ic->inputPanel().candidateList());
+        key("Down");
+        FCITX_ASSERT(ic->inputPanel().candidateList()->size() >= 2);
+        key("Down");
+        FCITX_ASSERT(ic->inputPanel().preedit().toString() == pair.second);
+        expect(pair.second); key("Return");
+      }
+      reset(); type(","); key("BackSpace");
+      FCITX_ASSERT(ic->inputPanel().preedit().empty());
+      reset(); type("?"); key("Escape");
+      FCITX_ASSERT(ic->inputPanel().preedit().empty());
+      reset(); type(","); key("Down"); expect("、");
+      ic->inputPanel().candidateList()->candidate(2).select(ic);
+      reset(); type("hello"); expect("hello"); type(",");
+      FCITX_ASSERT(ic->inputPanel().preedit().toString() == ",");
+      expect(","); type("x"); key("Escape");
+      reset(); type(std::string(layout) == "Default Keyboard" ? "ji3" : "xhf");
+      expect("我"); type(",");
+      FCITX_ASSERT(ic->inputPanel().preedit().toString() == "，");
+      expect("，"); type("x"); key("Escape");
+    }
+    reset(); config.setValueByPath("Layout", "Default Keyboard"); engine->setConfig(config);
+    reset(); const auto beforePhonetic = actualCommits.size(); type("su.3");
+    FCITX_ASSERT(actualCommits.size() == beforePhonetic);
+    FCITX_ASSERT(utf8::lengthValidated(ic->inputPanel().preedit().toString()) == 1);
+    key("Escape");
     // Long candidate labels stay bounded; their payload remains complete.
     type(std::string(140, 'z'));
+    FCITX_ASSERT(!ic->inputPanel().candidateList());
+    FCITX_ASSERT(ic->inputPanel().auxDown().empty());
+    key("Shift+Down");
     auto compactList = ic->inputPanel().candidateList();
     FCITX_ASSERT(compactList->layoutHint() == CandidateLayoutHint::Vertical);
     FCITX_ASSERT(compactList->candidate(0).text().toString().size() < 60);
@@ -70,6 +108,8 @@ int main() {
     std::string longMixed;
     for (int i = 0; i < 4; ++i) longMixed += sample;
     type(longMixed);
+    FCITX_ASSERT(!ic->inputPanel().candidateList());
+    key("Shift+Down"); key("Shift+Up");
     FCITX_ASSERT(utf8::lengthValidated(ic->inputPanel().preedit().toString()) > 24);
     FCITX_ASSERT(ic->inputPanel().candidateList()->size() <= 5);
     for (int i = 0; i < ic->inputPanel().candidateList()->size(); ++i)
@@ -102,6 +142,44 @@ int main() {
     const auto alternative = ic->inputPanel().preedit().toString();
     FCITX_ASSERT(alternative != "我等等call你");
     expect(alternative); key("Return");
+    reset(); before = actualCommits.size(); type("su3cl3ji3");
+    FCITX_ASSERT(!ic->inputPanel().candidateList());
+    key("Left"); key("Left");
+    FCITX_ASSERT(actualCommits.size() == before);
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "你好我");
+    FCITX_ASSERT(ic->inputPanel().preedit().cursor() == 3);
+    FCITX_ASSERT(!ic->inputPanel().candidateList());
+    key("Down");
+    FCITX_ASSERT(ic->inputPanel().candidateList()->size() > 1);
+    ic->inputPanel().candidateList()->candidate(1).select(ic);
+    const auto earlierCorrection = ic->inputPanel().preedit().toString();
+    FCITX_ASSERT(earlierCorrection.ends_with("好我"));
+    expect(earlierCorrection); key("Return");
+    reset(); type("su3cl3ji3"); key("Home");
+    FCITX_ASSERT(ic->inputPanel().preedit().cursor() == 0);
+    key("End"); FCITX_ASSERT(ic->inputPanel().preedit().cursor() == 9);
+    key("Escape"); FCITX_ASSERT(ic->inputPanel().preedit().empty());
+    // Cursor moves at the right edge must stay inside the composition.
+    for (auto layout : {"Default Keyboard", "Hsu's Keyboard"}) {
+      reset(); config.setValueByPath("Layout", layout); engine->setConfig(config);
+      before = actualCommits.size();
+      type(std::string(layout) == "Default Keyboard" ? "su3cl3ji3" : "xhfdlfdlf");
+      const auto original = ic->inputPanel().preedit().toString();
+      FCITX_ASSERT(key("Right"));
+      FCITX_ASSERT(ic->inputPanel().preedit().toString() == original) << layout << " before=" << original << " after=" << ic->inputPanel().preedit().toString();
+      key("Left");
+      const auto nativeText = ic->inputPanel().preedit().toString();
+      FCITX_ASSERT(key("Right"));
+      FCITX_ASSERT(key("Right"));
+      FCITX_ASSERT(actualCommits.size() == before);
+      FCITX_ASSERT(ic->inputPanel().preedit().toString() == nativeText);
+      FCITX_ASSERT(ic->inputPanel().preedit().cursor() == nativeText.size());
+      key("Home"); FCITX_ASSERT(key("Left"));
+      FCITX_ASSERT(ic->inputPanel().preedit().cursor() == 0);
+      FCITX_ASSERT(ic->inputPanel().preedit().toString() == nativeText);
+      key("Escape");
+    }
+    reset(); config.setValueByPath("Layout", "Default Keyboard"); engine->setConfig(config);
     // Down opens native Chinese candidates without Tab or early commits.
     reset(); type(sample); before = actualCommits.size(); key("Down");
     FCITX_ASSERT(actualCommits.size() == before);
@@ -130,7 +208,6 @@ int main() {
     expect(beforePaste); key("Control+v");
     FCITX_ASSERT(ic->inputPanel().preedit().empty());
     reset(); type(sample);
-    auto list = ic->inputPanel().candidateList();
     key("Shift+Down");
     auto clicked = ic->inputPanel().preedit().toString();
     expect(clicked); ic->inputPanel().candidateList()->candidate(1).select(ic);
@@ -145,6 +222,23 @@ int main() {
       reset(); type("qzxv"); key("BackSpace"); type("m");
       expect("qzxm"); key("Return");
     }
+    reset(); before = actualCommits.size(); type("xhfdlfdlf");
+    FCITX_ASSERT(!ic->inputPanel().candidateList());
+    key("Left"); key("Left");
+    FCITX_ASSERT(actualCommits.size() == before);
+    FCITX_ASSERT(ic->inputPanel().preedit().toString().ends_with("等等"));
+    FCITX_ASSERT(utf8::lengthValidated(ic->inputPanel().preedit().toString()) == 3);
+    FCITX_ASSERT(ic->inputPanel().preedit().cursor() == 3);
+    key("Down"); FCITX_ASSERT(ic->inputPanel().candidateList());
+    ic->inputPanel().candidateList()->candidate(0).select(ic);
+    auto hsuRevised = ic->inputPanel().preedit().toString();
+    expect(hsuRevised); key("Return");
+    reset(); before = actualCommits.size(); type("e "); type("en");
+    key("Left");
+    FCITX_ASSERT(actualCommits.size() == before);
+    FCITX_ASSERT(ic->inputPanel().preedit().cursor() == 3);
+    FCITX_ASSERT(utf8::lengthValidated(ic->inputPanel().preedit().toString()) == 2);
+    key("Escape"); FCITX_ASSERT(ic->inputPanel().preedit().empty());
     // A real separator after a first tone must not open candidates and swallow English.
     for (auto layout : {"Default Keyboard", "Hsu's Keyboard"}) {
       reset(); config.setValueByPath("Layout", layout); engine->setConfig(config);
@@ -255,6 +349,72 @@ int main() {
     type("fa"); key("space");
     FCITX_ASSERT(ic->inputPanel().preedit().toString() == "非");
     expect("非"); key("Return");
+    // Protected contexts pass keys through without composition or commits.
+    const auto normalFlags = ic->capabilityFlags();
+    for (auto flag : {CapabilityFlag::Terminal, CapabilityFlag::Password, CapabilityFlag::Sensitive}) {
+      reset();
+      const auto commitsBefore = actualCommits.size();
+      ic->setCapabilityFlags(normalFlags | flag);
+      KeyEvent protectedKey(ic, Key("a"));
+      engine->keyEvent(*instance.inputMethodEntry(ic), protectedKey);
+      FCITX_ASSERT(!protectedKey.accepted());
+      FCITX_ASSERT(ic->inputPanel().preedit().empty());
+      FCITX_ASSERT(ic->inputPanel().clientPreedit().empty());
+      FCITX_ASSERT(!ic->inputPanel().candidateList());
+      FCITX_ASSERT(actualCommits.size() == commitsBefore);
+      ic->setCapabilityFlags(normalFlags);
+    }
+    // Wayland may report the desktop application ID instead of the binary name.
+    for (auto program : {"konsole", "org.kde.konsole", "org.kde.konsole.desktop"}) {
+      auto terminalUuid = frontend->call<ITestFrontend::createInputContext>(program);
+      auto *terminalIc = instance.inputContextManager().findByUUID(terminalUuid);
+      const auto commitsBefore = actualCommits.size();
+      for (auto sym : {"a", "space", "Return"}) {
+        KeyEvent terminalKey(terminalIc, Key(sym));
+        engine->keyEvent(*instance.inputMethodEntry(ic), terminalKey);
+        FCITX_ASSERT(!terminalKey.accepted());
+        FCITX_ASSERT(terminalIc->inputPanel().preedit().empty());
+        FCITX_ASSERT(terminalIc->inputPanel().clientPreedit().empty());
+        FCITX_ASSERT(!terminalIc->inputPanel().candidateList());
+      }
+      FCITX_ASSERT(actualCommits.size() == commitsBefore);
+    }
+    // Terminal Chinese is opt-in for this focus session, with no implicit commit.
+    for (auto experimental : {"False", "True"}) {
+      config.setValueByPath("ExperimentalMixedDecoder", experimental); engine->setConfig(config);
+      reset();
+      auto terminalUuid = frontend->call<ITestFrontend::createInputContext>("org.kde.konsole");
+      auto *terminalIc = instance.inputContextManager().findByUUID(terminalUuid);
+      auto terminalKey = [&](const char *sym) {
+        KeyEvent event(terminalIc, Key(sym));
+        engine->keyEvent(*instance.inputMethodEntry(ic), event);
+        return event.accepted();
+      };
+      const auto commitsBefore = actualCommits.size();
+      FCITX_ASSERT(!terminalKey("a"));
+      FCITX_ASSERT(terminalKey("Control+Shift+space"));
+      terminalKey("x"); terminalKey("h"); terminalKey("f");
+      FCITX_ASSERT(!terminalIc->inputPanel().preedit().empty());
+      FCITX_ASSERT(terminalKey("Control+Shift+space"));
+      FCITX_ASSERT(terminalIc->inputPanel().preedit().empty());
+      FCITX_ASSERT(!terminalKey("a"));
+      FCITX_ASSERT(terminalKey("Control+Shift+space"));
+      InputContextEvent leave(terminalIc, EventType::InputContextFocusOut);
+      engine->deactivate(*instance.inputMethodEntry(ic), leave);
+      FCITX_ASSERT(!terminalKey("a"));
+      terminalIc->setCapabilityFlags(CapabilityFlag::Password);
+      FCITX_ASSERT(terminalKey("Control+Shift+space"));
+      FCITX_ASSERT(!terminalKey("a"));
+      FCITX_ASSERT(terminalIc->inputPanel().preedit().empty());
+      FCITX_ASSERT(actualCommits.size() == commitsBefore);
+    }
+    config.setValueByPath("ExperimentalMixedDecoder", "False"); engine->setConfig(config);
+    config.setValueByPath("TerminalDirectInput", "False"); engine->setConfig(config);
+    ic->setCapabilityFlags(normalFlags | CapabilityFlag::Terminal);
+    type("fa"); key("space");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "非");
+    expect("非"); key("Return");
+    ic->setCapabilityFlags(normalFlags);
     FCITX_ASSERT(actualCommits == expectedCommits);
     instance.exit();
   });
