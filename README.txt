@@ -1,5 +1,5 @@
-混合酷音 Mixed Chewing v0.2.19
-分支：mixed-chewing（已合併 feature/first-tone-context）
+混合酷音 Mixed Chewing v0.2.20
+本機測試分支：feature/mixed-editing-learning
 
 Linux / Fcitx 5 獨立輸入法，支援許氏與標準注音，可與原版新酷音並存。
 完整安裝、操作、詞表與限制請見 README.md；版本歷史見 CHANGELOG.md。
@@ -10,9 +10,12 @@ Linux / Fcitx 5 獨立輸入法，支援許氏與標準注音，可與原版新�
 
 混輸常用操作：
 - ↓ 中文選字；←／→ 在未送出的連續中文中移動游標。
+- Ctrl+Shift+Enter 中英解讀反轉，不重打；
 - Shift+↑↓ 改中英切段；Ctrl+Enter 原文送出；Tab 交回原生注音。
 - , . ? ! ; : 暫留標點，↓ 開候選，Enter 確認；Esc／退格取消。
-- 中文前文優先全形標點，英文前文保留半形；標點前文會先送出。
+- 中文標點留在原生組字，可跨標點移動游標重選中文；跨英文段仍有限制。
+- 未知字串不單獨當作強英文前文；已知英文與手動英文仍保留優先。
+- 個人中英偏好預設關閉，三次已確認反轉才影響首選，設定可清除。
 
 終端機：
 - 預設英文直通；Ctrl+Shift+空白暫開中文，再按回英文。

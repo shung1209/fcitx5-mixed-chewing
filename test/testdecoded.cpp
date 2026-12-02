@@ -30,15 +30,24 @@ int main() {
   char *argv[]={a,b,c};Instance instance(3,argv);
   instance.addonManager().registerDefaultLoader(nullptr);
   std::vector<std::string> actualCommits, expectedCommits;
+  bool observeCommitOrder = false, sawCommit = false, clearedBeforeCommit = false;
   auto watcher = instance.watchEvent(
       EventType::InputContextCommitString, EventWatcherPhase::PreInputMethod,
       [&](Event &event) {
+        if (observeCommitOrder) sawCommit = true;
         const auto text = static_cast<CommitStringEvent &>(event).text();
         if (actualCommits.size() >= expectedCommits.size())
           std::cerr << "UNEXPECTED COMMIT index=" << actualCommits.size() << " text=" << text << std::endl;
         else if (text != expectedCommits[actualCommits.size()])
           std::cerr << "COMMIT MISMATCH expected=" << expectedCommits[actualCommits.size()] << " actual=" << text << std::endl;
         actualCommits.push_back(static_cast<CommitStringEvent &>(event).text());
+      });
+  auto preeditWatcher = instance.watchEvent(
+      EventType::InputContextUpdatePreedit, EventWatcherPhase::PreInputMethod,
+      [&](Event &event) {
+        auto *context = static_cast<InputContextEvent &>(event).inputContext();
+        if (observeCommitOrder && !sawCommit && context->inputPanel().preedit().empty() &&
+            context->inputPanel().clientPreedit().empty()) clearedBeforeCommit = true;
       });
   instance.eventDispatcher().schedule([&]() {
     auto group=instance.inputMethodManager().currentGroup();
@@ -59,6 +68,25 @@ int main() {
     config.setValueByPath("Layout", "Default Keyboard");
     config.setValueByPath("ExperimentalMixedDecoder", "True");
     engine->setConfig(config);
+    // Ensure the client sees committed English before an empty preedit update.
+    const auto initialFlags = ic->capabilityFlags();
+    for (bool inlinePreedit : {false, true}) {
+      ic->setCapabilityFlags(inlinePreedit ? initialFlags | CapabilityFlag::Preedit :
+          initialFlags & ~CapabilityFlags(CapabilityFlag::Preedit));
+      for (auto confirmation : {"space", "Return", "Control+Return"}) {
+        reset(); type("english");
+        expect(std::string("english") + (std::string(confirmation) == "space" ? " " : ""));
+        observeCommitOrder = true; sawCommit = false; clearedBeforeCommit = false;
+        key(confirmation);
+        observeCommitOrder = false;
+        FCITX_ASSERT(sawCommit && !clearedBeforeCommit);
+      }
+      reset(); type("english"); const auto beforeCancel = actualCommits.size(); key("Escape");
+      FCITX_ASSERT(actualCommits.size() == beforeCancel);
+      FCITX_ASSERT(ic->inputPanel().preedit().empty());
+      FCITX_ASSERT(ic->inputPanel().clientPreedit().empty());
+    }
+    ic->setCapabilityFlags(initialFlags);
     // Punctuation is editable until confirmed or followed by another key.
     for (auto layout : {"Default Keyboard", "Hsu's Keyboard"}) {
       config.setValueByPath("Layout", layout); engine->setConfig(config);
@@ -73,27 +101,109 @@ int main() {
         FCITX_ASSERT(ic->inputPanel().candidateList()->size() >= 2);
         key("Down");
         FCITX_ASSERT(ic->inputPanel().preedit().toString() == pair.second);
+        key("Return");
+        FCITX_ASSERT(actualCommits.size() == beforeSymbol);
         expect(pair.second); key("Return");
       }
       reset(); type(","); key("BackSpace");
       FCITX_ASSERT(ic->inputPanel().preedit().empty());
       reset(); type("?"); key("Escape");
       FCITX_ASSERT(ic->inputPanel().preedit().empty());
-      reset(); type(","); key("Down"); expect("、");
+      reset(); type(","); key("Down");
       ic->inputPanel().candidateList()->candidate(2).select(ic);
+      expect("、"); key("Return");
       reset(); type("hello"); expect("hello"); type(",");
       FCITX_ASSERT(ic->inputPanel().preedit().toString() == ",");
       expect(","); type("x"); key("Escape");
       reset(); type(std::string(layout) == "Default Keyboard" ? "ji3" : "xhf");
-      expect("我"); type(",");
-      FCITX_ASSERT(ic->inputPanel().preedit().toString() == "，");
-      expect("，"); type("x"); key("Escape");
+      const auto beforeChinesePunctuation = actualCommits.size();
+      type(",");
+      FCITX_ASSERT(ic->inputPanel().preedit().toString() == "我，");
+      key("Return");
+      FCITX_ASSERT(actualCommits.size() == beforeChinesePunctuation);
+      type(std::string(layout) == "Default Keyboard" ? "su3" : "nef");
+      key("Home");
+      FCITX_ASSERT(ic->inputPanel().preedit().cursor() == 0);
+      key("Down"); FCITX_ASSERT(ic->inputPanel().candidateList());
+      ic->inputPanel().candidateList()->candidate(0).select(ic);
+      FCITX_ASSERT(ic->inputPanel().preedit().toString().find("，") != std::string::npos);
+      FCITX_ASSERT(actualCommits.size() == beforeChinesePunctuation);
+      expect(ic->inputPanel().preedit().toString()); key("Return");
     }
     reset(); config.setValueByPath("Layout", "Default Keyboard"); engine->setConfig(config);
     reset(); const auto beforePhonetic = actualCommits.size(); type("su.3");
     FCITX_ASSERT(actualCommits.size() == beforePhonetic);
     FCITX_ASSERT(utf8::lengthValidated(ic->inputPanel().preedit().toString()) == 1);
     key("Escape");
+    for (auto policy : {"Clear", "Commit default selection", "Commit current preedit"}) {
+      reset(); config.setValueByPath("SwitchInputMethodBehavior", policy); engine->setConfig(config);
+      type("ji3"); type(",");
+      if (std::string(policy) != "Clear") expect("我，");
+      key("Control+space"); key("Control+space");
+      FCITX_ASSERT(ic->inputPanel().preedit().empty());
+    }
+    // Explicit reversal changes interpretation without losing keys or committing.
+    for (auto layout : {"Default Keyboard", "Hsu's Keyboard"}) {
+      config.setValueByPath("Layout", layout); engine->setConfig(config);
+      reset(); const auto beforeReverse = actualCommits.size();
+      const std::string ambiguous = std::string(layout) == "Default Keyboard" ? "u" : "my";
+      type(ambiguous); key("Control+Shift+Return");
+      FCITX_ASSERT(ic->inputPanel().preedit().toString() != ambiguous);
+      key("Control+Shift+Return");
+      FCITX_ASSERT(ic->inputPanel().preedit().toString() == ambiguous);
+      FCITX_ASSERT(actualCommits.size() == beforeReverse);
+      expect(ambiguous); key("Return");
+    }
+    reset(); config.setValueByPath("Layout", "Default Keyboard"); engine->setConfig(config);
+    config.setValueByPath("Layout", "Hsu's Keyboard"); engine->setConfig(config);
+    reset(); type("my"); key("Control+Shift+Return"); key("space");
+    const auto beforeNativeReverse = actualCommits.size();
+    key("Control+Shift+Return");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "my");
+    FCITX_ASSERT(actualCommits.size() == beforeNativeReverse);
+    expect("my"); key("Return");
+    reset(); type("e "); type("en"); expect("一en"); key("Control+Return");
+    reset(); type("e "); type("my"); key("Control+Shift+Return");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "一my");
+    expect("一my"); key("Return");
+    reset(); type("xhfdlfdlf");
+    const auto multiChinese = ic->inputPanel().preedit().toString();
+    key("Control+Shift+Return");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "xhfdlfdlf");
+    key("Control+Shift+Return");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == multiChinese);
+    expect(multiChinese); key("Return");
+    // Unknown Latin text alone must not become strong evidence against a first tone.
+    config.setValueByPath("Layout", "Hsu's Keyboard"); engine->setConfig(config);
+    reset(); type("qzxvblorp"); expect("qzxvblorp "); key("space");
+    type("gk"); key("space");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "剛");
+    expect("剛"); key("Return");
+    // Learning requires confirmation; toggling then cancelling does not teach.
+    config.setValueByPath("LearnLanguagePreferences", "True"); engine->setConfig(config);
+    reset(); type("my"); key("Control+Shift+Return"); key("Escape");
+    reset(); type("my"); FCITX_ASSERT(ic->inputPanel().preedit().toString() == "my"); key("Escape");
+    for (int repeat = 0; repeat < 3; ++repeat) {
+      reset(); type("my"); key("Control+Shift+Return");
+      auto chosenChinese = ic->inputPanel().preedit().toString();
+      expect(chosenChinese); key("Return");
+    }
+    reset(); type("my");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() != "my");
+    expect("my"); key("Control+Return"); // Raw exit remains available even with a learned choice.
+    config.setValueByPath("ClearLanguagePreferences", "True"); engine->setConfig(config);
+    config.setValueByPath("ClearLanguagePreferences", "False");
+    reset(); type("my"); FCITX_ASSERT(ic->inputPanel().preedit().toString() == "my"); key("Escape");
+    for (int repeat = 0; repeat < 3; ++repeat) {
+      reset(); type("gk"); key("Control+Shift+Return"); key("Control+Shift+Return");
+      expect("gk "); key("space");
+    }
+    reset(); type("gk"); expect("gk "); key("space");
+    config.setValueByPath("ClearLanguagePreferences", "True"); engine->setConfig(config);
+    config.setValueByPath("ClearLanguagePreferences", "False");
+    config.setValueByPath("LearnLanguagePreferences", "False");
+    config.setValueByPath("Layout", "Default Keyboard"); engine->setConfig(config);
+    reset();
     // Long candidate labels stay bounded; their payload remains complete.
     type(std::string(140, 'z'));
     FCITX_ASSERT(!ic->inputPanel().candidateList());

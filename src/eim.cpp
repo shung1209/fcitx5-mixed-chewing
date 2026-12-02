@@ -388,6 +388,8 @@ MixedChewingEngine::MixedChewingEngine(Instance *instance)
     : instance_(instance), context_(getChewingContext()) {
   chewing_set_maxChiSymbolLen(context_.get(), CHEWING_MAX_LEN);
   chewing_set_logger(context_.get(), logger, nullptr);
+  const auto configRoot = EnglishLexicon::configRoot();
+  if (!configRoot.empty()) languagePreferences_.load(configRoot / "mixed-chewing" / "language-preferences.tsv");
   reloadConfig();
   // Fcitx may bypass the engine for application shortcuts; observe without
   // consuming these events so pasted/undone text cannot leave stale evidence.
@@ -404,7 +406,7 @@ MixedChewingEngine::MixedChewingEngine(Instance *instance)
             auto text = decoderFrozenPrefix_ + safeMixedChewing_buffer_String(context_.get()) +
                 safeMixedChewing_bopomofo_String(context_.get());
             InputContextEvent resetEvent(keyEvent.inputContext(), EventType::InputContextReset);
-            doReset(resetEvent);
+            doReset(resetEvent, false);
             keyEvent.inputContext()->commitString(text);
             updateUI(keyEvent.inputContext());
           }
@@ -455,7 +457,11 @@ void MixedChewingEngine::reset(const InputMethodEntry & /*entry*/,
   doReset(event);
 }
 
-void MixedChewingEngine::doReset(InputContextEvent &event) {
+void MixedChewingEngine::doReset(InputContextEvent &event, bool publish) {
+  manualLanguage_ = DecodeLanguage::Neutral;
+  rankedLanguage_ = DecodeLanguage::Neutral;
+  reversalChineseChoice_.reset(); reversalKeys_.clear();
+  manualPreferenceKey_.clear();
   pendingPunctuation_.clear(); punctuationMenu_ = false; punctuationIndex_ = 0;
   decoderFrozenPrefix_.clear();
   decoderSelectionRaw_.clear();
@@ -466,6 +472,7 @@ void MixedChewingEngine::doReset(InputContextEvent &event) {
   decoderMenuVisible_ = false;
   decoderPrior_ = DecodeLanguage::Neutral;
   decoderNative_ = false;
+  decoderEnglishStrong_ = false;
   decoderWordBoundary_ = false;
   decoderChineseBoundary_ = false;
   english_.clear();
@@ -477,7 +484,7 @@ void MixedChewingEngine::doReset(InputContextEvent &event) {
   chewing_clean_preedit_buf(ctx);
   chewing_clean_bopomofo_buf(ctx);
   chewing_Reset(ctx);
-  updateUI(event.inputContext());
+  if (publish) updateUI(event.inputContext());
 }
 
 void MixedChewingEngine::save() {}
@@ -616,7 +623,7 @@ bool MixedChewingEngine::commitEnglish(InputContext *ic, const std::string &endi
   auto word = english_;
   auto prefix = punctuationPrefix_;
   InputContextEvent resetEvent(ic, EventType::InputContextReset);
-  doReset(resetEvent);
+  doReset(resetEvent, false);
   englishContext_.english(word);
   ic->commitString(prefix + word + ending);
   updateUI(ic);
@@ -674,6 +681,8 @@ bool MixedChewingEngine::openDecodedChinese(const InputMethodEntry &entry, Input
   }
   decoderKeys_.clear(); decoderChoices_.clear();
   english_ = nativeKeys;
+  manualLanguage_ = DecodeLanguage::Neutral; rankedLanguage_ = DecodeLanguage::Neutral;
+  manualPreferenceKey_.clear();
   replayEnglish(entry, ic);
   decoderPrior_ = DecodeLanguage::Chinese;
   if (showCandidates) {
@@ -693,10 +702,28 @@ void MixedChewingEngine::updateDecoded() {
   if (decoderKeys_.size() <= 128) decoderChoices_ = decoder_->decode(decoderKeys_, decoderPrior_, decoderWordBoundary_);
   else decoderChoices_ = {{-1000, {{decoderKeys_, decoderKeys_, DecodeLanguage::Raw}}}};
   for (auto &choice : decoderChoices_) decoder_->refineChinese(choice);
+  DecodeLanguage preferred = manualLanguage_;
+  if (preferred == DecodeLanguage::Neutral && *config_.LearnLanguagePreferences) {
+    const auto key = preferenceKey(decoderKeys_);
+    const int preference = key.empty() ? 0 : languagePreferences_.preference(key);
+    if (preference) preferred = preference > 0 ? DecodeLanguage::Chinese : DecodeLanguage::English;
+  }
+  rankedLanguage_ = preferred;
+  if (preferred == DecodeLanguage::English) {
+    decoderChoices_.insert(decoderChoices_.begin(), {1000, {{decoderKeys_, decoderKeys_, DecodeLanguage::English}}});
+  } else if (preferred == DecodeLanguage::Chinese) {
+    if (reversalChineseChoice_ && reversalKeys_ == decoderKeys_) {
+      decoderChoices_.insert(decoderChoices_.begin(), *reversalChineseChoice_);
+    } else {
+      auto text = decoder_->firstToneText(decoderKeys_);
+      if (!text.empty()) decoderChoices_.insert(decoderChoices_.begin(), {1000, {{decoder_->completedChineseKeys(decoderKeys_), text, DecodeLanguage::Chinese}}});
+      else { manualLanguage_ = DecodeLanguage::Neutral; rankedLanguage_ = DecodeLanguage::Neutral; }
+    }
+  }
 }
 
 std::string MixedChewingEngine::decodedPhoneticPreview() {
-  if (!decoder_ || decoderIndex_ != 0 || decoderKeys_.empty()) return {};
+  if (!decoder_ || decoderIndex_ != 0 || decoderKeys_.empty() || rankedLanguage_ != DecodeLanguage::Neutral) return {};
   if (!chewing_buffer_Check(context_.get()) && decoderPrior_ != DecodeLanguage::Chinese) return {};
   if (decoderWordBoundary_ && !decoderChineseBoundary_ && decoderKeys_.size() > 1 &&
       englishLexicon_.isListedWord(decoderKeys_)) return {};
@@ -709,16 +736,23 @@ void MixedChewingEngine::chooseDecoded(InputContext *ic, size_t index) {
   commitDecoded(ic);
 }
 
-void MixedChewingEngine::commitDecoded(InputContext *ic, bool space, bool raw) {
+void MixedChewingEngine::commitDecoded(InputContext *ic, bool space, bool raw, bool confirm) {
   if (decoderKeys_.empty()) return;
-  const bool firstTone = (space || decoderPrior_ == DecodeLanguage::Chinese) && !raw && decoderIndex_ == 0 &&
-      decoder_->preferFirstTone(decoderKeys_, decoderPrior_, decoderWordBoundary_ && !decoderChineseBoundary_);
+  if (!raw && confirm && decoderIndex_ == 0) learnConfirmedLanguage();
+  const auto tonePrior = decoderPrior_ == DecodeLanguage::English && !decoderEnglishStrong_
+      ? DecodeLanguage::Neutral : decoderPrior_;
+  const bool firstTone = (space || decoderPrior_ == DecodeLanguage::Chinese) && !raw && decoderIndex_ == 0 && rankedLanguage_ != DecodeLanguage::English &&
+      decoder_->preferFirstTone(decoderKeys_, tonePrior, decoderWordBoundary_ && !decoderChineseBoundary_ &&
+          !(decoderPrior_ == DecodeLanguage::English && !decoderEnglishStrong_));
   if (firstTone) {
     auto *entry = instance_->inputMethodEntry(ic);
     if (!entry) return;
+    decoderSelectionRaw_ = decoderKeys_;
+    decoderSelectionPrefix_ = decoderFrozenPrefix_ + safeMixedChewing_buffer_String(context_.get());
     english_ = std::exchange(decoderKeys_, {}) + " ";
     decoderChoices_.clear();
     replayEnglish(*entry, ic);
+    manualLanguage_ = DecodeLanguage::Neutral;
     decoderPrior_ = DecodeLanguage::Chinese;
     decoderWordBoundary_ = false;
     decoderChineseBoundary_ = false;
@@ -729,7 +763,7 @@ void MixedChewingEngine::commitDecoded(InputContext *ic, bool space, bool raw) {
     updateUI(ic);
     return;
   }
-  if (space && decoderIndex_ == 0 && !raw && decoderKeys_.size() < 128) {
+  if (space && decoderIndex_ == 0 && !raw && rankedLanguage_ == DecodeLanguage::Neutral && decoderKeys_.size() < 128) {
     // Let the physical space participate before deciding the language. A
     // multi-syllable Chinese tail may be incomplete until this key arrives.
     auto boundaryChoices = decoder_->decode(decoderKeys_ + " ", decoderPrior_, decoderWordBoundary_);
@@ -760,8 +794,11 @@ void MixedChewingEngine::commitDecoded(InputContext *ic, bool space, bool raw) {
                (segment.language == DecodeLanguage::Separator && segment.keys == " ");
       });
   if (!raw && onlyChinese) {
+    manualLanguage_ = DecodeLanguage::Neutral;
     auto *entry = instance_->inputMethodEntry(ic);
     if (!entry) return;
+    decoderSelectionRaw_ = decoderKeys_;
+    decoderSelectionPrefix_ = decoderFrozenPrefix_ + safeMixedChewing_buffer_String(context_.get());
     english_.clear();
     for (const auto &segment : chosen.segments)
       if (segment.language == DecodeLanguage::Chinese) english_ += segment.keys;
@@ -775,7 +812,7 @@ void MixedChewingEngine::commitDecoded(InputContext *ic, bool space, bool raw) {
       std::string text = decoderFrozenPrefix_;
       if (chewing_commit_preedit_buf(context_.get()) != 0) return;
       text += safeMixedChewing_commit_String(context_.get());
-      InputContextEvent resetEvent(ic, EventType::InputContextReset); doReset(resetEvent);
+      InputContextEvent resetEvent(ic, EventType::InputContextReset); doReset(resetEvent, false);
       decoderPrior_ = DecodeLanguage::Chinese; decoderWordBoundary_ = true;
       ic->commitString(text + " "); updateUI(ic); return;
     }
@@ -797,8 +834,16 @@ void MixedChewingEngine::commitDecoded(InputContext *ic, bool space, bool raw) {
     prefix = safeMixedChewing_commit_String(context_.get());
   }
   text = decoderFrozenPrefix_ + prefix + text;
+  std::string lastEnglish;
+  for (const auto &segment : chosen.segments)
+    if (segment.language == DecodeLanguage::English) lastEnglish = segment.text;
+  const bool strongEnglish = raw || manualLanguage_ == DecodeLanguage::English ||
+      englishLexicon_.isListedWord(lastEnglish) ||
+      (!lastEnglish.empty() && lastEnglish.front() >= 'A' && lastEnglish.front() <= 'Z');
+  // Match native Chewing: publish the commit before clearing client preedit.
   InputContextEvent resetEvent(ic, EventType::InputContextReset);
-  doReset(resetEvent);
+  doReset(resetEvent, false);
+  decoderEnglishStrong_ = strongEnglish;
   decoderPrior_ = raw || language != DecodeLanguage::Chinese ? DecodeLanguage::English : DecodeLanguage::Chinese;
   decoderWordBoundary_ = space && language != DecodeLanguage::Chinese;
   if (decoderPrior_ == DecodeLanguage::English) englishContext_.english(text);
@@ -830,26 +875,26 @@ bool MixedChewingEngine::handleDecodedKey(const InputMethodEntry &entry, KeyEven
     }
     text += safeMixedChewing_bopomofo_String(context_.get());
     text += Key::keySymToUTF8(key.sym());
-    InputContextEvent resetEvent(ic, EventType::InputContextReset); doReset(resetEvent);
+    InputContextEvent resetEvent(ic, EventType::InputContextReset); doReset(resetEvent, false);
     decoderPrior_ = DecodeLanguage::Chinese;
     decoderWordBoundary_ = true; decoderChineseBoundary_ = true;
     ic->commitString(text); updateUI(ic); event.filterAndAccept(); return true;
   }
   if (!decoderSelectionRaw_.empty() && key.check(FcitxKey_Return, KeyState::Ctrl)) {
     auto text = decoderSelectionPrefix_ + decoderSelectionRaw_;
-    InputContextEvent resetEvent(ic, EventType::InputContextReset); doReset(resetEvent);
-    decoderPrior_ = DecodeLanguage::English;
+    InputContextEvent resetEvent(ic, EventType::InputContextReset); doReset(resetEvent, false);
+    decoderPrior_ = DecodeLanguage::English; decoderEnglishStrong_ = true;
     ic->commitString(text); updateUI(ic); event.filterAndAccept(); return true;
   }
   if ((!decoderSelectionRaw_.empty() || !decoderFrozenPrefix_.empty()) && key.check(FcitxKey_Escape)) {
-    InputContextEvent resetEvent(ic, EventType::InputContextReset); doReset(resetEvent);
+    InputContextEvent resetEvent(ic, EventType::InputContextReset); doReset(resetEvent, false);
     updateUI(ic); event.filterAndAccept(); return true;
   }
   if (decoderKeys_.empty() && !decoderFrozenPrefix_.empty() &&
       !chewing_buffer_Check(context_.get()) && !chewing_bopomofo_Check(context_.get())) {
     if (key.check(FcitxKey_Return) || key.check(FcitxKey_space)) {
       auto text = decoderFrozenPrefix_ + (key.check(FcitxKey_space) ? " " : "");
-      InputContextEvent resetEvent(ic, EventType::InputContextReset); doReset(resetEvent);
+      InputContextEvent resetEvent(ic, EventType::InputContextReset); doReset(resetEvent, false);
       ic->commitString(text); updateUI(ic); event.filterAndAccept(); return true;
     }
     if (key.check(FcitxKey_BackSpace)) {
@@ -899,13 +944,16 @@ bool MixedChewingEngine::handleDecodedKey(const InputMethodEntry &entry, KeyEven
     updateUI(ic); event.filterAndAccept(); return true;
   }
   if (key.check(FcitxKey_Escape)) {
-    InputContextEvent resetEvent(ic, EventType::InputContextReset); doReset(resetEvent);
+    InputContextEvent resetEvent(ic, EventType::InputContextReset); doReset(resetEvent, false);
     updateUI(ic); event.filterAndAccept(); return true;
   }
   if (key.check(FcitxKey_BackSpace)) {
     if (decoderKeys_.empty()) { decoderPrior_ = DecodeLanguage::Neutral; return false; }
+    manualPreferenceKey_.clear();
     decoderKeys_.pop_back();
-    if (decoderKeys_.empty()) decoderChoices_.clear(); else updateDecoded();
+    if (decoderKeys_.empty()) {
+      decoderChoices_.clear(); manualLanguage_ = DecodeLanguage::Neutral; rankedLanguage_ = DecodeLanguage::Neutral;
+    } else updateDecoded();
     updateUI(ic); event.filterAndAccept(); return true;
   }
   if (!decoderKeys_.empty() && (key.check(FcitxKey_Up) || key.check(FcitxKey_Down))) {
@@ -920,7 +968,7 @@ bool MixedChewingEngine::handleDecodedKey(const InputMethodEntry &entry, KeyEven
       decoderPrior_ = decoderChineseBoundary_ ? DecodeLanguage::Chinese : DecodeLanguage::Neutral;
       return false;
     }
-    commitDecoded(ic); event.filterAndAccept(); return true;
+    commitDecoded(ic, false, false, true); event.filterAndAccept(); return true;
   }
   if (!decoderKeys_.empty() && key.check(FcitxKey_Right)) {
     event.filterAndAccept(); return true;
@@ -943,15 +991,17 @@ bool MixedChewingEngine::handleDecodedKey(const InputMethodEntry &entry, KeyEven
       std::string text = decoderFrozenPrefix_;
       if (chewing_commit_preedit_buf(context_.get()) != 0) return false;
       text += safeMixedChewing_commit_String(context_.get());
-      InputContextEvent resetEvent(ic, EventType::InputContextReset); doReset(resetEvent);
+      InputContextEvent resetEvent(ic, EventType::InputContextReset); doReset(resetEvent, false);
       decoderPrior_ = DecodeLanguage::Chinese; decoderWordBoundary_ = true;
       ic->commitString(text + " "); updateUI(ic);
     } else if (key.check(FcitxKey_space) && decoderKeys_.empty()) {
       ic->commitString(" ");
       decoderWordBoundary_ = true;
       decoderChineseBoundary_ = false;
-    } else if (key.check(FcitxKey_space)) commitDecoded(ic, true);
+    } else if (key.check(FcitxKey_space)) commitDecoded(ic, true, false, true);
     else {
+      manualPreferenceKey_.clear();
+      decoderSelectionRaw_.clear(); decoderSelectionPrefix_.clear();
       decoderKeys_ += static_cast<char>(key.sym());
       updateDecoded(); updateUI(ic);
     }
@@ -1124,13 +1174,106 @@ bool MixedChewingEngine::handleMixedKey(const InputMethodEntry &entry, KeyEvent 
   return false;
 }
 
+std::string MixedChewingEngine::preferenceKey(const std::string &keys) const {
+  if (!decoder_ || keys.empty() || keys.size() > 8 || !englishLexicon_.isListedWord(keys) ||
+      !std::all_of(keys.begin(), keys.end(), [](char c) { return c >= 'a' && c <= 'z'; })) return {};
+  if (decoder_->completedChineseKeys(keys).empty()) return {};
+  return std::to_string(static_cast<int>(*config_.Layout)) + ":" +
+      std::to_string(static_cast<int>(decoderPrior_)) + ":" +
+      (decoderWordBoundary_ ? "1:" : "0:") + keys;
+}
+
+void MixedChewingEngine::learnConfirmedLanguage() {
+  if (*config_.LearnLanguagePreferences && !manualPreferenceKey_.empty() &&
+      manualLanguage_ != DecodeLanguage::Neutral)
+    languagePreferences_.record(manualPreferenceKey_, manualLanguage_ == DecodeLanguage::Chinese);
+  manualPreferenceKey_.clear();
+}
+
+bool MixedChewingEngine::reverseDecodedLanguage(KeyEvent &event) {
+  if (!*config_.ExperimentalMixedDecoder || !event.key().check(FcitxKey_Return, KeyStates(KeyState::Ctrl) | KeyState::Shift)) return false;
+  if (!pendingPunctuation_.empty()) { event.filterAndAccept(); return true; }
+  if (decoderKeys_.empty() && !decoderSelectionRaw_.empty()) {
+    const auto rendered = decoderFrozenPrefix_ + safeMixedChewing_buffer_String(context_.get());
+    const auto prefixLength = utf8::lengthValidated(decoderSelectionPrefix_);
+    if (prefixLength >= utf8::lengthValidated(rendered)) { event.filterAndAccept(); return true; }
+    const auto prefixBytes = utf8::ncharByteLength(rendered.begin(), prefixLength);
+    decoderKeys_ = std::exchange(decoderSelectionRaw_, {});
+    manualPreferenceKey_ = preferenceKey(decoderKeys_);
+    reversalKeys_ = decoderKeys_;
+    auto completed = decoder_->completedChineseKeys(decoderKeys_);
+    reversalChineseChoice_ = DecodeAnalysis{1000, {{completed.empty() ? decoderKeys_ : completed,
+        rendered.substr(prefixBytes), DecodeLanguage::Chinese}}};
+    decoderFrozenPrefix_ = rendered.substr(0, prefixBytes);
+    decoderSelectionPrefix_.clear();
+    chewing_Reset(context_.get());
+    manualLanguage_ = DecodeLanguage::English;
+    decoderNative_ = false;
+    updateDecoded(); updateUI(event.inputContext());
+    event.filterAndAccept(); return true;
+  }
+  if (!decoderKeys_.empty() && !decoderChoices_.empty()) {
+    if (manualPreferenceKey_.empty()) manualPreferenceKey_ = preferenceKey(decoderKeys_);
+    const auto &segments = decoderChoices_[decoderIndex_].segments;
+    const bool chinese = rankedLanguage_ == DecodeLanguage::Chinese ||
+        !decodedPhoneticPreview().empty() ||
+        std::any_of(segments.begin(), segments.end(), [](const auto &s) { return s.language == DecodeLanguage::Chinese; });
+    if (chinese) {
+      if (std::any_of(segments.begin(), segments.end(), [](const auto &segment) {
+          return segment.language == DecodeLanguage::Chinese;
+      })) {
+        reversalKeys_ = decoderKeys_;
+        reversalChineseChoice_ = decoderChoices_[decoderIndex_];
+      }
+      manualLanguage_ = DecodeLanguage::English;
+    } else if ((reversalChineseChoice_ && reversalKeys_ == decoderKeys_) || !decoder_->firstToneText(decoderKeys_).empty()) manualLanguage_ = DecodeLanguage::Chinese;
+    else manualLanguage_ = DecodeLanguage::English;
+    updateDecoded(); updateUI(event.inputContext());
+  }
+  event.filterAndAccept();
+  return true;
+}
+
+bool MixedChewingEngine::insertNativePunctuation(const std::string &text) {
+  auto *ctx = context_.get();
+  if (text.size() == 1) {
+    const auto mode = chewing_get_ChiEngMode(ctx), shape = chewing_get_ShapeMode(ctx);
+    chewing_set_ChiEngMode(ctx, SYMBOL_MODE); chewing_set_ShapeMode(ctx, HALFSHAPE_MODE);
+    chewing_handle_Default(ctx, static_cast<unsigned char>(text[0]));
+    chewing_set_ChiEngMode(ctx, mode); chewing_set_ShapeMode(ctx, shape);
+  } else {
+    chewing_handle_Default(ctx, '`');
+    auto find = [&](const std::string &value) {
+      chewing_cand_Enumerate(ctx);
+      for (int i = 0; chewing_cand_hasNext(ctx); ++i)
+        if (const auto *candidate = chewing_cand_String_static(ctx); candidate && value == candidate) return i;
+      return -1;
+    };
+    int category = find("常用符號");
+    if (category < 0) { chewing_cand_close(ctx); return false; }
+    chewing_cand_choose_by_index(ctx, category);
+    int index = find(text);
+    if (index < 0) { chewing_cand_close(ctx); return false; }
+    chewing_cand_choose_by_index(ctx, index);
+  }
+  return !chewing_keystroke_CheckIgnore(ctx);
+}
+
 void MixedChewingEngine::choosePunctuation(InputContext *ic, size_t index) {
   if (index >= pendingPunctuation_.size()) return;
   const auto text = pendingPunctuation_[index];
   pendingPunctuation_.clear(); punctuationMenu_ = false; punctuationIndex_ = 0;
   decoderPrior_ = text.size() > 1 ? DecodeLanguage::Chinese : DecodeLanguage::English;
   decoderWordBoundary_ = true; decoderChineseBoundary_ = text.size() > 1;
-  ic->commitString(text);
+  decoderSelectionRaw_.clear(); decoderSelectionPrefix_.clear();
+  if (text.size() > 1 || chewing_buffer_Check(context_.get())) {
+    if (!insertNativePunctuation(text)) {
+      // A missing custom symbol table must not discard the user's text.
+      decoderFrozenPrefix_ += safeMixedChewing_buffer_String(context_.get()) + text;
+      chewing_Reset(context_.get());
+    }
+    if (chewing_commit_Check(context_.get())) commitNativeText(ic, safeMixedChewing_commit_String(context_.get()));
+  } else ic->commitString(text);
   updateUI(ic);
 }
 
@@ -1175,12 +1318,15 @@ bool MixedChewingEngine::handlePunctuation(const InputMethodEntry &entry, KeyEve
   if (*config_.Layout == MixedChewingLayout::Default && !decoderKeys_.empty() &&
       (key.sym() == ',' || key.sym() == '.' || key.sym() == ';') &&
       standardZhuyinSyllable(decoderKeys_)) return false;
-  if (!decoderKeys_.empty()) commitDecoded(ic);
-  const bool chinese = chewing_buffer_Check(context_.get()) || decoderPrior_ == DecodeLanguage::Chinese;
-  if (chewing_buffer_Check(context_.get())) {
-    KeyEvent enter(ic, Key(FcitxKey_Return));
-    replaying_ = true; keyEvent(entry, enter); replaying_ = false;
+  if (!decoderKeys_.empty()) {
+    const auto &segments = decoderChoices_[decoderIndex_].segments;
+    const bool allChinese = std::all_of(segments.begin(), segments.end(), [](const auto &s) {
+      return s.language == DecodeLanguage::Chinese;
+    });
+    if (allChinese) openDecodedChinese(entry, ic, false);
+    else commitDecoded(ic);
   }
+  const bool chinese = chewing_buffer_Check(context_.get()) || decoderPrior_ == DecodeLanguage::Chinese;
   pendingPunctuation_ = std::move(choices); punctuationIndex_ = chinese ? 1 : 0;
   punctuationMenu_ = false;
   updateUI(ic); event.filterAndAccept(); return true;
@@ -1237,10 +1383,16 @@ void MixedChewingEngine::keyEvent(const InputMethodEntry &entry,
     return;
   }
   if (!replaying_) {
+    if (reverseDecodedLanguage(keyEvent)) return;
     if (handlePunctuation(entry, keyEvent)) return;
     if (handleDecodedKey(entry, keyEvent)) return;
     // With experimental mixing disabled, all keys go directly to Chewing.
     // Do not fall back to the old English-buffering implementation.
+  }
+  if (!replaying_ && keyEvent.key().isSimple() && !ic->inputPanel().candidateList()) {
+    decoderSelectionRaw_.clear(); decoderSelectionPrefix_.clear();
+    manualLanguage_ = DecodeLanguage::Neutral; rankedLanguage_ = DecodeLanguage::Neutral;
+    manualPreferenceKey_.clear();
   }
   chewing_set_easySymbolInput(ctx, 0);
   CHEWING_DEBUG() << "KeyEvent: " << keyEvent.key().toString();
@@ -1406,8 +1558,12 @@ void MixedChewingEngine::filterKey(const InputMethodEntry & /*entry*/,
 void MixedChewingEngine::updatePreeditImpl(InputContext *ic) {
   if (directInputContext(ic)) return;
   if (!pendingPunctuation_.empty()) {
-    Text preedit(pendingPunctuation_[punctuationIndex_], TextFormatFlag::Underline);
-    preedit.setCursor(preedit.toString().size());
+    const auto buffer = safeMixedChewing_buffer_String(context_.get());
+    const auto cursor = utf8::ncharByteLength(buffer.begin(),
+        std::min(static_cast<size_t>(chewing_cursor_Current(context_.get())), utf8::lengthValidated(buffer)));
+    Text preedit(decoderFrozenPrefix_ + buffer.substr(0, cursor) +
+        pendingPunctuation_[punctuationIndex_] + buffer.substr(cursor), TextFormatFlag::Underline);
+    preedit.setCursor(decoderFrozenPrefix_.size() + cursor + pendingPunctuation_[punctuationIndex_].size());
     if (ic->capabilityFlags().test(CapabilityFlag::Preedit)) ic->inputPanel().setClientPreedit(preedit);
     else ic->inputPanel().setPreedit(preedit);
     return;
@@ -1563,10 +1719,10 @@ void MixedChewingEngine::updateUI(InputContext *ic) {
 
 void MixedChewingEngine::flushBuffer(InputContextEvent &event) {
   if (!pendingPunctuation_.empty()) {
-    if (*config_.switchInputMethodBehavior != SwitchInputMethodBehavior::Clear)
-      choosePunctuation(event.inputContext(), punctuationIndex_);
-    doReset(event);
-    return;
+    if (*config_.switchInputMethodBehavior == SwitchInputMethodBehavior::Clear) {
+      doReset(event); return;
+    }
+    choosePunctuation(event.inputContext(), punctuationIndex_);
   }
   if (!decoderKeys_.empty()) {
     if (*config_.switchInputMethodBehavior != SwitchInputMethodBehavior::Clear)

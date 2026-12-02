@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 #include "testdir.h"
 #include "englishcontext.h"
+#include "languagepreferences.h"
 #include "testfrontend_public.h"
 #include <fcitx-config/rawconfig.h>
 #include <fcitx-utils/eventdispatcher.h>
@@ -13,6 +14,7 @@
 #include <fcitx/instance.h>
 #include <fcitx/inputmethodengine.h>
 #include <filesystem>
+#include <fstream>
 using namespace fcitx;
 int main() {
   EnglishContext context;
@@ -25,6 +27,26 @@ int main() {
   Log::setLogRule("default=1");
   const auto root=std::filesystem::path(TESTING_BINARY_DIR)/"context-fixture";
   std::filesystem::remove_all(root);
+  LanguagePreferences preferences;
+  const auto preferenceFile = root / "preferences.tsv";
+  preferences.load(preferenceFile);
+  FCITX_ASSERT(preferences.record("hsu:neutral:my", true));
+  FCITX_ASSERT(preferences.preference("hsu:neutral:my") == 0);
+  FCITX_ASSERT(preferences.record("hsu:neutral:my", true));
+  FCITX_ASSERT(preferences.record("hsu:neutral:my", true));
+  FCITX_ASSERT(preferences.preference("hsu:neutral:my") == 1);
+  FCITX_ASSERT(preferences.preference("hsu:english:my") == 0);
+  std::ifstream stored(preferenceFile);
+  const std::string contents((std::istreambuf_iterator<char>(stored)), {});
+  FCITX_ASSERT(contents.find("my") == std::string::npos);
+  const auto permissions = std::filesystem::status(preferenceFile).permissions();
+  FCITX_ASSERT((permissions & std::filesystem::perms::group_read) == std::filesystem::perms::none);
+  LanguagePreferences reloaded; reloaded.load(preferenceFile);
+  FCITX_ASSERT(reloaded.preference("hsu:neutral:my") == 1);
+  FCITX_ASSERT(reloaded.record("hsu:neutral:my", false));
+  FCITX_ASSERT(reloaded.preference("hsu:neutral:my") == 0);
+  FCITX_ASSERT(reloaded.clear());
+  FCITX_ASSERT(!std::filesystem::exists(preferenceFile));
   setupTestingEnvironment(TESTING_BINARY_DIR,{TESTING_BINARY_DIR "/src"},{TESTING_BINARY_DIR "/test"});
   setenv("MIXED_CHEWING_DATA_HOME",(root/"data").c_str(),1);
   setenv("FCITX_CONFIG_HOME",(root/"config").c_str(),1);

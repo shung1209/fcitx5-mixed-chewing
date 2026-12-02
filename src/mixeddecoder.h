@@ -108,6 +108,10 @@ public:
     if (keys.empty() || common_.contains(keys)) return {};
     return inspect(keys, false);
   }
+  std::string firstToneText(const std::string &keys) {
+    auto completed = completedChineseKeys(keys);
+    return completed.empty() ? std::string{} : inspect(completed, true);
+  }
   bool preferFirstTone(const std::string &keys, DecodeLanguage prior,
                        bool explicitWordBoundary = false) {
     if (keys.empty() || inspect(keys + " ", true).empty()) return false;

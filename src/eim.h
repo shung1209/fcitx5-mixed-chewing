@@ -29,6 +29,8 @@
 #include <fcitx/inputmethodengine.h>
 #include <fcitx/instance.h>
 #include <fcitx/text.h>
+#include "languagepreferences.h"
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -169,6 +171,10 @@ FCITX_CONFIGURATION(
                                  _("Enable easy symbol"), false};
     Option<bool> SpaceAsSelection{this, "SpaceAsSelection",
                                   _("Space as selection key"), true};
+    Option<bool> LearnLanguagePreferences{this, "LearnLanguagePreferences",
+        "學習中英改選偏好（僅儲存短詞識別碼與次數）", false};
+    Option<bool> ClearLanguagePreferences{this, "ClearLanguagePreferences",
+        "清除中英改選偏好（套用後自動取消勾選）", false};
     Option<bool> TerminalDirectInput{this, "TerminalDirectInput",
         "終端機直接輸入（不組字，避免密碼預覽）", true};
     Option<bool> ExperimentalMixedDecoder{this, "ExperimentalMixedDecoder",
@@ -196,6 +202,9 @@ public:
   const Configuration *getConfig() const override { return &config_; }
   void setConfig(const RawConfig &config) override {
     config_.load(config, true);
+    if (*config_.ClearLanguagePreferences) {
+      languagePreferences_.clear(); config_.ClearLanguagePreferences.setValue(false);
+    }
     englishLexicon_.reload();
     populateConfig();
     safeSaveAsIni(config_, "conf/mixed-chewing.conf");
@@ -206,7 +215,7 @@ public:
   Text getPreedit(InputContext *ic);
 
   void flushBuffer(InputContextEvent &event);
-  void doReset(InputContextEvent &event);
+  void doReset(InputContextEvent &event, bool publish = true);
 
   ChewingContext *context() { return context_.get(); }
   void chooseLanguage(InputContext *ic, bool english);
@@ -216,6 +225,16 @@ public:
 
 
 private:
+  bool insertNativePunctuation(const std::string &text);
+  std::string preferenceKey(const std::string &keys) const;
+  void learnConfirmedLanguage();
+  LanguagePreferences languagePreferences_;
+  std::string manualPreferenceKey_;
+  bool reverseDecodedLanguage(KeyEvent &event);
+  DecodeLanguage manualLanguage_ = DecodeLanguage::Neutral;
+  DecodeLanguage rankedLanguage_ = DecodeLanguage::Neutral;
+  std::optional<DecodeAnalysis> reversalChineseChoice_;
+  std::string reversalKeys_;
   bool handlePunctuation(const InputMethodEntry &entry, KeyEvent &event);
   std::vector<std::string> pendingPunctuation_;
   size_t punctuationIndex_ = 0;
@@ -228,7 +247,7 @@ private:
   std::string decodedPhoneticPreview();
   bool openDecodedChinese(const InputMethodEntry &entry, InputContext *ic, bool showCandidates = true);
   std::string decoderFrozenPrefix_, decoderSelectionRaw_, decoderSelectionPrefix_;
-  void commitDecoded(InputContext *ic, bool space = false, bool raw = false);
+  void commitDecoded(InputContext *ic, bool space = false, bool raw = false, bool confirm = false);
   std::unique_ptr<MixedDecoder> decoder_;
   std::string decoderKeys_;
   std::vector<DecodeAnalysis> decoderChoices_;
@@ -236,6 +255,7 @@ private:
   bool decoderMenuVisible_ = false;
   DecodeLanguage decoderPrior_ = DecodeLanguage::Neutral;
   bool decoderNative_ = false;
+  bool decoderEnglishStrong_ = false;
   bool decoderWordBoundary_ = false;
   bool decoderChineseBoundary_ = false;
   bool handleMixedKey(const InputMethodEntry &entry, KeyEvent &event);
