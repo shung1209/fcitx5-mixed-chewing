@@ -118,6 +118,41 @@ int main() {
           << phonetics << " expected=" << nativeReference << " actual=" << ic->inputPanel().preedit().toString();
       expect(nativeReference); key("Return");
     }
+    // Digits can spell a whole standard syllable. A second tone distinguishes
+    // 但是 (204g4) from an English number or measurement (204, 204g).
+    for (auto phonetics : {"204g4", "294g6", "204su3", "204g.3"}) {
+      reset(); config.setValueByPath("ExperimentalMixedDecoder", "False"); engine->setConfig(config);
+      type(phonetics);
+      const auto native = ic->inputPanel().preedit().toString();
+      FCITX_ASSERT(utf8::lengthValidated(native) == 2);
+      if (std::string(phonetics) == "204g4") FCITX_ASSERT(native == "但是");
+      key("Escape");
+      config.setValueByPath("ExperimentalMixedDecoder", "True"); engine->setConfig(config);
+      for (auto boundary : {"", "space", "Return"}) {
+        reset();
+        if (*boundary) {
+          type("hello"); expect(std::string(boundary) == "space" ? "hello " : "hello");
+          key(boundary);
+        }
+        const auto before = actualCommits.size();
+        type(phonetics);
+        FCITX_ASSERT(actualCommits.size() == before);
+        FCITX_ASSERT(ic->inputPanel().preedit().toString() == native) << phonetics << " after " << boundary;
+        expect(native); key("Return");
+      }
+    }
+    reset(); type("204g4"); expect("204g4"); key("Control+Return");
+    reset(); type("ji3"); expect("我"); key("Return");
+    type("204g4"); expect("但是"); key("Return");
+    reset(); type("ji3,204g4"); expect("我，但是"); key("Return");
+    for (auto literal : {"g4", "G4", "204", "204g", "204s", "v3.2"}) {
+      reset(); type("hello"); expect("hello "); key("space");
+      type(literal);
+      FCITX_ASSERT(ic->inputPanel().preedit().toString() == literal) << literal;
+      expect(literal); key("Return");
+    }
+    reset(); type("g4"); expect("是"); key("Return");
+    reset(); type("G4"); expect("G4"); key("Return");
     // Tone-delimited Chinese followed by a decimal is not a version identifier.
     for (auto prefix : {"u.3", "c.4", "vu04"}) {
       reset(); config.setValueByPath("ExperimentalMixedDecoder", "False"); engine->setConfig(config);

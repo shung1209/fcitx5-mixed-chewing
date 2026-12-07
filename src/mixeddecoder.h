@@ -251,19 +251,29 @@ public:
       double score;
       double englishCompletionBonus = 0;
     };
-    for (size_t start = 0; start < keys.size(); ++start) {
-      std::vector<Edge> edges;
-      // Standard tone keys terminate a syllable unambiguously. A dictionary
-      // abbreviation or a single digit can otherwise take its initial away
-      // (e.g. fm in fm,4 or 1 in 1j4). Keep the whole phonetic edge available
-      // even when the preceding composition started at a word boundary.
-      size_t syllableEnd = start;
-      if (!hsu_) {
+    // A validated standard tone can distinguish a second syllable from a
+    // metric unit attached to a number (204g versus 204g4).
+    std::vector<size_t> syllableEnds(hsu_ ? 0 : keys.size());
+    if (!hsu_) {
+      for (size_t start = 0; start < keys.size(); ++start) {
         const auto tone = keys.find_first_of(" 3467", start);
         if (tone != std::string::npos && tone - start <= 3 &&
             !inspect(keys.substr(start, tone - start + 1), true).empty())
-          syllableEnd = tone + 1;
+          syllableEnds[start] = tone + 1;
       }
+    }
+    for (size_t start = 0; start < keys.size(); ++start) {
+      std::vector<Edge> edges;
+      const size_t syllableEnd = hsu_ ? start : syllableEnds[start];
+      // For a digit-only syllable followed by a letter-led, toned syllable,
+      // the number and its possible unit (204 or 204s in 204su3) both
+      // compete with the pair. An actual unit such as 204g has no next tone.
+      size_t nextSyllableEnd = syllableEnd;
+      if (!hsu_ && syllableEnd > start && syllableEnd < keys.size() &&
+          alpha(keys[syllableEnd]) && syllableEnds[syllableEnd] > syllableEnd &&
+          digit(keys[syllableEnds[syllableEnd] - 1]) &&
+          std::all_of(keys.begin() + start, keys.begin() + syllableEnd, digit))
+        nextSyllableEnd = syllableEnds[syllableEnd];
       if (keys[start] == ' ')
         edges.push_back({start + 1, {" ", " ", DecodeLanguage::Separator}, 0});
       for (size_t end = start + 1; end <= std::min(keys.size(), start + 64);
@@ -309,6 +319,11 @@ public:
             known = known || (!phonetic && shortRevision && !mixedBase &&
                 (lexicon_.isListedWord(base) || (run >= 2 && !chineseSequence(base))));
           }
+          // A separate letter-number token after an English word and a space
+          // can name an identifier such as g4. Inside a phrase its tone wins.
+          if (!hsu_ && prior == DecodeLanguage::English && explicitWordBoundary &&
+              start == 0 && boundary && raw.size() == 2 && digit(raw[1]))
+            known = true;
           if (known && lexicon_.isExcluded(raw)) known = false;
           double score = known ? 2 * raw.size() + 4 : .6 * raw.size() - 2;
           if (listed && raw.size() >= 4 && common_.contains(lower)) score += 6;
@@ -338,8 +353,9 @@ public:
         const bool identifier = structuredIdentifier(raw) &&
             (hsu_ || !chineseSequence(raw));
         if (numberLiteral(raw) || identifier) {
-          const bool ambiguous = !hsu_ && (shape(raw) || !inspect(raw, true).empty()) &&
-              prior != DecodeLanguage::English && !explicitWordBoundary;
+          const bool splitsSyllables = end >= syllableEnd && end < nextSyllableEnd;
+          const bool ambiguous = splitsSyllables || (!hsu_ && (shape(raw) || !inspect(raw, true).empty()) &&
+              prior != DecodeLanguage::English && !explicitWordBoundary);
           const bool resolution = raw.size() >= 4 && raw.back() == 'p' &&
               std::all_of(raw.begin(), raw.end()-1, digit);
           const double score = identifier ? 4 * raw.size() + 8 :

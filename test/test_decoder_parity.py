@@ -40,11 +40,17 @@ for layout in ('standard', 'hsu'):
         if layout == 'hsu':
             cases += [(word, prior) for word in ('eofmadeof', 'madeof', 'made', 'xhfmadnef', 'xhfmade nef') for prior in ('neutral', 'chinese', 'english')]
             cases += [('xhf' + word + 'nef', 'neutral') for word in ('opened','reviewed','scanned','painted','signed','copied','tried','planned','enabled','saved')]
-        for keys, prior in cases:
-            result = decoder.decode(keys, prior)[0]
+        cases = [(keys, prior, False) for keys, prior in cases]
+        if layout == 'standard':
+            cases += [(keys, prior, boundary)
+                      for keys in ('204g4', '204su3', '204g.3', '294g6', '204', '204g', '204s',
+                                   'g4', 'g4 ', 'G4', 'v3.2', '204g4hello')
+                      for prior in ('neutral', 'english', 'chinese') for boundary in (False, True)]
+        for keys, prior, boundary in cases:
+            result = decoder.decode(keys, prior, boundary)[0]
             text = ''.join(s.keys if s.language == 'pending' else s.text for s in result.segments)
             segments = ''.join(f'{languages[s.language]}:{s.keys.encode().hex()};' for s in result.segments)
-            queries.append(f'{layout}\t{prior}\t{keys}')
+            queries.append(f'{layout}\t{prior}\t{keys}' + ('\tboundary' if boundary else ''))
             expected.append(text.encode().hex() + '\t' + segments)
     finally:
         decoder.close()

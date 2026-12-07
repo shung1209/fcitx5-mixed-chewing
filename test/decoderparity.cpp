@@ -32,7 +32,10 @@ int main(int argc, char **argv) {
     auto prior = priorText == "english"   ? fcitx::DecodeLanguage::English
                  : priorText == "chinese" ? fcitx::DecodeLanguage::Chinese
                                           : fcitx::DecodeLanguage::Neutral;
-    auto results = decoder.decode(line.substr(second + 1), prior);
+    auto third = line.find('\t', second + 1);
+    auto keys = line.substr(second + 1, third - second - 1);
+    bool boundary = third != std::string::npos && line.substr(third + 1) == "boundary";
+    auto results = decoder.decode(keys, prior, boundary);
     const auto &best = results.front();
     std::cout << hex(best.text()) << '\t';
     for (const auto &segment : best.segments)

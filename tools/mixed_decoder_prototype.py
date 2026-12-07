@@ -227,15 +227,21 @@ class Decoder:
             bucket.sort(key=lambda a: a.score, reverse=True)
             del bucket[self.beam:]
 
-        for start in range(len(keys)):
-            edges = []
-            syllable_end = start
-            if self.probe.layout == 'standard':
+        syllable_ends = {}
+        if self.probe.layout == 'standard':
+            for start in range(len(keys)):
                 for end in range(start + 1, min(len(keys), start + 4) + 1):
                     if keys[end - 1] in ' 3467':
                         if self.probe.inspect(keys[start:end]):
-                            syllable_end = end
+                            syllable_ends[start] = end
                         break
+        for start in range(len(keys)):
+            edges = []
+            syllable_end = syllable_ends.get(start, start)
+            next_syllable_end = syllable_end
+            if (syllable_end in syllable_ends and keys[start:syllable_end].isdigit()
+                    and keys[syllable_end].isalpha() and keys[syllable_ends[syllable_end] - 1].isdigit()):
+                next_syllable_end = syllable_ends[syllable_end]
             if keys[start] == ' ':
                 edges.append((start + 1, Segment(' ', 'separator', ' '), 0, 0))
             for end in range(start + 1, min(len(keys), start + 64) + 1):
@@ -267,6 +273,9 @@ class Decoder:
                             for split in range(1, len(base)))
                         known = known or (not phonetic and short_revision and not mixed_base and (
                             base.lower() in self.words or (digit_run >= 2 and not self.chinese_sequence(base))))
+                    if (self.probe.layout == 'standard' and prior == 'english' and explicit_word_boundary
+                            and start == 0 and boundary and len(raw) == 2 and raw[1].isdigit()):
+                        known = True
                     score = 2 * len(raw) + 4 if known else .6 * len(raw) - 2
                     if listed and len(raw) >= 4 and raw.lower() in self.common_words:
                         score += 6
@@ -289,7 +298,9 @@ class Decoder:
                 identifier = self.structured_identifier(raw) and (
                     self.probe.layout == 'hsu' or not self.chinese_sequence(raw))
                 if self.number_literal(raw) or identifier:
-                    ambiguous = self.probe.layout == 'standard' and (standard_shape(raw) or self.probe.inspect(raw)) and prior != 'english' and not explicit_word_boundary
+                    splits_syllables = syllable_end <= end < next_syllable_end
+                    ambiguous = splits_syllables or (self.probe.layout == 'standard'
+                        and (standard_shape(raw) or self.probe.inspect(raw)) and prior != 'english' and not explicit_word_boundary)
                     resolution = len(raw) >= 4 and raw.endswith('p') and raw[:-1].isdigit()
                     literal_score = 4 * len(raw) + 8 if identifier else .2 * len(raw) - 1 if ambiguous else 2.5 * len(raw) + 4 + (1 if resolution else 0)
                     edges.append((end, Segment(raw, 'english', raw), literal_score, 0))

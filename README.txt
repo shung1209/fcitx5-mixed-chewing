@@ -1,5 +1,5 @@
-混合酷音 Mixed Chewing v0.2.23
-測試分支：feature/live-chinese-preedit
+混合酷音 Mixed Chewing v0.2.24
+專案分支：mixed-chewing
 
 Linux / Fcitx 5 獨立輸入法，支援許氏與標準注音，可與原版新酷音並存。
 完整安裝、操作、詞表與限制請見 README.md；版本歷史見 CHANGELOG.md。
