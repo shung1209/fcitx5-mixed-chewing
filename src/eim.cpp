@@ -389,7 +389,10 @@ MixedChewingEngine::MixedChewingEngine(Instance *instance)
   chewing_set_maxChiSymbolLen(context_.get(), CHEWING_MAX_LEN);
   chewing_set_logger(context_.get(), logger, nullptr);
   const auto configRoot = EnglishLexicon::configRoot();
-  if (!configRoot.empty()) languagePreferences_.load(configRoot / "mixed-chewing" / "language-preferences.tsv");
+  if (!configRoot.empty()) {
+    languagePreferences_.load(configRoot / "mixed-chewing" / "language-preferences.tsv");
+    automaticWordCounts_.load(configRoot / "mixed-chewing" / "automatic-english-counts.tsv");
+  }
   reloadConfig();
   // Fcitx may bypass the engine for application shortcuts; observe without
   // consuming these events so pasted/undone text cannot leave stale evidence.
@@ -421,12 +424,94 @@ MixedChewingEngine::~MixedChewingEngine() = default;
 
 void MixedChewingEngine::reloadConfig() {
   readAsIni(config_, "conf/mixed-chewing.conf");
-  englishLexicon_.reload();
+  // Reloading settings must not replay a previously saved management action.
+  config_.PersonalDictionaryAction.setValue(PersonalTermAction::None);
+  englishLexicon_.reload(EnglishLexicon::configRoot(), *config_.UsePersonalDictionary, *config_.LearnLanguagePreferences);
   populateConfig();
 }
 
+const Configuration *MixedChewingEngine::getSubConfig(const std::string &path) const {
+  if (path != "personal") return nullptr;
+  RawConfig current; config_.save(current); personalView_.load(current,true);
+  return &personalView_;
+}
+
+void MixedChewingEngine::setSubConfig(const std::string &path, const RawConfig &config) {
+  if (path != "personal") return;
+  RawConfig merged; config_.save(merged);
+  for (const auto *key : {"UsePersonalDictionary", "PersonalTermText", "PersonalTermReading",
+       "PersonalDictionaryAction", "ClearLanguagePreferences"})
+    if (const auto value = config.get(key)) *merged.get(key,true) = *value;
+  setConfig(merged);
+}
+
+void MixedChewingEngine::managePersonalDictionary() {
+  const auto action = *config_.PersonalDictionaryAction;
+  config_.PersonalDictionaryAction.setValue(PersonalTermAction::None);
+  const auto root = EnglishLexicon::configRoot();
+  if (root.empty()) { config_.PersonalDictionaryStatus.setValue("沒有可寫入的設定資料夾"); return; }
+  personalDictionary_.load(root / "mixed-chewing/personal-terms.tsv");
+  if (action == PersonalTermAction::None) return;
+  const bool english = action == PersonalTermAction::AddEnglish || action == PersonalTermAction::RemoveEnglish;
+  const bool remove = action == PersonalTermAction::RemoveEnglish || action == PersonalTermAction::RemoveChinese;
+  const auto text = *config_.PersonalTermText;
+  const auto reading = PersonalDictionary::reading(*config_.PersonalTermReading);
+  bool valid = english ? PersonalDictionary::english(text) : PersonalDictionary::chinese(text,reading);
+  if (valid && !english && !remove) {
+    // Validate without touching the active/native personal dictionary. The
+    // temporary database is private and removed before this operation returns.
+    std::error_code ec;
+    auto location = std::filesystem::temp_directory_path(ec);
+    if (ec) valid = false;
+    else {
+      auto pattern = (location / "mixed-chewing-validate-XXXXXX").string();
+      std::vector<char> directory(pattern.begin(),pattern.end()); directory.push_back('\0');
+      if (!mkdtemp(directory.data())) valid = false;
+      else {
+        const std::filesystem::path temporary(directory.data());
+        {
+          const auto file = (temporary / "phrases.dat").string();
+          std::unique_ptr<ChewingContext, decltype(&chewing_delete)> validator(
+              chewing_new2(nullptr,file.c_str(),nullptr,nullptr),chewing_delete);
+          valid = validator && chewing_userphrase_add(validator.get(),text.c_str(),reading.c_str()) >= 0;
+        }
+        std::filesystem::remove_all(temporary,ec);
+      }
+    }
+  }
+  if (!valid) { config_.PersonalDictionaryStatus.setValue("未儲存：請檢查詞條或每字注音讀音"); return; }
+  if (!personalDictionary_.change(english ? 'E' : 'C',text,reading,remove)) {
+    config_.PersonalDictionaryStatus.setValue("未儲存：請檢查寫入權限或詞庫是否已滿"); return;
+  }
+  config_.PersonalDictionaryStatus.setValue(remove ? "已移除個人詞條" : "已新增個人詞條");
+  config_.PersonalTermText.setValue(""); config_.PersonalTermReading.setValue("");
+}
+
+void MixedChewingEngine::refreshPersonalDictionary() {
+  const auto root = EnglishLexicon::configRoot();
+  if (root.empty()) return;
+  personalDictionary_.load(root / "mixed-chewing/personal-terms.tsv");
+  const auto allTerms = personalDictionary_.terms();
+  std::vector<PersonalTerm> terms;
+  for (const auto &t : allTerms) if (t.kind == 'C' || t.kind == 'D') terms.push_back(t);
+  const bool enabled = *config_.UsePersonalDictionary;
+  if (terms != appliedPersonalTerms_ || enabled != appliedPersonalEnabled_) {
+    for (const auto &t : appliedPersonalTerms_) if (t.kind != 'E')
+      chewing_userphrase_remove(context_.get(),t.text.c_str(),t.reading.c_str());
+    for (const auto &t : terms) if (t.kind != 'E') {
+      if (enabled && t.kind == 'C') chewing_userphrase_add(context_.get(),t.text.c_str(),t.reading.c_str());
+      else chewing_userphrase_remove(context_.get(),t.text.c_str(),t.reading.c_str());
+    }
+    appliedPersonalTerms_ = terms; appliedPersonalEnabled_ = enabled;
+  }
+  config_.PersonalDictionaryList.setValue(personalDictionary_.list());
+  if (decoder_) decoder_->personalPhrases(terms,enabled);
+}
+
+
 void MixedChewingEngine::populateConfig() {
   ChewingContext *ctx = context_.get();
+  refreshPersonalDictionary();
 
   CHEWING_DEBUG() << "Set layout to: "
                   << builtin_keymaps[static_cast<int>(*config_.Layout)];
@@ -494,7 +579,8 @@ void MixedChewingEngine::activate(const InputMethodEntry & /*entry*/,
                                   InputContextEvent &event) {
   terminalChineseContext_ = {};
   // Switching back or refocusing also picks up user dictionary edits.
-  englishLexicon_.reload();
+  englishLexicon_.reload(EnglishLexicon::configRoot(), *config_.UsePersonalDictionary, *config_.LearnLanguagePreferences);
+  refreshPersonalDictionary();
   // Request chttrans.
   // Fullwidth is not required for chewing.
   chttrans();
@@ -699,7 +785,10 @@ bool MixedChewingEngine::openDecodedChinese(const InputMethodEntry &entry, Input
 }
 
 void MixedChewingEngine::updateDecoded() {
-  if (!decoder_) decoder_ = std::make_unique<MixedDecoder>(getChewingContext("decoder-probe.dat"), englishLexicon_);
+  if (!decoder_) {
+    decoder_ = std::make_unique<MixedDecoder>(getChewingContext("decoder-probe.dat"), englishLexicon_);
+    decoder_->personalPhrases(personalDictionary_.terms(), *config_.UsePersonalDictionary);
+  }
   decoder_->layout(*config_.Layout == MixedChewingLayout::Hsu);
   decoderIndex_ = 0;
   decoderMenuVisible_ = false;
@@ -713,6 +802,8 @@ void MixedChewingEngine::updateDecoded() {
     const int preference = key.empty() ? 0 : languagePreferences_.preference(key);
     if (preference) preferred = preference > 0 ? DecodeLanguage::Chinese : DecodeLanguage::English;
   }
+  if (preferred == DecodeLanguage::Neutral && *config_.UsePersonalDictionary &&
+      englishLexicon_.isPersonalWord(decoderKeys_)) preferred = DecodeLanguage::English;
   rankedLanguage_ = preferred;
   if (preferred == DecodeLanguage::English) {
     decoderChoices_.insert(decoderChoices_.begin(), {1000, {{decoderKeys_, decoderKeys_, DecodeLanguage::English}}});
@@ -738,12 +829,16 @@ std::string MixedChewingEngine::decodedPhoneticPreview() {
 void MixedChewingEngine::chooseDecoded(InputContext *ic, size_t index) {
   if (index >= decoderChoices_.size() || decoderKeys_.empty()) return;
   decoderIndex_ = index;
+  // A clicked interpretation is explicit confirmation, unlike the default
+  // Enter path. Mixed-language segmentations are deliberately not learned.
+  decoderMenuVisible_ = true;
+  learnConfirmedLanguage();
   commitDecoded(ic);
 }
 
 void MixedChewingEngine::commitDecoded(InputContext *ic, bool space, bool raw, bool confirm) {
   if (decoderKeys_.empty()) return;
-  if (!raw && confirm && decoderIndex_ == 0) learnConfirmedLanguage();
+  if (!raw && confirm) learnConfirmedLanguage();
   const auto tonePrior = decoderPrior_ == DecodeLanguage::English && !decoderEnglishStrong_
       ? DecodeLanguage::Neutral : decoderPrior_;
   const bool numberInEnglish = decoderPrior_ == DecodeLanguage::English && decoderEnglishStrong_ &&
@@ -846,6 +941,15 @@ void MixedChewingEngine::commitDecoded(InputContext *ic, bool space, bool raw, b
     updateUI(ic);
     return;
   }
+  std::string automaticWord;
+  if (confirm && !raw && decoderIndex_ == 0 && manualLanguage_ == DecodeLanguage::Neutral &&
+      !decoderMenuVisible_ && decoderFrozenPrefix_.empty() && !chewing_buffer_Check(context_.get()) &&
+      !chosen.segments.empty() && std::all_of(chosen.segments.begin(),chosen.segments.end(),[](const auto &s) {
+        return s.language == DecodeLanguage::English || (s.language == DecodeLanguage::Separator && s.keys == " ");
+      })) {
+    automaticWord = chosen.text();
+    while (!automaticWord.empty() && automaticWord.back() == ' ') automaticWord.pop_back();
+  }
   std::string text = raw ? decoderKeys_ : chosen.text();
   if (space && language == DecodeLanguage::Chinese && appendedSpace &&
       !chosen.segments.empty() && chosen.segments.back().language == DecodeLanguage::Separator &&
@@ -874,6 +978,7 @@ void MixedChewingEngine::commitDecoded(InputContext *ic, bool space, bool raw, b
   if (decoderPrior_ == DecodeLanguage::English) englishContext_.english(text);
   else englishContext_.clear();
   ic->commitString(text);
+  if (!automaticWord.empty()) learnAutomaticEnglish(automaticWord);
   updateUI(ic);
 }
 
@@ -1232,8 +1337,13 @@ bool MixedChewingEngine::handleMixedKey(const InputMethodEntry &entry, KeyEvent 
 }
 
 std::string MixedChewingEngine::preferenceKey(const std::string &keys) const {
-  if (!decoder_ || keys.empty() || keys.size() > 8 || !englishLexicon_.isListedWord(keys) ||
-      !std::all_of(keys.begin(), keys.end(), [](char c) { return c >= 'a' && c <= 'z'; })) return {};
+  if (!decoder_ || keys.empty() || keys.size() > 8) return {};
+  const bool standard = *config_.Layout == MixedChewingLayout::Default;
+  if (!standard && *config_.Layout != MixedChewingLayout::Hsu) return {};
+  if (!std::all_of(keys.begin(), keys.end(), [standard](char c) {
+        return (c >= 'a' && c <= 'z') || (standard &&
+            ((c >= '0' && c <= '9') || std::string_view(",.;/-").find(c) != std::string_view::npos));
+      })) return {};
   if (decoder_->completedChineseKeys(keys).empty()) return {};
   return std::to_string(static_cast<int>(*config_.Layout)) + ":" +
       std::to_string(static_cast<int>(decoderPrior_)) + ":" +
@@ -1241,10 +1351,49 @@ std::string MixedChewingEngine::preferenceKey(const std::string &keys) const {
 }
 
 void MixedChewingEngine::learnConfirmedLanguage() {
-  if (*config_.LearnLanguagePreferences && !manualPreferenceKey_.empty() &&
-      manualLanguage_ != DecodeLanguage::Neutral)
-    languagePreferences_.record(manualPreferenceKey_, manualLanguage_ == DecodeLanguage::Chinese);
+  auto key = manualPreferenceKey_;
+  auto language = manualLanguage_;
+  if (key.empty() && decoderMenuVisible_ && !decoderChoices_.empty()) {
+    const auto &segments = decoderChoices_[decoderIndex_].segments;
+    if (!segments.empty()) {
+      language = segments.front().language;
+      if ((language == DecodeLanguage::Chinese || language == DecodeLanguage::English) &&
+          std::all_of(segments.begin(), segments.end(), [language](const auto &s) {
+            return s.language == language;
+          })) key = preferenceKey(decoderKeys_);
+    }
+  }
+  if (*config_.LearnLanguagePreferences && !key.empty() &&
+      language != DecodeLanguage::Neutral)
+    languagePreferences_.record(key, language == DecodeLanguage::Chinese);
   manualPreferenceKey_.clear();
+}
+
+void MixedChewingEngine::learnAutomaticEnglish(const std::string &word) {
+  if (!*config_.LearnLanguagePreferences || !*config_.UsePersonalDictionary || !decoder_ ||
+      word.size() < 3 || word.size() > 48 || englishLexicon_.isListedWord(word) ||
+      englishLexicon_.isExcluded(word) || !std::all_of(word.begin(),word.end(),[](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+      })) return;
+  const auto root = EnglishLexicon::configRoot(); if (root.empty()) return;
+  personalDictionary_.load(root / "mixed-chewing/personal-terms.tsv");
+  const auto normalized = PersonalDictionary::lower(word);
+  if (personalDictionary_.blockedAutomatic(word) || decoder_->chineseSequence(normalized) ||
+      !decoder_->completedChineseKeys(normalized).empty()) return;
+  // Automatic vocabulary is shared. A word that is unambiguous in one
+  // layout must not silently replace valid Chinese in the other layout.
+  if (!learningProbe_) {
+    try { learningProbe_ = std::make_unique<MixedDecoder>(getChewingContext("learning-probe.dat"),englishLexicon_); }
+    catch (const std::exception &) { return; } // Learning failure must not interrupt typing.
+  }
+  learningProbe_->layout(*config_.Layout != MixedChewingLayout::Hsu);
+  if (learningProbe_->chineseSequence(normalized) || !learningProbe_->completedChineseKeys(normalized).empty()) return;
+  const auto key = "auto-english:" + normalized;
+  if (!automaticWordCounts_.record(key,true) || automaticWordCounts_.preference(key) < 1) return;
+  if (!personalDictionary_.change('A',word,{},false)) return;
+  decoderEnglishStrong_ = true;
+  englishLexicon_.reload(root,*config_.UsePersonalDictionary,*config_.LearnLanguagePreferences);
+  refreshPersonalDictionary();
 }
 
 bool MixedChewingEngine::reverseDecodedLanguage(KeyEvent &event) {
@@ -1337,6 +1486,12 @@ void MixedChewingEngine::choosePunctuation(InputContext *ic, size_t index) {
 bool MixedChewingEngine::handlePunctuation(const InputMethodEntry &entry, KeyEvent &event) {
   auto *ic = event.inputContext();
   const auto key = event.key();
+  if (*config_.UsePersonalDictionary && pendingPunctuation_.empty() &&
+      key.isSimple() && std::string_view("._-'").find(static_cast<char>(key.sym())) != std::string_view::npos &&
+      key.sym() < 128 && !decoderKeys_.empty()) {
+    for (size_t start = 0; start < decoderKeys_.size(); ++start)
+      if (englishLexicon_.isPersonalPrefix(decoderKeys_.substr(start) + static_cast<char>(key.sym()))) return false;
+  }
   if (!pendingPunctuation_.empty()) {
     if (key.check(FcitxKey_Escape) || key.check(FcitxKey_BackSpace)) {
       pendingPunctuation_.clear(); punctuationMenu_ = false;
@@ -1472,6 +1627,16 @@ void MixedChewingEngine::keyEvent(const InputMethodEntry &entry,
     return;
   }
   if (!replaying_) {
+    if (*config_.ExperimentalMixedDecoder && !decoderKeys_.empty() &&
+        keyEvent.key().check(FcitxKey_F12, KeyStates(KeyState::Ctrl) | KeyState::Shift)) {
+      const auto key = preferenceKey(decoderKeys_);
+      if (!key.empty()) {
+        languagePreferences_.forget(key);
+        manualPreferenceKey_.clear(); manualLanguage_ = DecodeLanguage::Neutral;
+        reversalChineseChoice_.reset(); reversalKeys_.clear();
+        updateDecoded(); updateUI(ic); keyEvent.filterAndAccept(); return;
+      }
+    }
     if (reverseDecodedLanguage(keyEvent)) return;
     if (handlePunctuation(entry, keyEvent)) return;
     if (handleDecodedKey(entry, keyEvent)) return;

@@ -57,6 +57,19 @@ public:
                          chewing_KBStr2Num(hsu ? "KB_HSU" : "KB_DEFAULT"));
     }
   }
+  void personalPhrases(const std::vector<PersonalTerm> &allTerms, bool enabled) {
+    std::vector<PersonalTerm> terms;
+    for (const auto &t : allTerms) if (t.kind == 'C' || t.kind == 'D') terms.push_back(t);
+    if (personalTerms_ == terms && personalEnabled_ == enabled) return;
+    for (const auto &t : personalTerms_) if (t.kind != 'E')
+      chewing_userphrase_remove(probe_.get(), t.text.c_str(), t.reading.c_str());
+    for (const auto &t : terms) if (t.kind != 'E') {
+      if (enabled && t.kind == 'C') chewing_userphrase_add(probe_.get(),t.text.c_str(),t.reading.c_str());
+      else chewing_userphrase_remove(probe_.get(),t.text.c_str(),t.reading.c_str());
+    }
+    personalTerms_ = terms; personalEnabled_ = enabled;
+    cache_.clear(); phraseCache_.clear();
+  }
   void refineChinese(DecodeAnalysis &analysis) {
     for (size_t start = 0; start < analysis.segments.size();) {
       if (analysis.segments[start].language != DecodeLanguage::Chinese) { ++start; continue; }
@@ -279,10 +292,10 @@ public:
       for (size_t end = start + 1; end <= std::min(keys.size(), start + 64);
            ++end) {
         auto raw = keys.substr(start, end - start);
-        bool latin = alpha(raw.front()) &&
+        bool latin = lexicon_.isPersonalWord(raw) || (alpha(raw.front()) &&
                      std::all_of(raw.begin(), raw.end(), [](char c) {
                        return alpha(c) || digit(c) || c == '\'';
-                     });
+                     }));
         if (latin) {
           auto lower = raw;
           for (auto &c : lower)
@@ -326,6 +339,7 @@ public:
             known = true;
           if (known && lexicon_.isExcluded(raw)) known = false;
           double score = known ? 2 * raw.size() + 4 : .6 * raw.size() - 2;
+          if (lexicon_.isPersonalWord(raw)) score += 12;
           if (listed && raw.size() >= 4 && common_.contains(lower)) score += 6;
           // On Hsu the past-tense ending can itself be a toned syllable.
           // Let a listed inflection use the lexical evidence of its stem.
@@ -520,6 +534,8 @@ private:
   std::unique_ptr<ChewingContext, decltype(&chewing_delete)> probe_;
   const EnglishLexicon &lexicon_;
   std::set<std::string> common_;
+  std::vector<PersonalTerm> personalTerms_;
+  bool personalEnabled_ = false;
   bool hsu_ = true, initialized_ = false;
   std::unordered_map<std::string, std::string> cache_, phraseCache_;
 };

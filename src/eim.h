@@ -139,6 +139,22 @@ FCITX_CONFIG_ENUM_NAME_WITH_I18N(SwitchInputMethodBehavior, N_("Clear"),
                                  N_("Commit current preedit"),
                                  N_("Commit default selection"))
 
+enum class PersonalTermAction { None, AddEnglish, RemoveEnglish, AddChinese, RemoveChinese };
+FCITX_CONFIG_ENUM_NAME_WITH_I18N(PersonalTermAction, "不操作", "新增英文詞", "移除英文詞", "新增中文詞", "移除中文詞")
+
+FCITX_CONFIGURATION(
+    MixedChewingPersonalConfig,
+    Option<bool> UsePersonalDictionary{this, "UsePersonalDictionary", "使用個人詞庫", true};
+    Option<std::string> PersonalTermText{this, "PersonalTermText", "詞條", ""};
+    Option<std::string> PersonalTermReading{this, "PersonalTermReading", "中文讀音（例如 ㄋㄧˇ ㄏㄠˇ；每字空格分隔）", ""};
+    OptionWithAnnotation<PersonalTermAction, PersonalTermActionI18NAnnotation>
+        PersonalDictionaryAction{this, "PersonalDictionaryAction", "操作", PersonalTermAction::None};
+    Option<std::string> PersonalDictionaryStatus{this, "PersonalDictionaryStatus", "操作結果", ""};
+    Option<std::string> PersonalDictionaryList{this, "PersonalDictionaryList", "已加入的詞（僅供查看）", ""};
+    Option<bool> ClearLanguagePreferences{this, "ClearLanguagePreferences",
+        "重設英文用詞與中英學習（套用一次）", false};
+);
+
 FCITX_CONFIGURATION(
     MixedChewingConfig,
     OptionWithAnnotation<MixedChewingSelectionKey,
@@ -172,8 +188,16 @@ FCITX_CONFIGURATION(
     Option<bool> SpaceAsSelection{this, "SpaceAsSelection",
                                   _("Space as selection key"), true};
     Option<bool> LearnLanguagePreferences{this, "LearnLanguagePreferences",
-        "學習中英改選偏好（僅儲存短詞識別碼與次數）", false};
-    Option<bool> ClearLanguagePreferences{this, "ClearLanguagePreferences",
+        "自動學習我的用詞", false};
+    SubConfigOption PersonalManagement{this, "PersonalManagement", "進階管理…", "fcitx://config/addon/mixedchewing/personal"};
+    HiddenOption<bool> UsePersonalDictionary{this, "UsePersonalDictionary", "使用個人專有詞庫（許氏／標準注音共用）", true};
+    HiddenOption<std::string> PersonalTermText{this, "PersonalTermText", "詞庫操作：英文術語或中文詞（中文 2～16 字）", ""};
+    HiddenOption<std::string> PersonalTermReading{this, "PersonalTermReading", "中文詞注音（每字空格分隔，例如 ㄋㄧˇ ㄏㄠˇ）", ""};
+    HiddenOption<PersonalTermAction, NoConstrain<PersonalTermAction>, DefaultMarshaller<PersonalTermAction>, PersonalTermActionI18NAnnotation>
+        PersonalDictionaryAction{this, "PersonalDictionaryAction", "個人詞庫操作（套用後恢復不操作）", PersonalTermAction::None};
+    HiddenOption<std::string> PersonalDictionaryStatus{this, "PersonalDictionaryStatus", "最近詞庫操作結果", ""};
+    HiddenOption<std::string> PersonalDictionaryList{this, "PersonalDictionaryList", "目前個人詞庫（此欄僅顯示，請用操作欄新增或移除）", ""};
+    HiddenOption<bool> ClearLanguagePreferences{this, "ClearLanguagePreferences",
         "清除中英改選偏好（套用後自動取消勾選）", false};
     Option<bool> TerminalDirectInput{this, "TerminalDirectInput",
         "終端機直接輸入（不組字，避免密碼預覽）", true};
@@ -200,12 +224,26 @@ public:
   void save() override;
 
   const Configuration *getConfig() const override { return &config_; }
+  const Configuration *getSubConfig(const std::string &path) const override;
+  void setSubConfig(const std::string &path, const RawConfig &config) override;
   void setConfig(const RawConfig &config) override {
-    config_.load(config, true);
+    RawConfig effective(config), saved;
+    config_.save(saved);
+    for (const auto *key : {"UsePersonalDictionary", "PersonalTermText", "PersonalTermReading",
+         "PersonalDictionaryAction", "PersonalDictionaryStatus", "PersonalDictionaryList", "ClearLanguagePreferences"})
+      if (!effective.get(key) && saved.get(key)) *effective.get(key,true) = *saved.get(key);
+    config_.load(effective, true);
     if (*config_.ClearLanguagePreferences) {
-      languagePreferences_.clear(); config_.ClearLanguagePreferences.setValue(false);
+      const auto root = EnglishLexicon::configRoot();
+      if (!root.empty()) personalDictionary_.load(root / "mixed-chewing/personal-terms.tsv");
+      const bool resetWords = personalDictionary_.clearAutomaticEnglish();
+      const bool resetChoices = languagePreferences_.clear();
+      const bool resetCounts = automaticWordCounts_.clear();
+      if (!resetWords || !resetChoices || !resetCounts) config_.PersonalDictionaryStatus.setValue("無法完整重設，請檢查資料夾寫入權限");
+      config_.ClearLanguagePreferences.setValue(false);
     }
-    englishLexicon_.reload();
+    managePersonalDictionary();
+    englishLexicon_.reload(EnglishLexicon::configRoot(), *config_.UsePersonalDictionary, *config_.LearnLanguagePreferences);
     populateConfig();
     safeSaveAsIni(config_, "conf/mixed-chewing.conf");
   }
@@ -225,10 +263,18 @@ public:
 
 
 private:
+  mutable MixedChewingPersonalConfig personalView_;
+  void managePersonalDictionary();
+  void refreshPersonalDictionary();
+  PersonalDictionary personalDictionary_;
+  std::vector<PersonalTerm> appliedPersonalTerms_;
+  bool appliedPersonalEnabled_ = false;
   bool insertNativePunctuation(const std::string &text);
   std::string preferenceKey(const std::string &keys) const;
   void learnConfirmedLanguage();
+  void learnAutomaticEnglish(const std::string &word);
   LanguagePreferences languagePreferences_;
+  LanguagePreferences automaticWordCounts_;
   std::string manualPreferenceKey_;
   bool reverseDecodedLanguage(KeyEvent &event);
   DecodeLanguage manualLanguage_ = DecodeLanguage::Neutral;
@@ -249,6 +295,7 @@ private:
   std::string decoderFrozenPrefix_, decoderSelectionRaw_, decoderSelectionPrefix_;
   void commitDecoded(InputContext *ic, bool space = false, bool raw = false, bool confirm = false);
   std::unique_ptr<MixedDecoder> decoder_;
+  std::unique_ptr<MixedDecoder> learningProbe_;
   std::string decoderKeys_;
   std::vector<DecodeAnalysis> decoderChoices_;
   size_t decoderIndex_ = 0;

@@ -4,6 +4,7 @@
 #include "powerwords.h"
 #include "standardwords.h"
 #include "storywords.h"
+#include "personaldictionary.h"
 #include <algorithm>
 #include <cstdlib>
 #include <fcitx-utils/standardpaths.h>
@@ -28,18 +29,24 @@ public:
         StandardPaths::global().userDirectory(StandardPathsType::Config);
     return root.empty() ? std::filesystem::path{} : root / "fcitx5";
   }
-  void reload(const std::filesystem::path &root = configRoot()) {
+  void reload(const std::filesystem::path &root = configRoot(), bool usePersonal = true, bool useAutomatic = true) {
     std::string userWords;
+    std::string personal;
     if (!root.empty()) {
       std::ifstream source(root / "mixed-chewing/english.txt");
       userWords.assign(std::istreambuf_iterator<char>(source), {});
+      if (usePersonal) {
+        std::ifstream terms(root / "mixed-chewing/personal-terms.tsv");
+        personal.assign(std::istreambuf_iterator<char>(terms), {});
+      }
     }
     // Activating/focusing must not rebuild a 100k-word dictionary each time.
     // Exact file-content comparison also catches same-size/mtime edits.
-    if (loaded_ && loadedRoot_ == root && loadedUserWords_ == userWords)
+    if (loaded_ && loadedRoot_ == root && loadedUserWords_ == userWords && loadedPersonal_ == personal && loadedAutomatic_ == useAutomatic)
       return;
     words_ = builtinWords();
     excluded_.clear();
+    personalWords_.clear();
     {
       std::istringstream file(userWords);
       std::string line, word;
@@ -72,12 +79,31 @@ public:
         }
       }
     }
+    std::istringstream personalRows(personal); std::string personalLine;
+    while (personalWords_.size() < 512 && std::getline(personalRows, personalLine)) {
+      std::istringstream row(personalLine); std::string kind, word;
+      std::getline(row, kind, '\t'); std::getline(row, word, '\t');
+      if ((kind == "E" || (kind == "A" && useAutomatic)) && PersonalDictionary::english(word)) {
+        word = lower(word);
+        if (!excluded_.contains(word)) { words_.insert(word); personalWords_.insert(word); }
+      }
+    }
+    loadedPersonal_ = std::move(personal);
+    loadedAutomatic_ = useAutomatic;
     loadedRoot_ = root;
     loadedUserWords_ = std::move(userWords);
     loaded_ = true;
   }
   bool isListedWord(const std::string &word) const {
     return words_.contains(lower(word)) && !isExcluded(word);
+  }
+  bool isPersonalWord(const std::string &word) const {
+    return !personalWords_.empty() && personalWords_.contains(lower(word)) && !isExcluded(word);
+  }
+  bool isPersonalPrefix(const std::string &prefix) const {
+    if (personalWords_.empty()) return false;
+    auto value = lower(prefix); auto it = personalWords_.lower_bound(value);
+    return !value.empty() && it != personalWords_.end() && it->starts_with(value);
   }
   bool isExcluded(const std::string &word) const {
     return excluded_.contains(lower(word));
@@ -110,6 +136,9 @@ public:
   }
 
 private:
+  std::string loadedPersonal_;
+  bool loadedAutomatic_ = true;
+  std::set<std::string> personalWords_;
   static const std::set<std::string> &builtinWords() {
     static const std::set<std::string> result = [] {
       std::set<std::string> entries;

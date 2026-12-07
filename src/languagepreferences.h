@@ -22,15 +22,34 @@ public:
     return it == counts_.end() ? 0 : it->second >= 3 ? 1 : it->second <= -3 ? -1 : 0;
   }
   bool record(const std::string &key, bool chinese) {
+    if (key.empty()) return false;
     const auto id = hash(key);
     if (!counts_.contains(id) && counts_.size() >= 512) return false;
+    const auto previous = counts_.find(id);
+    const bool existed = previous != counts_.end();
+    const int oldCount = existed ? previous->second : 0;
     counts_[id] = std::clamp(counts_[id] + (chinese ? 1 : -1), -6, 6);
-    return save();
+    if (save()) return true;
+    if (existed) counts_[id] = oldCount;
+    else counts_.erase(id);
+    return false;
+  }
+  bool forget(const std::string &key) {
+    if (key.empty()) return false;
+    const auto id = hash(key);
+    auto it = counts_.find(id);
+    if (it == counts_.end()) return true;
+    const int previous = it->second;
+    counts_.erase(it);
+    if (save()) return true;
+    counts_[id] = previous;
+    return false;
   }
   bool clear() {
-    counts_.clear();
-    if (path_.empty()) return true;
-    std::error_code ec; std::filesystem::remove(path_, ec); return !ec;
+    if (!path_.empty()) {
+      std::error_code ec; std::filesystem::remove(path_, ec); if (ec) return false;
+    }
+    counts_.clear(); return true;
   }
 private:
   static uint64_t hash(const std::string &s) {

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 #include "testdir.h"
+#include "personaldictionary.h"
+#include "englishlexicon.h"
 #include <sstream>
+#include <functional>
 #include <vector>
 #include <iostream>
 #include <memory>
@@ -68,6 +71,25 @@ int main() {
     config.setValueByPath("Layout", "Default Keyboard");
     config.setValueByPath("ExperimentalMixedDecoder", "True");
     engine->setConfig(config);
+    // Management fields stay persisted but are absent from the main UI schema.
+    std::function<bool(const RawConfig &,const std::string &)> hasField;
+    hasField = [&](const RawConfig &node,const std::string &name) {
+      if (node.get(name)) return true;
+      for (const auto &child : node.subItems()) if (hasField(*node.get(child),name)) return true;
+      return false;
+    };
+    RawConfig mainSchema; engine->getConfig()->dumpDescription(mainSchema);
+    FCITX_ASSERT(hasField(mainSchema,"LearnLanguagePreferences"));
+    FCITX_ASSERT(hasField(mainSchema,"PersonalManagement"));
+    for (auto name : {"PersonalTermText","PersonalTermReading","PersonalDictionaryAction",
+                      "PersonalDictionaryStatus","PersonalDictionaryList","ClearLanguagePreferences","UsePersonalDictionary"})
+      FCITX_ASSERT(!hasField(mainSchema,name)) << name;
+    const auto *personalPage = engine->getSubConfig("personal"); FCITX_ASSERT(personalPage);
+    RawConfig personalSchema; personalPage->dumpDescription(personalSchema);
+    FCITX_ASSERT(hasField(personalSchema,"PersonalTermText"));
+    FCITX_ASSERT(hasField(personalSchema,"ClearLanguagePreferences"));
+    FCITX_ASSERT(!hasField(personalSchema,"Layout"));
+    FCITX_ASSERT(!engine->getSubConfig("unknown"));
     reset(); config.setValueByPath("Layout", "Hsu's Keyboard"); engine->setConfig(config);
     type("eofmadeof");
     FCITX_ASSERT(ic->inputPanel().preedit().toString() == "有沒有") << ic->inputPanel().preedit().toString();
@@ -307,6 +329,108 @@ int main() {
       expect("gk "); key("space");
     }
     reset(); type("gk"); expect("gk "); key("space");
+    config.setValueByPath("ClearLanguagePreferences", "True"); engine->setConfig(config);
+    config.setValueByPath("ClearLanguagePreferences", "False");
+    // Both layouts learn only explicitly confirmed reversals, including
+    // standard tone digits. Default Enter and cancellation are not feedback.
+    for (auto layout : {"Default Keyboard", "Hsu's Keyboard"}) {
+      reset(); config.setValueByPath("Layout", layout);
+      config.setValueByPath("ClearLanguagePreferences", "True"); engine->setConfig(config);
+      config.setValueByPath("ClearLanguagePreferences", "False");
+      const std::string ambiguous = std::string(layout) == "Default Keyboard" ? "g4" : "my";
+      type(ambiguous); const auto original = ic->inputPanel().preedit().toString(); key("Escape");
+      for (int repeat = 0; repeat < 4; ++repeat) {
+        reset(); type(ambiguous); expect(original); key("Return");
+      }
+      FCITX_ASSERT(!std::filesystem::exists(root / "config/mixed-chewing/language-preferences.tsv"));
+      reset(); type(ambiguous);
+      FCITX_ASSERT(ic->inputPanel().preedit().toString() == original); key("Escape");
+      std::string learned;
+      for (int repeat = 0; repeat < 3; ++repeat) {
+        reset(); type(ambiguous); key("Control+Shift+Return");
+        learned = ic->inputPanel().preedit().toString();
+        FCITX_ASSERT(learned != original);
+        expect(learned); key("Return");
+      }
+      reset(); type(ambiguous);
+      FCITX_ASSERT(ic->inputPanel().preedit().toString() == learned);
+      key("Control+Shift+F12");
+      FCITX_ASSERT(ic->inputPanel().preedit().toString() == original);
+      key("Escape");
+      // Turning learning off must neither apply nor accumulate corrections.
+      config.setValueByPath("LearnLanguagePreferences", "False"); engine->setConfig(config);
+      for (int repeat = 0; repeat < 3; ++repeat) {
+        reset(); type(ambiguous); key("Control+Shift+Return");
+        expect(ic->inputPanel().preedit().toString()); key("Return");
+      }
+      config.setValueByPath("LearnLanguagePreferences", "True"); engine->setConfig(config);
+      reset(); type(ambiguous);
+      FCITX_ASSERT(ic->inputPanel().preedit().toString() == original); key("Escape");
+    }
+    // Normal typing learns an unambiguous unknown word after three commits,
+    // without reversal, candidate selection, or visiting the dictionary UI.
+    for (auto layout : {"Default Keyboard", "Hsu's Keyboard"}) {
+      reset(); config.setValueByPath("Layout",layout);
+      config.setValueByPath("ClearLanguagePreferences","True"); engine->setConfig(config);
+      config.setValueByPath("ClearLanguagePreferences","False");
+      const auto file = root / "config/mixed-chewing/personal-terms.tsv";
+      for (int i = 0; i < 3; ++i) {
+        reset(); type("qzxvblorp"); expect("qzxvblorp "); key("space");
+        PersonalDictionary learned; learned.load(file);
+        bool found = false;
+        for (const auto &t : learned.terms()) if (t.kind == 'A' && t.text == "qzxvblorp") found = true;
+        FCITX_ASSERT(found == (i == 2)) << layout << i;
+      }
+      EnglishLexicon learnedLexicon;
+      learnedLexicon.reload(root / "config",true,true);
+      FCITX_ASSERT(learnedLexicon.isPersonalWord("qzxvblorp"));
+      learnedLexicon.reload(root / "config",true,false);
+      FCITX_ASSERT(!learnedLexicon.isPersonalWord("qzxvblorp"));
+      for (int i = 0; i < 3; ++i) {
+        reset(); type("qzxv42"); expect("qzxv42 "); key("space");
+        reset(); type("qzxvcancel"); key("Escape");
+      }
+      if (std::string(layout) == "Default Keyboard")
+        for (int i = 0; i < 3; ++i) { reset(); type("hwf"); expect("hwf "); key("space"); }
+      PersonalDictionary rejected; rejected.load(file);
+      for (const auto &t : rejected.terms()) {
+        FCITX_ASSERT(t.text != "hwf"); // Valid 好 in Hsu, never auto-share as English.
+
+        FCITX_ASSERT(t.text != "qzxv42"); FCITX_ASSERT(t.text != "qzxvcancel");
+      }
+      // Deleting an automatic word is negative feedback, not an invitation to
+      // immediately add it again from its old frequency count.
+      RawConfig removeWord; removeWord.setValueByPath("PersonalDictionaryAction","移除英文詞");
+      removeWord.setValueByPath("PersonalTermText","qzxvblorp");
+      engine->setSubConfig("personal",removeWord);
+      for (int i = 0; i < 3; ++i) { reset(); type("qzxvblorp"); expect("qzxvblorp "); key("space"); }
+      PersonalDictionary removed; removed.load(file);
+      FCITX_ASSERT(removed.blockedAutomatic("qzxvblorp"));
+      config.setValueByPath("LearnLanguagePreferences","False"); engine->setConfig(config);
+      for (int i = 0; i < 3; ++i) { reset(); type("qzxvother"); expect("qzxvother "); key("space"); }
+      removed.load(file);
+      for (const auto &t : removed.terms()) FCITX_ASSERT(t.text != "qzxvother");
+      config.setValueByPath("LearnLanguagePreferences","True");
+      config.setValueByPath("ClearLanguagePreferences","True"); engine->setConfig(config);
+      config.setValueByPath("ClearLanguagePreferences","False");
+      removed.load(file); FCITX_ASSERT(!removed.blockedAutomatic("qzxvblorp"));
+    }
+    // Clicking an explicit pure-English interpretation also teaches, while
+    // the default Enter path above does not. This exercises candidate feedback.
+    reset(); config.setValueByPath("Layout", "Default Keyboard");
+    config.setValueByPath("ClearLanguagePreferences", "True"); engine->setConfig(config);
+    config.setValueByPath("ClearLanguagePreferences", "False");
+    for (int repeat = 0; repeat < 3; ++repeat) {
+      reset(); type("g4"); key("Shift+Down");
+      auto list = ic->inputPanel().candidateList(); FCITX_ASSERT(list);
+      int englishIndex = -1;
+      for (int i = 0; i < list->size(); ++i)
+        if (list->candidate(i).text().toString() == "g4") { englishIndex = i; break; }
+      FCITX_ASSERT(englishIndex >= 0);
+      expect("g4"); list->candidate(englishIndex).select(ic);
+    }
+    reset(); type("g4");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "g4"); key("Escape");
     config.setValueByPath("ClearLanguagePreferences", "True"); engine->setConfig(config);
     config.setValueByPath("ClearLanguagePreferences", "False");
     config.setValueByPath("LearnLanguagePreferences", "False");
@@ -707,6 +831,70 @@ int main() {
     FCITX_ASSERT(ic->inputPanel().preedit().toString() == "非");
     expect("非"); key("Return");
     ic->setCapabilityFlags(normalFlags);
+    // Explicit personal terms survive config reload and are shared by layouts.
+    reset(); config.setValueByPath("ExperimentalMixedDecoder", "True");
+    config.setValueByPath("UsePersonalDictionary", "True");
+    auto manage = [&](const char *action, const char *text, const char *reading = "") {
+      reset(); config.setValueByPath("PersonalDictionaryAction", action);
+      config.setValueByPath("PersonalTermText", text);
+      config.setValueByPath("PersonalTermReading", reading);
+      RawConfig operation;
+      operation.setValueByPath("PersonalDictionaryAction", action);
+      operation.setValueByPath("PersonalTermText", text);
+      operation.setValueByPath("PersonalTermReading", reading);
+      engine->setSubConfig("personal", operation);
+      config.setValueByPath("PersonalDictionaryAction", "不操作");
+      config.setValueByPath("PersonalTermText", ""); config.setValueByPath("PersonalTermReading", "");
+    };
+    manage("新增英文詞", "gk");
+    manage("新增英文詞", "ICCP-site_42");
+    manage("新增中文詞", "妳好", "ㄋㄧˇ ㄏㄠˇ");
+    for (auto layout : {"Default Keyboard", "Hsu's Keyboard"}) {
+      reset(); config.setValueByPath("Layout", layout); engine->setConfig(config);
+      type("gk"); FCITX_ASSERT(ic->inputPanel().preedit().toString() == "gk");
+      expect("gk "); key("space");
+      reset(); type("ICCP-site_42");
+      FCITX_ASSERT(ic->inputPanel().preedit().toString() == "ICCP-site_42");
+      expect("ICCP-site_42 "); key("space");
+      reset(); type((std::string(layout) == "Default Keyboard" ? "ji3" : "xhf") +
+          std::string("ICCP-site_42") + (std::string(layout) == "Default Keyboard" ? "su3" : "nef"));
+      FCITX_ASSERT(ic->inputPanel().preedit().toString() == "我ICCP-site_42你") << ic->inputPanel().preedit().toString();
+      expect("我ICCP-site_42你"); key("Return");
+      reset(); type(std::string(layout) == "Default Keyboard" ? "su3cl3" : "nefhwf");
+      FCITX_ASSERT(ic->inputPanel().preedit().toString() == "妳好") << layout << ic->inputPanel().preedit().toString();
+      expect("妳好"); key("Return");
+      reset(); config.setValueByPath("ExperimentalMixedDecoder", "False"); engine->setConfig(config);
+      type(std::string(layout) == "Default Keyboard" ? "su3cl3" : "nefhwf");
+      FCITX_ASSERT(ic->inputPanel().preedit().toString() == "妳好");
+      expect("妳好"); key("Return");
+      config.setValueByPath("ExperimentalMixedDecoder", "True"); engine->setConfig(config);
+
+    }
+    engine->reloadConfig();
+    reset(); type("nefhwf"); FCITX_ASSERT(ic->inputPanel().preedit().toString() == "妳好"); key("Escape");
+    manage("移除中文詞", "妳好", "ㄋㄧˇ ㄏㄠˇ");
+    for (auto layout : {"Default Keyboard", "Hsu's Keyboard"}) {
+      reset(); config.setValueByPath("Layout", layout); engine->setConfig(config);
+      type(std::string(layout) == "Default Keyboard" ? "su3cl3" : "nefhwf");
+      FCITX_ASSERT(ic->inputPanel().preedit().toString() == "你好") << ic->inputPanel().preedit().toString();
+      key("Escape");
+    }
+    config.setValueByPath("UsePersonalDictionary", "False"); engine->setConfig(config);
+    reset(); type("gk"); key("space"); FCITX_ASSERT(ic->inputPanel().preedit().toString() == "剛"); key("Escape");
+    config.setValueByPath("UsePersonalDictionary", "True"); engine->setConfig(config);
+    reset(); type("gk"); expect("gk "); key("space");
+    manage("移除英文詞", "gk"); manage("移除英文詞", "ICCP-site_42");
+    reset(); type("gk"); key("space"); FCITX_ASSERT(ic->inputPanel().preedit().toString() == "剛"); key("Escape");
+    RawConfig disablePersonal; disablePersonal.setValueByPath("UsePersonalDictionary", "False");
+    disablePersonal.setValueByPath("Layout", "Default Keyboard"); // Outside subpage, ignored.
+    engine->setSubConfig("personal",disablePersonal);
+    RawConfig afterSubpage; engine->getConfig()->save(afterSubpage);
+    FCITX_ASSERT(*afterSubpage.valueByPath("Layout") == "Hsu's Keyboard");
+    RawConfig onlyMain; onlyMain.setValueByPath("LearnLanguagePreferences","False");
+    engine->setConfig(onlyMain);
+    RawConfig savedSettings; engine->getConfig()->save(savedSettings);
+    FCITX_ASSERT(*savedSettings.valueByPath("UsePersonalDictionary") == "False");
+    FCITX_ASSERT(*savedSettings.valueByPath("Layout") == "Hsu's Keyboard");
     FCITX_ASSERT(actualCommits == expectedCommits);
     instance.exit();
   });

@@ -45,6 +45,18 @@ int main() {
   FCITX_ASSERT(reloaded.preference("hsu:neutral:my") == 1);
   FCITX_ASSERT(reloaded.record("hsu:neutral:my", false));
   FCITX_ASSERT(reloaded.preference("hsu:neutral:my") == 0);
+  for (int i = 0; i < 3; ++i) FCITX_ASSERT(reloaded.record("standard:neutral:g4", false));
+  FCITX_ASSERT(reloaded.preference("standard:neutral:g4") == -1);
+  FCITX_ASSERT(reloaded.preference("hsu:neutral:g4") == 0);
+  FCITX_ASSERT(reloaded.forget("standard:neutral:g4"));
+  LanguagePreferences forgotten; forgotten.load(preferenceFile);
+  FCITX_ASSERT(forgotten.preference("standard:neutral:g4") == 0);
+  FCITX_ASSERT(!forgotten.record("", true));
+  const auto blocked = root / "not-a-directory";
+  { std::ofstream file(blocked); file << "blocked"; }
+  LanguagePreferences unavailable; unavailable.load(blocked / "preferences.tsv");
+  for (int i = 0; i < 3; ++i) FCITX_ASSERT(!unavailable.record("unsaved", true));
+  FCITX_ASSERT(unavailable.preference("unsaved") == 0);
   FCITX_ASSERT(reloaded.clear());
   FCITX_ASSERT(!std::filesystem::exists(preferenceFile));
   setupTestingEnvironment(TESTING_BINARY_DIR,{TESTING_BINARY_DIR "/src"},{TESTING_BINARY_DIR "/test"});
