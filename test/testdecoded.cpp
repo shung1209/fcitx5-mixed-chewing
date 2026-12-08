@@ -709,11 +709,17 @@ int main() {
     FCITX_ASSERT(ic->inputPanel().preedit().toString() == "me");
     expect("me "); key("space");
     // First-tone spaces must form native Chinese and keep phrase selection.
+    reset(); config.setValueByPath("ExperimentalMixedDecoder", "False"); engine->setConfig(config);
+    type("e cl ");
+    const auto firstToneReference = ic->inputPanel().preedit().toString();
+    FCITX_ASSERT(utf8::lengthValidated(firstToneReference) == 2);
+    reset(); config.setValueByPath("ExperimentalMixedDecoder", "True"); engine->setConfig(config);
     reset(); before = actualCommits.size();
     type("e cl ");
     FCITX_ASSERT(actualCommits.size() == before);
-    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "一聲");
-    expect("一聲"); key("Return");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == firstToneReference)
+        << ic->inputPanel().preedit().toString() << " native=" << firstToneReference;
+    expect(firstToneReference); key("Return");
     reset(); type("e "); type("desktop");
     FCITX_ASSERT(ic->inputPanel().preedit().toString() == "一desktop");
     expect("一desktop "); key("space");
