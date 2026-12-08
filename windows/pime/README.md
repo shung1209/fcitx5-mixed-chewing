@@ -35,6 +35,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-Preview.ps1 -Archi
 | Space | 英文送出並加空格；符合條件時完成中文一聲 |
 | Enter | 送出目前解讀 |
 | Ctrl+Enter | 原始按鍵送出 |
+| Ctrl+Shift+Space | 空組字時切換許氏／標準注音，顯示提示並記住選擇 |
 | ←／→／Home／End | 移動尚未送出的組字游標 |
 | Backspace／Delete | 編輯原始按鍵，重新判斷 |
 | ↓／↑／Tab | 顯示或循環切段候選 |
@@ -45,7 +46,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-Preview.ps1 -Archi
 
 ## 許氏／標準注音
 
-讀取 `%LOCALAPPDATA%\MixedChewing\pime.json`，沒有設定檔時預設許氏。建立資料夾與標準注音設定可在一般 PowerShell 執行：
+更新到含快捷鍵的版本後，在「混合酷音測試版」啟用時按 **Ctrl+Shift+Space** 即可在許氏／標準注音間切換，畫面會顯示目前布局並保存設定。有未送出的組字時，請先 Enter 送出或 Esc 取消；按住快捷鍵不會反覆切換。其他輸入法不使用此快捷鍵。
+
+設定仍存於 `%LOCALAPPDATA%\MixedChewing\pime.json`，沒有設定檔時預設許氏。較早版本或需要手動指定標準注音時，可在一般 PowerShell 執行：
 
 ```powershell
 $folder = Join-Path $env:LOCALAPPDATA 'MixedChewing'

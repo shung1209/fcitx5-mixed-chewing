@@ -21,20 +21,68 @@ class MixedChewingTextService(TextService):
         self.decoder = None
         self._probe_dir = None
         self.error = ''
+        self.layout = 'hsu'
+        self._layout_key_down = False
+
+    def _config_path(self):
+        return Path(os.environ['LOCALAPPDATA']) / 'MixedChewing' / 'pime.json'
+
+    def _new_decoder(self, layout):
+        folder = Path(__file__).resolve().parent
+        config_root = self._config_path().parent
+        config_root.mkdir(parents=True, exist_ok=True)
+        probe = tempfile.TemporaryDirectory(prefix='pime-probe-', dir=str(config_root))
+        try:
+            decoder = Decoder(str(folder / 'native' / 'mixed_chewing_core.dll'),
+                              str(folder / 'native' / 'dict'),
+                              str(Path(probe.name) / 'probe.dat'), layout)
+            return decoder, probe
+        except Exception:
+            probe.cleanup()
+            raise
+
+    def _switch_layout(self):
+        if self.session.keys:
+            self.showMessage('請先按 Enter 送出，或按 Esc 取消組字，再切換鍵盤。', 4)
+            return
+        layout = 'default' if self.layout == 'hsu' else 'hsu'
+        decoder = probe = None
+        temporary_path = None
+        try:
+            # Prepare the new context and persist first; failures retain the
+            # current working decoder and never discard composition.
+            decoder, probe = self._new_decoder(layout)
+            config = self._config_path()
+            options = json.loads(config.read_text(encoding='utf-8-sig')) if config.exists() else {}
+            options['layout'] = layout
+            with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=str(config.parent),
+                                             prefix='pime-', suffix='.tmp', delete=False) as file:
+                temporary_path = Path(file.name)
+                json.dump(options, file, ensure_ascii=False)
+            os.replace(str(temporary_path), str(config))
+        except Exception as exc:
+            if decoder:
+                decoder.close()
+            if probe:
+                probe.cleanup()
+            if temporary_path and temporary_path.exists():
+                temporary_path.unlink()
+            self.showMessage('鍵盤切換失敗，保留目前設定：' + str(exc), 5)
+            return
+        self._close()
+        self.decoder, self._probe_dir = decoder, probe
+        self.session = Session(decoder)
+        self.layout = layout
+        self.showMessage('標準注音' if layout == 'default' else '許氏注音', 3)
+        self._publish()
 
     def onActivate(self):
         self._close()
         try:
-            folder = Path(__file__).resolve().parent
-            config_root = Path(os.environ['LOCALAPPDATA']) / 'MixedChewing'
-            config_root.mkdir(parents=True, exist_ok=True)
-            config = config_root / 'pime.json'
-            options = json.loads(config.read_text(encoding='utf-8')) if config.exists() else {}
-            self._probe_dir = tempfile.TemporaryDirectory(prefix='pime-probe-', dir=str(config_root))
-            self.decoder = Decoder(str(folder / 'native' / 'mixed_chewing_core.dll'),
-                                   str(folder / 'native' / 'dict'),
-                                   str(Path(self._probe_dir.name) / 'probe.dat'),
-                                   options.get('layout', 'hsu'))
+            config = self._config_path()
+            options = json.loads(config.read_text(encoding='utf-8-sig')) if config.exists() else {}
+            self.layout = options.get('layout', 'hsu')
+            self.decoder, self._probe_dir = self._new_decoder(self.layout)
             self.session = Session(self.decoder)
             self.error = ''
             self.setSelKeys('1234567890')
@@ -48,6 +96,7 @@ class MixedChewingTextService(TextService):
 
     def _close(self):
         self.session = None
+        self._layout_key_down = False
         if self.decoder:
             self.decoder.close()
             self.decoder = None
@@ -71,6 +120,8 @@ class MixedChewingTextService(TextService):
             return False
         if any(event.isKeyDown(code) for code in (18, 91, 92)):
             return False
+        if event.keyCode == SPACE and event.isKeyDown(17) and event.isKeyDown(16):
+            return True
         if event.isKeyDown(17):
             return bool(self.session.keys and event.keyCode == ENTER)
         if self.session.keys and event.keyCode in (BACK, DELETE, TAB, ENTER, ESC, HOME, END, LEFT, RIGHT, UP, DOWN):
@@ -82,6 +133,11 @@ class MixedChewingTextService(TextService):
             return False
         s = self.session
         key = event.keyCode
+        if key == SPACE and event.isKeyDown(17) and event.isKeyDown(16):
+            if not self._layout_key_down:
+                self._switch_layout()
+                self._layout_key_down = True
+            return True
         if key == ENTER:
             self.setCommitString(s.commit(raw=event.isKeyDown(17)))
         elif key == SPACE:
@@ -112,6 +168,15 @@ class MixedChewingTextService(TextService):
         self._publish()
         return True
 
+    def filterKeyUp(self, event):
+        return self._layout_key_down and event.keyCode == SPACE
+
+    def onKeyUp(self, event):
+        if self.filterKeyUp(event):
+            self._layout_key_down = False
+            return True
+        return False
+
     def onCompositionTerminated(self, forced):
         super().onCompositionTerminated(forced)
         if self.session:
@@ -121,6 +186,7 @@ class MixedChewingTextService(TextService):
     def onKeyboardStatusChanged(self, opened):
         self.keyboardOpen = opened
         if not opened and self.session:
+            self._layout_key_down = False
             self.session.reset()
             self._publish()
 

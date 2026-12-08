@@ -7,6 +7,8 @@ import sys
 import tempfile
 import types
 import unittest
+import json
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'input_methods'))
@@ -19,6 +21,9 @@ class TextService:
 
     def onCompositionTerminated(self, forced):
         self.reply.clear()
+
+    def customizeUI(self, **kwargs):
+        self.reply['customizeUI'] = kwargs
 
     def __getattr__(self, name):
         if name.startswith('set'):
@@ -51,10 +56,13 @@ class AdapterTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.decoder = Decoder(LIBRARY, os.environ.get('MC_TEST_DICT', ''), str(Path(self.temp.name) / 'probe'), 'default')
         self.service = MixedChewingTextService(None)
+        self.service.decoder = self.decoder
+        self.service.layout = 'default'
         self.service.session = Session(self.decoder)
         self.service.session.prior = 1
 
     def tearDown(self):
+        self.service._close()
         self.decoder.close()
         self.temp.cleanup()
 
@@ -100,6 +108,57 @@ class AdapterTests(unittest.TestCase):
         self.service.onKeyDown(Event(key=13, modifiers=(17,)))
         self.assertEqual(self.service.reply['setCommitString'], 'hello')
         self.assertFalse(self.service.reply['setShowCandidates'])
+
+    def new_decoder(self, layout):
+        probe = tempfile.TemporaryDirectory(dir=self.temp.name)
+        decoder = Decoder(LIBRARY, os.environ.get('MC_TEST_DICT', ''), str(Path(probe.name) / 'probe'), layout)
+        return decoder, probe
+
+    def test_layout_toggle_persists_and_ignores_key_repeat(self):
+        event = Event(key=32, modifiers=(17, 16))
+        config = Path(self.temp.name) / 'MixedChewing' / 'pime.json'
+        config.parent.mkdir()
+        config.write_text(json.dumps({'layout': 'default', 'other': 42}))
+        with patch.dict(os.environ, LOCALAPPDATA=self.temp.name), patch.object(self.service, '_new_decoder', side_effect=self.new_decoder):
+            self.assertTrue(self.service.filterKeyDown(event))
+            self.assertEqual(json.loads(config.read_text())['layout'], 'default')
+            self.service.onKeyDown(event)
+            self.assertEqual(self.service.layout, 'hsu')
+            self.assertEqual(json.loads(config.read_text()), {'layout': 'hsu', 'other': 42})
+            self.service.onKeyDown(event)
+            self.assertEqual(self.service.layout, 'hsu')
+            self.assertTrue(self.service.onKeyUp(Event(key=32)))
+            self.service.onKeyDown(event)
+            self.assertEqual(self.service.layout, 'default')
+            self.assertEqual(self.service.decoder.decode('ji3')[0]['text'], '我')
+            # Reactivation reads the saved choice, rather than resetting Hsu.
+            self.service.onActivate()
+            self.assertEqual(self.service.layout, 'default')
+            self.assertIsNotNone(self.service.session)
+
+    def test_layout_toggle_keeps_composition(self):
+        self.type('desktop')
+        before = self.service.session.keys
+        with patch.object(self.service, '_new_decoder') as create:
+            self.service.onKeyDown(Event(key=32, modifiers=(17, 16)))
+            create.assert_not_called()
+        self.assertEqual(self.service.session.keys, before)
+        self.assertEqual(self.service.layout, 'default')
+
+    def test_layout_save_failure_keeps_working_decoder(self):
+        old = self.service.decoder
+        config = Path(self.temp.name) / 'MixedChewing' / 'pime.json'
+        config.parent.mkdir()
+        config.write_text('{"layout":"default"}')
+        with patch.dict(os.environ, LOCALAPPDATA=self.temp.name), patch.object(self.service, '_new_decoder', side_effect=self.new_decoder), patch('mixed_chewing.mixed_chewing_ime.os.replace', side_effect=PermissionError('read only')):
+            self.service.onKeyDown(Event(key=32, modifiers=(17, 16)))
+        self.assertIs(self.service.decoder, old)
+        self.assertEqual(self.service.layout, 'default')
+        self.assertEqual(json.loads(config.read_text())['layout'], 'default')
+        self.assertEqual(list(config.parent.glob('*.tmp')), [])
+        self.type('desktop')
+        self.service.onKeyDown(Event(32))
+        self.assertEqual(self.service.reply['setCommitString'], 'desktop ')
 
 
 if __name__ == '__main__':
