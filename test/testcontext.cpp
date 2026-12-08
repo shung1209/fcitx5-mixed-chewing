@@ -7,6 +7,7 @@
 #include <fcitx-utils/eventdispatcher.h>
 #include <fcitx-utils/log.h>
 #include <fcitx-utils/testing.h>
+#include <fcitx-utils/utf8.h>
 #include <fcitx/addonmanager.h>
 #include <fcitx/inputmethodgroup.h>
 #include <fcitx/inputmethodmanager.h>
@@ -89,10 +90,18 @@ int main() {
     type("bed"); expect("bed"); key("Return");
     reset(); type("qzxvblorp"); expect("qzxvblorp"); key("Control+Return");
     type("xyz987"); expect("xyz987 "); key("space");
-    reset(); type("e ");
+    // Compare with this system's native phrase ranking, rather than pinning
+    // a homophone chosen by one distribution's dictionary frequencies.
+    reset(); config.setValueByPath("ExperimentalMixedDecoder", "False"); engine->setConfig(config);
+    type("e cl ");
+    const auto firstToneReference = ic->inputPanel().preedit().toString();
+    FCITX_ASSERT(utf8::lengthValidated(firstToneReference) == 2);
+    reset(); config.setValueByPath("ExperimentalMixedDecoder", "True"); engine->setConfig(config);
+    type("e ");
     config.setValueByPath("ExperimentalMixedDecoder", "False"); engine->setConfig(config);
-    type("cl "); FCITX_ASSERT(ic->inputPanel().preedit().toString() == "一聲");
-    expect("一聲"); key("Return");
+    type("cl "); FCITX_ASSERT(ic->inputPanel().preedit().toString() == firstToneReference)
+        << ic->inputPanel().preedit().toString() << " native=" << firstToneReference;
+    expect(firstToneReference); key("Return");
     type("en"); FCITX_ASSERT(ic->inputPanel().preedit().toString() == "ㄧㄣ");
     key("Escape"); reset();
     instance.exit();
