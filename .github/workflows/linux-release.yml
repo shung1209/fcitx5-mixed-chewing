@@ -29,7 +29,7 @@ jobs:
           mkdir -p "release/$bundle/package"
           DESTDIR="$PWD/release/$bundle/package" cmake --install build
           cp install.sh uninstall.sh README.md README.txt CHANGELOG.md "release/$bundle/"
-          git rev-parse HEAD > "release/$bundle/BUILD-INFO.txt"
+          printf '%s\n' "$GITHUB_SHA" > "release/$bundle/BUILD-INFO.txt"
           pacman -Q fcitx5 libchewing >> "release/$bundle/BUILD-INFO.txt"
           DESTDIR="$PWD/install-check" bash "release/$bundle/install.sh"
           cmp "release/$bundle/package/usr/lib/fcitx5/libmixedchewing.so" install-check/usr/lib/fcitx5/libmixedchewing.so
