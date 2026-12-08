@@ -5,9 +5,9 @@
 | 平台 | 版本與分支 | 狀態與說明 |
 | --- | --- | --- |
 | Linux／Fcitx 5 | v0.2.25；`mixed-chewing` | [Linux 安裝](#安裝)、[版本紀錄](CHANGELOG.md) |
-| Windows／PIME | v0.1.0 原型；`feature/pime-extension` | [安裝與設定](windows/pime/README.md)、[測試與已知限制](windows/pime/TESTING.md) |
+| Windows／PIME | v0.1.0 Preview 1；`feature/pime-extension` | [安裝與設定](windows/pime/README.md)、[測試與已知限制](windows/pime/TESTING.md) |
 
-Windows x86 建置與核心測試已通過；2026-12-08 使用者回報已在 WinBoat 安裝並可輸入，持續測試中。PIME 版尚未與 Linux 功能對等，未合併進 `mixed-chewing`，也未發布正式 Windows release。**以下操作與設定皆為 Linux 版**；Windows 請閱讀上方獨立文件。
+Windows x86 建置與核心測試已通過；2026-12-08 使用者回報已在 WinBoat 安裝並可輸入，持續測試中。PIME 版尚未與 Linux 功能對等，未合併進 `mixed-chewing`，以 [PIME 預先發行版](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.1) 提供 EXE 安裝檔，尚非正式穩定版。**以下操作與設定皆為 Linux 版**；Windows 請閱讀上方獨立文件。
 
 一聲判斷：無英文前文時，只有大型字典收錄的低優先短詞，若也是合法注音音節，按空白可優先完成中文（例如許氏 `gk` →「剛」）。日常詞表及常用短詞受保護；獨立 `my` 保留英文，在連續中文組字中則可完成「ㄇㄚ」。英文前文、大寫起首與 Ctrl＋Enter 仍可保留英文。這是詞表分層規則，並非統計語料詞頻模型。
 

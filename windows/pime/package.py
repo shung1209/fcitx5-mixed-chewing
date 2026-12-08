@@ -22,17 +22,6 @@ def require_x86(path):
         raise ValueError('Expected an x86 (32-bit) DLL: ' + str(path))
 
 
-def icon():
-    # Original 32px blue tile and white M; uncompressed Windows ICO.
-    pixels = bytearray()
-    for y in reversed(range(32)):
-        for x in range(32):
-            white = 7 <= x <= 24 and 7 <= y <= 24 and (x in (7, 8, 23, 24) or abs(x - 15.5) == abs(y - 7))
-            pixels.extend((255, 255, 255, 255) if white else (220, 110, 40, 255))
-    bitmap = struct.pack('<IiiHHIIiiII', 40, 32, 64, 1, 32, 0, len(pixels), 0, 0, 0, 0) + pixels + bytes(128)
-    return struct.pack('<HHH', 0, 1, 1) + struct.pack('<BBBBHHII', 32, 32, 0, 0, 1, 32, len(bitmap), 22) + bitmap
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--core', type=Path, required=True)
@@ -64,11 +53,11 @@ def main():
         for name in ('word.dat', 'tsi.dat', 'symbols.dat', 'swkb.dat', 'alt.dat', 'mini.dat'):
             if (args.dict / name).is_file():
                 shutil.copy2(args.dict / name, native / 'dict' / name)
-        (module / 'icon.ico').write_bytes(icon())
         licenses = base / 'licenses'
         licenses.mkdir()
         shutil.copy2(ROOT.parents[1] / 'LICENSES' / 'LGPL-2.1-or-later.txt', licenses)
         shutil.copy2(ROOT.parents[1] / 'data' / 'standard-dictionary' / 'Copyright', licenses / 'SCOWL-Copyright.txt')
+        shutil.copy2(ROOT / 'assets' / 'OFL-NotoCJK.txt', licenses)
         for i, path in enumerate(args.dependency_license):
             shutil.copy2(path, licenses / ('dependency-%d-%s' % (i, path.name)))
         shutil.copy2(ROOT / 'README.md', base / 'README.md')

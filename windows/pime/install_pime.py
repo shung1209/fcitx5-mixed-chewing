@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+import uuid
 
 GUID = '{12F78C55-1A67-49AC-BF79-A346B1A824B7}'
 
@@ -110,11 +111,43 @@ def registrations(pime):
     return results
 
 
+def install_module(module, licenses, target, backup_root, upgrade=False):
+    """Stage a full module, retain upgrades outside PIME's discovery folder."""
+    existing = target.exists()
+    if target.is_symlink():
+        raise ValueError('Refusing to replace a linked module folder')
+    if existing:
+        if not upgrade:
+            raise ValueError('mixed_chewing already exists; use the upgrade installer')
+        old = json.loads((target / 'ime.json').read_text(encoding='utf-8-sig'))
+        if old.get('guid', '').upper() != GUID:
+            raise ValueError('Existing module has an unexpected identity; nothing replaced')
+    backup = None
+    with tempfile.TemporaryDirectory(prefix='.mixed-chewing-stage-', dir=str(target.parent)) as directory:
+        staged = Path(directory) / 'module'
+        shutil.copytree(module, staged)
+        shutil.copytree(licenses, staged / 'licenses')
+        if existing:
+            backup_root.mkdir(parents=True, exist_ok=True)
+            backup = backup_root / uuid.uuid4().hex
+            # Windows rejects this if an active process prevents moving it.
+            # In that case the current installation remains intact.
+            target.rename(backup)
+        try:
+            staged.rename(target)
+        except Exception:
+            if backup:
+                backup.rename(target)
+            raise
+    return backup
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--archive', type=Path, required=True)
     parser.add_argument('--pime-root', type=Path, default=Path(sys.executable).resolve().parents[2])
     parser.add_argument('--check-only', action='store_true')
+    parser.add_argument('--upgrade', action='store_true')
     args = parser.parse_args()
     if os.name != 'nt' or struct.calcsize('P') != 4:
         parser.error('Run with the installed PIME 32-bit Python on Windows')
@@ -122,7 +155,7 @@ def main():
     if not (pime / 'python' / 'textService.py').is_file():
         parser.error('Invalid PIME installation folder')
     target = pime / 'python' / 'input_methods' / 'mixed_chewing'
-    if not args.check_only and target.exists():
+    if not args.check_only and target.exists() and not args.upgrade:
         parser.error('mixed_chewing already exists. This first-install script does not overwrite an existing module')
     commands = registrations(pime)
     with tempfile.TemporaryDirectory(prefix='mixed-chewing-install-') as directory:
@@ -136,13 +169,10 @@ def main():
             parser.error('Run PowerShell as Administrator to install into Program Files and register the new profile')
         # Copy only our new folder. Never call DllUnregisterServer: it removes
         # all PIME profiles, including the original input method.
-        try:
-            shutil.copytree(module, target)
-            shutil.copytree(root / 'licenses', target / 'licenses')
-        except Exception:
-            if target.exists():
-                shutil.rmtree(target)
-            raise
+        backup = install_module(module, root / 'licenses', target,
+                                pime / 'MixedChewingBackups', args.upgrade)
+        if backup:
+            print('Previous mixed-chewing module retained at: ' + str(backup), flush=True)
         for registrar, dll in commands:
             result = subprocess.run([str(registrar), '/s', str(dll)], timeout=30)
             if result.returncode:

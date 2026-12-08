@@ -42,7 +42,7 @@
 
 ## 合併前尚待處理
 
-- 在 Windows 驗證新增的安裝封裝測試與包含安裝腳本的新 ZIP。
+- EXE 首次安裝／更新自動測試使用模擬 TSF 登錄函式；仍需 WinBoat 實際升級與輸入驗證。
 - 確認兩種布局、候選與常用應用程式的實測結果。
 - 釐清 Linux CI 的 `contextual-language-choice` 與 `live-mixed-decoder` 在「一聲」首選上的失敗；本機 12 項測試通過，雲端尚未全綠。
-- 目前維持 `feature/pime-extension`，不把原型標成正式 Windows release。
+- 目前維持 `feature/pime-extension`，以預先發行版提供測試，不標為正式穩定版。

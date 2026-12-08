@@ -1,12 +1,13 @@
 # 版本紀錄
 
-## 開發中：PIME v0.1.0 原型（獨立分支）
+## PIME v0.1.0 Preview 1（獨立分支）
 
 - 新增 Windows PIME 擴充，共用 C++ 混輸判斷與英文字典，支援許氏／標準注音及基本組字、切段候選、方向鍵編輯。
 - 新增 x86 DLL 自動建置、分塊字典生成（避開 MSVC 字串長度限制）、測試包與首次安裝腳本；保留原版 PIME 新酷音。
 - Windows 32 位元建置與 3 項核心／接口測試通過；安裝封裝另補路徑檢查測試。2026-12-08 使用者確認 WinBoat 可載入輸入，其他相容性仍持續驗證。
 - 尚未移植完整同音字選字、個人學習、中文標點選單及終端機模式。Linux 雲端測試有兩項「一聲」首選斷言失敗，待釐清；不因 Windows 建置成功視為全平台通過。
-- 分支 `feature/pime-extension`，未合併、未發布正式 Windows release。詳見 [PIME 文件](windows/pime/README.md)。
+- 新增「混」字多尺寸圖示、Ctrl+Shift+Space 保存布局切換，以及可首次安裝／備份更新的 EXE 安裝程式。
+- 分支 `feature/pime-extension`，不合併 Linux 分支；以 `pime-v0.1.0-preview.1` 預先發行版提供 EXE、ZIP 與 SHA-256。詳見 [PIME 文件](windows/pime/README.md)。
 
 ## v0.2.25 — 雙鍵盤個人學習與專有詞庫測試
 

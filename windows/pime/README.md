@@ -1,10 +1,18 @@
 # Windows／PIME 混合酷音測試版
 
-版本 **v0.1.0 原型**，開發分支 `feature/pime-extension`。Windows x86 DLL 已在 GitHub Actions 編譯並通過核心／接口測試；**2026-12-08 使用者回報 WinBoat 已安裝、可輸入，持續測試中**。尚未合併 Linux 開發分支，也沒有正式 Windows release。
+版本 **v0.1.0 Preview 1**，開發分支 `feature/pime-extension`。Windows x86 DLL 已在 GitHub Actions 編譯並通過核心／接口測試；**2026-12-08 使用者回報 WinBoat 已安裝、可輸入，持續測試中**。維持獨立分支，以 Windows 預先發行版提供測試；尚未合併 Linux 開發分支。
 
 本模組與原版 PIME 新酷音使用不同的 GUID、模組目錄及 DLL。共用 Linux 版的 `src/mixeddecoder.h` 與內建英文字典，Python 僅負責 PIME 接口與組字狀態。
 
-## 下載與首次安裝
+## 建議：EXE 安裝／更新
+
+從 [PIME 預先發行頁面](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.1) 下載 `mixed-chewing-pime-v0.1.0-preview.1-setup.exe`，雙擊並選擇既有 PIME 安裝資料夾即可。不需要桌面 ZIP、共享目錄或手動執行 PowerShell。安裝程式需要管理員權限，因為會寫入 Program Files 並註冊新輸入法。
+
+本包需要先安裝 PIME，並非 PIME 本體安裝程式。原版新酷音與個人布局設定保留。EXE 支援更新先前的混合酷音原型，會把舊模組保存在 PIME 的 `MixedChewingBackups`；若檔案被占用而無法移動，會停止，請先關閉使用 PIME 的應用程式。新模組放置失敗時會嘗試恢復舊模組；註冊失敗時會顯示錯誤並保留檔案供排查。
+
+成功後保存工作，登出再登入 Windows，按 Win+Space 選擇「混合酷音測試版 (PIME)」。預設許氏；Ctrl+Shift+Space 可切換標準注音，圖示顯示「混」。
+
+## 進階：ZIP 與首次安裝腳本
 
 已確認環境是 Windows 64 位元、PIME 內建 **Python 3.8.10／32 位元**，所以擴充使用 **x86 DLL**。原版 PIME 須先安裝；不需要另裝 Python 或 C++ 編譯工具。
 
@@ -26,7 +34,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-Preview.ps1 -Archi
 
 腳本先驗證檔案、DLL 位元數，並以實際 PIME Python 測試接口與兩種布局；通過後只新增 `python\input_methods\mixed_chewing`，再使用 PIME 既有 TSF DLL 登錄新輸入法。保留原版 `chewing` 模組、DLL 與個人詞庫；新核心使用自己的 libchewing 0.13.1 `chewing-msvc.dll`。
 
-**這是首次安裝腳本。** 已有 `mixed_chewing` 時會停止，不會覆寫使用中的 DLL。註冊失敗時保留新模組並回報錯誤，不能視為安裝成功。目前尚無自動更新與移除工具；不要對整個 PIME 執行 `regsvr32 /u`，它可能一併移除原有輸入法登錄。
+**這是首次安裝腳本。** 已有 `mixed_chewing` 時會停止，不會覆寫使用中的 DLL。註冊失敗時保留新模組並回報錯誤，不能視為安裝成功。此 PowerShell 腳本不支援更新，更新請使用 EXE。目前尚無自動移除工具；不要對整個 PIME 執行 `regsvr32 /u`，它可能一併移除原有輸入法登錄。
 
 ## 按鍵
 
@@ -68,7 +76,7 @@ Set-Content -LiteralPath (Join-Path $folder 'pime.json') -Value '{"layout":"defa
 
 ## 開發與建置
 
-Windows 自動流程為 [pime-windows.yml](https://github.com/shung1209/fcitx5-mixed-chewing/blob/feature/pime-extension/.github/workflows/pime-windows.yml)。推送此分支的相關檔案後，會建置、測試並打包 x86 artifact；不會自動安裝、合併或發布 release。
+Windows 自動流程為 [pime-windows.yml](https://github.com/shung1209/fcitx5-mixed-chewing/blob/feature/pime-extension/.github/workflows/pime-windows.yml)。推送此分支的相關檔案後，會建置、測試並打包 x86 artifact；不會自動安裝或合併；只有明確標記 `[release-pime]` 的推送在 Windows 測試通過後，才由獨立發布工作建立指定的 PIME 預先發行版。
 
 本機 Windows 建置需要 Visual Studio C++ x86 開發環境、CMake >= 3.27、Ninja、Rust >= 1.88 與 32 位元 Python 3.8。從 x86 開發環境的 PowerShell 執行：
 

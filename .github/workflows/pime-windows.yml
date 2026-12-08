@@ -26,8 +26,54 @@ jobs:
       - name: Build and test standalone core
         shell: pwsh
         run: ./windows/pime/Build-Windows.ps1 -WorkDirectory "${{ runner.temp }}/pime-build"
+      - name: Build Windows setup EXE
+        shell: pwsh
+        run: |
+          choco install nsis --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw 'NSIS installation failed' }
+          $compiler = "${env:ProgramFiles(x86)}/NSIS/makensis.exe"
+          & $compiler /INPUTCHARSET UTF8 "/DPAYLOAD=${{ runner.temp }}/pime-build/mixed-chewing-pime-x86-preview.zip" "/DINSTALLER_PY=$PWD/windows/pime/install_pime.py" "/DOUTPUT=${{ runner.temp }}/pime-build/mixed-chewing-pime-v0.1.0-preview.1-setup.exe" windows/pime/installer.nsi
+          if ($LASTEXITCODE -ne 0) { throw 'Setup build failed' }
+      - name: Test setup first install and upgrade
+        shell: pwsh
+        run: ./windows/pime/Test-Setup.ps1 -Setup "${{ runner.temp }}/pime-build/mixed-chewing-pime-v0.1.0-preview.1-setup.exe" -WorkDirectory "${{ runner.temp }}/pime-build"
+      - name: Write checksums
+        shell: pwsh
+        run: |
+          $root = '${{ runner.temp }}/pime-build'
+          $files = @('mixed-chewing-pime-x86-preview.zip', 'mixed-chewing-pime-v0.1.0-preview.1-setup.exe')
+          $lines = foreach ($name in $files) { ((Get-FileHash (Join-Path $root $name) -Algorithm SHA256).Hash.ToLower()) + '  ' + $name }
+          [IO.File]::WriteAllLines((Join-Path $root 'SHA256SUMS.txt'), $lines, (New-Object Text.UTF8Encoding($false)))
       - uses: actions/upload-artifact@v4
         with:
           name: mixed-chewing-pime-x86-preview
-          path: ${{ runner.temp }}/pime-build/mixed-chewing-pime-x86-preview.zip
+          path: |
+            ${{ runner.temp }}/pime-build/mixed-chewing-pime-x86-preview.zip
+            ${{ runner.temp }}/pime-build/mixed-chewing-pime-v0.1.0-preview.1-setup.exe
+            ${{ runner.temp }}/pime-build/SHA256SUMS.txt
           if-no-files-found: error
+  publish-preview:
+    needs: build-x86
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/pime-extension' && contains(github.event.head_commit.message, '[release-pime]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: mixed-chewing-pime-x86-preview
+          path: release-assets
+      - name: Publish requested PIME prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create pime-v0.1.0-preview.1
+          --repo "$GITHUB_REPOSITORY"
+          --target "$GITHUB_SHA"
+          --prerelease
+          --title "PIME 混合酷音 v0.1.0 Preview 1"
+          --notes-file windows/pime/releases/pime-v0.1.0-preview.1.md
+          release-assets/mixed-chewing-pime-v0.1.0-preview.1-setup.exe
+          release-assets/mixed-chewing-pime-x86-preview.zip
+          release-assets/SHA256SUMS.txt
