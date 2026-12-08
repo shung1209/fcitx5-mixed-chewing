@@ -1,7 +1,7 @@
 configure_file(testdir.h.in ${CMAKE_CURRENT_BINARY_DIR}/testdir.h @ONLY)
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/addon ${CMAKE_CURRENT_BINARY_DIR}/inputmethod)
 configure_file(../src/mixedchewing.conf addon/mixedchewing.conf @ONLY)
-configure_file(../src/mixed-chewing.conf inputmethod/mixed-chewing.conf COPYONLY)
+configure_file(../src/mixed-chewing.conf inputmethod/mixed-chewing.conf @ONLY)
 add_executable(testchewing testchewing.cpp)
 target_include_directories(testchewing PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 target_link_libraries(testchewing Fcitx5::Core Fcitx5::Config Fcitx5::Module::TestFrontend)
