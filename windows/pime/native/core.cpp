@@ -49,11 +49,10 @@ char *mc_decode(void *handle, const char *keys, int prior, int boundary) {
   try {
     if (!handle || !valid(keys) || prior < 0 || prior > 2) return nullptr;
     auto &decoder = *static_cast<Core *>(handle)->decoder;
-    auto choices = decoder.decode(keys, language(prior), boundary != 0);
+    auto choices = decoder.candidates(keys, language(prior), boundary != 0);
     std::string result = "[";
     bool first = true;
     for (auto &choice : choices) {
-      decoder.refineChinese(choice);
       if (!first) result += ',';
       first = false;
       result += "{\"text\":" + quote(choice.text()) + ",\"segments\":[";

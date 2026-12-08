@@ -109,6 +109,22 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(self.service.reply['setCommitString'], 'hello')
         self.assertFalse(self.service.reply['setShowCandidates'])
 
+    def test_hsu_by_candidates_can_select_eight_without_duplicates(self):
+        self.service._close()
+        self.service.decoder, self.service._probe_dir = self.new_decoder('hsu')
+        self.service.layout = 'hsu'
+        self.service.session = Session(self.service.decoder)
+        self.type('by')
+        self.service.onKeyDown(Event(key=40))
+        self.assertEqual(self.service.reply['setCandidateList'], ['by', '八'])
+        self.service.onKeyDown(Event(ord('2')))
+        self.assertEqual(self.service.reply['setCommitString'], '八')
+        self.assertEqual(self.service.session.keys, '')
+        self.service.session.reset()
+        self.type('by')
+        self.service.onKeyDown(Event(32))
+        self.assertEqual(self.service.reply['setCommitString'], 'by ')
+
     def new_decoder(self, layout):
         probe = tempfile.TemporaryDirectory(dir=self.temp.name)
         decoder = Decoder(LIBRARY, os.environ.get('MC_TEST_DICT', ''), str(Path(probe.name) / 'probe'), layout)

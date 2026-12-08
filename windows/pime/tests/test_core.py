@@ -47,6 +47,24 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(decoder.decode('ji3')[0]['text'], '我')
         self.assertIn('call', decoder.decode('ji32/32/3callsu3')[0]['text'])
 
+    def test_hsu_by_has_distinct_english_and_first_tone_candidates(self):
+        decoder = self.decoder('hsu')
+        for prior in (0, 1, 2):
+            for boundary in (False, True):
+                choices = decoder.decode('by', prior, boundary)
+                self.assertEqual([choice['text'] for choice in choices], ['by', '八'])
+                self.assertEqual(choices[1]['segments'], [{'keys': 'by ', 'text': '八', 'language': 2}])
+        session = Session(decoder)
+        session.insert('b')
+        session.insert('y')
+        self.assertEqual(session.space(), 'by ')
+        for keys, expected in (('xhfby', '我八'), ('e by', '一八')):
+            session = Session(decoder)
+            for char in keys:
+                session.insert(char)
+            self.assertIsNone(session.space())
+            self.assertEqual(session.text, expected)
+
     def test_boundaries_rejected_without_crash(self):
         decoder = self.decoder('hsu')
         self.assertTrue(decoder.decode(''))
