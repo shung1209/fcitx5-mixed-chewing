@@ -1,12 +1,12 @@
 # Windows／PIME 混合酷音測試版
 
-版本 **v0.1.0 Preview 1**，開發分支 `feature/pime-extension`。Windows x86 DLL 已在 GitHub Actions 編譯並通過核心／接口測試；**2026-12-08 使用者回報 WinBoat 已安裝、可輸入，持續測試中**。維持獨立分支，以 Windows 預先發行版提供測試；尚未合併 Linux 開發分支。
+版本 **v0.1.0 Preview 2**，開發分支 `feature/pime-extension`。Windows x86 DLL 已在 GitHub Actions 編譯並通過核心／接口測試；**2026-12-08 使用者回報 WinBoat 已安裝、可輸入，持續測試中**。維持獨立分支，以 Windows 預先發行版提供測試；尚未合併 Linux 開發分支。
 
 本模組與原版 PIME 新酷音使用不同的 GUID、模組目錄及 DLL。共用 Linux 版的 `src/mixeddecoder.h` 與內建英文字典，Python 僅負責 PIME 接口與組字狀態。
 
 ## 建議：EXE 安裝／更新
 
-從 [PIME 預先發行頁面](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.1) 下載 `mixed-chewing-pime-v0.1.0-preview.1-setup.exe`，雙擊並選擇既有 PIME 安裝資料夾即可。不需要桌面 ZIP、共享目錄或手動執行 PowerShell。安裝程式需要管理員權限，因為會寫入 Program Files 並註冊新輸入法。
+從 [PIME 預先發行頁面](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.2) 下載 `mixed-chewing-pime-v0.1.0-preview.2-setup.exe`，雙擊並選擇既有 PIME 安裝資料夾即可。不需要桌面 ZIP、共享目錄或手動執行 PowerShell。安裝程式需要管理員權限，因為會寫入 Program Files 並註冊新輸入法。
 
 本包需要先安裝 PIME，並非 PIME 本體安裝程式。原版新酷音與個人布局設定保留。EXE 支援更新先前的混合酷音原型，會把舊模組保存在 PIME 的 `MixedChewingBackups`；若檔案被占用而無法移動，會停止，請先關閉使用 PIME 的應用程式。新模組放置失敗時會嘗試恢復舊模組；註冊失敗時會顯示錯誤並保留檔案供排查。
 
@@ -72,7 +72,7 @@ Set-Content -LiteralPath (Join-Path $folder 'pime.json') -Value '{"layout":"defa
 
 - 尚未移植完整同音字選字、個人學習、中文標點選單、終端機模式與 Linux 細部設定。
 - Windows 密碼欄位、瀏覽器、Office、長文與候選視窗相容性仍待驗證。
-- Linux 雲端 CI 有兩項「一聲」首選斷言失敗；本機原有 12 項測試通過。原因待釐清，不能因 Windows 建置成功視為全平台通過。
+- 先前 Linux 雲端兩項一聲回歸使用固定同音首選；新版改與同環境原生酷音結果對照，仍驗證完整轉換與送出。發布時請以該提交的 CI 結果判定，不把 Windows 測試當成 Linux 驗證。
 
 ## 開發與建置
 
