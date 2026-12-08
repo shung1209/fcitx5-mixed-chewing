@@ -6,3 +6,5 @@ TEST-RESULTS.txt
 
 __pycache__/
 *.pyc
+windows/pime/pime-environment.json
+windows/pime/build-windows/

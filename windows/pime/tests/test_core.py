@@ -1,0 +1,98 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Generated with AI assistance from Codex.
+import ctypes
+import os
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'input_methods'))
+from mixed_chewing.native import Decoder
+from mixed_chewing.session import Session
+
+LIBRARY = sys.argv.pop(1)
+
+
+class CoreTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.decoders = []
+
+    def tearDown(self):
+        for decoder in self.decoders:
+            decoder.close()
+            decoder.close()  # Idempotent cleanup matters on failed activation.
+        self.directory.cleanup()
+
+    def decoder(self, layout):
+        decoder = Decoder(LIBRARY, os.environ.get('MC_TEST_DICT', ''), str(Path(self.directory.name) / ('probe-' + layout)), layout)
+        self.decoders.append(decoder)
+        return decoder
+
+    def test_english_and_identifiers_both_layouts(self):
+        for layout in ('hsu', 'default'):
+            decoder = self.decoder(layout)
+            for word in ('desktop', 'english', 'is', "tea's", 'fox', 'jump', 'dog', 'lazy',
+                         'iccp', 'sensor_42', 'v1.3.7', '2026', '13.75', 'open-minded', 'qzxvblorp'):
+                with self.subTest(layout=layout, word=word):
+                    choices = decoder.decode(word, prior=1, boundary=True)
+                    self.assertEqual(choices[0]['text'], word)
+                    self.assertEqual(''.join(s['keys'] for s in choices[0]['segments']), word)
+
+    def test_standard_chinese_and_mixed(self):
+        decoder = self.decoder('default')
+        self.assertEqual(decoder.decode('204g4')[0]['text'], '但是')
+        self.assertEqual(decoder.decode('ji3')[0]['text'], '我')
+        self.assertIn('call', decoder.decode('ji32/32/3callsu3')[0]['text'])
+
+    def test_boundaries_rejected_without_crash(self):
+        decoder = self.decoder('hsu')
+        self.assertTrue(decoder.decode(''))
+        for keys in ('x' * 129, '\n', '\x01', 'a\0b'):
+            with self.assertRaises(RuntimeError):
+                decoder.decode(keys)
+        with self.assertRaises(UnicodeEncodeError):
+            decoder.decode('中文')
+        self.assertFalse(decoder.lib.mc_decode(None, b'hello', 0, 0))
+        self.assertFalse(decoder.lib.mc_create(None, None, 0))
+
+    def test_session_edit_and_space(self):
+        for layout in ('hsu', 'default'):
+            s = Session(self.decoder(layout))
+            s.prior = 1
+            for c in 'desktop':
+                self.assertTrue(s.insert(c))
+            before = s.text
+            s.move(-1)
+            self.assertEqual(s.text, before)
+            s.move(1)
+            self.assertEqual(s.space(), 'desktop ')
+            self.assertEqual(s.keys, '')
+            for c in 'abc':
+                s.insert(c)
+            s.move(-1)
+            s.erase()
+            self.assertEqual(s.keys, 'ac')
+            s.erase(False)
+            self.assertEqual(s.keys, 'a')
+            self.assertEqual(s.commit(raw=True), 'a')
+
+    def test_first_tone_and_reset(self):
+        s = Session(self.decoder('default'))
+        for c in 'g':
+            s.insert(c)
+        self.assertIsNone(s.space())
+        self.assertEqual(s.keys, 'g ')
+        self.assertTrue(s.text)
+        s.cycle(1)
+        self.assertTrue(s.show_candidates)
+        s.reset()
+        self.assertEqual(s.text, '')
+        self.assertEqual(s.cursor, 0)
+        self.assertFalse(s.show_candidates)
+
+
+if __name__ == '__main__':
+    unittest.main()

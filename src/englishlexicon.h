@@ -7,7 +7,9 @@
 #include "personaldictionary.h"
 #include <algorithm>
 #include <cstdlib>
+#ifndef MIXED_CHEWING_PORTABLE
 #include <fcitx-utils/standardpaths.h>
+#endif
 #include <fstream>
 #include <iterator>
 #include <set>
@@ -19,6 +21,10 @@ namespace fcitx {
 class EnglishLexicon {
 public:
   static std::filesystem::path configRoot() {
+#ifdef MIXED_CHEWING_PORTABLE
+    // Portable callers supply their own per-user directory to reload().
+    return {};
+#else
     if (const char *value = std::getenv("FCITX_CONFIG_HOME"); value && *value) {
       const std::filesystem::path root(value);
       if (root.is_absolute()) {
@@ -28,6 +34,7 @@ public:
     const auto &root =
         StandardPaths::global().userDirectory(StandardPathsType::Config);
     return root.empty() ? std::filesystem::path{} : root / "fcitx5";
+#endif
   }
   void reload(const std::filesystem::path &root = configRoot(), bool usePersonal = true, bool useAutomatic = true) {
     std::string userWords;

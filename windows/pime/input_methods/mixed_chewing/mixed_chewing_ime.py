@@ -1,0 +1,129 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Generated with AI assistance from Codex.
+"""PIME adapter. Uses the installed textService API, never replaces it."""
+import json
+import os
+from pathlib import Path
+import tempfile
+
+from textService import TextService
+from .native import Decoder
+from .session import Session
+
+BACK, TAB, ENTER, ESC, SPACE = 8, 9, 13, 27, 32
+HOME, END, LEFT, UP, RIGHT, DOWN, DELETE = 36, 35, 37, 38, 39, 40, 46
+
+
+class MixedChewingTextService(TextService):
+    def __init__(self, client):
+        super().__init__(client)
+        self.session = None
+        self.decoder = None
+        self._probe_dir = None
+        self.error = ''
+
+    def onActivate(self):
+        self._close()
+        try:
+            folder = Path(__file__).resolve().parent
+            config_root = Path(os.environ['LOCALAPPDATA']) / 'MixedChewing'
+            config_root.mkdir(parents=True, exist_ok=True)
+            config = config_root / 'pime.json'
+            options = json.loads(config.read_text(encoding='utf-8')) if config.exists() else {}
+            self._probe_dir = tempfile.TemporaryDirectory(prefix='pime-probe-', dir=str(config_root))
+            self.decoder = Decoder(str(folder / 'native' / 'mixed_chewing_core.dll'),
+                                   str(folder / 'native' / 'dict'),
+                                   str(Path(self._probe_dir.name) / 'probe.dat'),
+                                   options.get('layout', 'hsu'))
+            self.session = Session(self.decoder)
+            self.error = ''
+            self.setSelKeys('1234567890')
+            self.customizeUI(candPerRow=1, candUseCursor=True)
+        except Exception as exc:
+            self._close()
+            # Missing/wrong-bitness DLL must not intercept and lose app input.
+            self.error = str(exc)
+            self.showMessage('Mixed Chewing could not load: ' + self.error, 8)
+        self._publish()
+
+    def _close(self):
+        self.session = None
+        if self.decoder:
+            self.decoder.close()
+            self.decoder = None
+        if self._probe_dir:
+            self._probe_dir.cleanup()
+            self._probe_dir = None
+
+    def _publish(self):
+        s = self.session
+        text = s.text if s else ''
+        self.setCompositionString(text)
+        cursor = s.text_cursor if s else 0
+        # TSF positions count UTF-16 code units, Python counts code points.
+        self.setCompositionCursor(len(text[:cursor].encode('utf-16-le')) // 2)
+        self.setCandidateList([c['text'] for c in s.choices] if s and s.show_candidates else [])
+        self.setCandidateCursor(s.selected if s else 0)
+        self.setShowCandidates(bool(s and s.show_candidates))
+
+    def filterKeyDown(self, event):
+        if not self.keyboardOpen or not self.session:
+            return False
+        if any(event.isKeyDown(code) for code in (18, 91, 92)):
+            return False
+        if event.isKeyDown(17):
+            return bool(self.session.keys and event.keyCode == ENTER)
+        if self.session.keys and event.keyCode in (BACK, DELETE, TAB, ENTER, ESC, HOME, END, LEFT, RIGHT, UP, DOWN):
+            return True
+        return 32 <= event.charCode <= 126
+
+    def onKeyDown(self, event):
+        if not self.filterKeyDown(event):
+            return False
+        s = self.session
+        key = event.keyCode
+        if key == ENTER:
+            self.setCommitString(s.commit(raw=event.isKeyDown(17)))
+        elif key == SPACE:
+            committed = s.space()
+            if committed is not None:
+                self.setCommitString(committed)
+        elif key == ESC:
+            if s.show_candidates:
+                s.show_candidates = False
+            else:
+                s.reset()
+        elif key in (LEFT, RIGHT):
+            s.show_candidates = False
+            s.move(-1 if key == LEFT else 1)
+        elif key in (HOME, END):
+            s.cursor = 0 if key == HOME else len(s.keys)
+            s.show_candidates = False
+        elif key in (BACK, DELETE):
+            s.erase(key == BACK)
+        elif key in (DOWN, UP, TAB):
+            s.cycle(-1 if key == UP else 1)
+        elif s.show_candidates and 49 <= event.charCode <= 57 and event.charCode - 49 < len(s.choices):
+            s.selected = event.charCode - 49
+            self.setCommitString(s.commit())
+        else:
+            if not s.insert(chr(event.charCode)):
+                self.showMessage('Composition limit reached; press Enter to commit.', 3)
+        self._publish()
+        return True
+
+    def onCompositionTerminated(self, forced):
+        super().onCompositionTerminated(forced)
+        if self.session:
+            self.session.reset()
+        self._publish()
+
+    def onKeyboardStatusChanged(self, opened):
+        self.keyboardOpen = opened
+        if not opened and self.session:
+            self.session.reset()
+            self._publish()
+
+    def onDeactivate(self):
+        self._close()
+        self._publish()

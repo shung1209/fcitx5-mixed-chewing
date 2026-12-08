@@ -1,0 +1,33 @@
+name: PIME Windows preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/pime-extension]
+    paths:
+      - 'windows/pime/**'
+      - 'src/**'
+      - 'data/**'
+      - '.github/workflows/pime-windows.yml'
+permissions:
+  contents: read
+jobs:
+  build-x86:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.8'
+          architecture: x86
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x86
+      - name: Build and test standalone core
+        shell: pwsh
+        run: ./windows/pime/Build-Windows.ps1 -WorkDirectory "${{ runner.temp }}/pime-build"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mixed-chewing-pime-x86-preview
+          path: ${{ runner.temp }}/pime-build/mixed-chewing-pime-x86-preview.zip
+          if-no-files-found: error
