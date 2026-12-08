@@ -1041,8 +1041,10 @@ bool MixedChewingEngine::handleDecodedKey(const InputMethodEntry &entry, KeyEven
   if (!decoderKeys_.empty() &&
       (key.check(FcitxKey_Up, KeyState::Shift) || key.check(FcitxKey_Down, KeyState::Shift))) {
     const auto count = decoderChoices_.size();
+    const bool alreadyVisible = decoderMenuVisible_;
     decoderMenuVisible_ = true;
-    decoderIndex_ = (decoderIndex_ + (key.check(FcitxKey_Down, KeyState::Shift) ? 1 : count - 1)) % count;
+    if (alreadyVisible)
+      decoderIndex_ = (decoderIndex_ + (key.check(FcitxKey_Down, KeyState::Shift) ? 1 : count - 1)) % count;
     updateUI(ic); event.filterAndAccept(); return true;
   }
   if (chewing_bopomofo_Check(context_.get()) ||
@@ -1087,10 +1089,20 @@ bool MixedChewingEngine::handleDecodedKey(const InputMethodEntry &entry, KeyEven
     updateUI(ic); event.filterAndAccept(); return true;
   }
   if (!decoderKeys_.empty() && (key.check(FcitxKey_Up) || key.check(FcitxKey_Down))) {
-    if (openDecodedChinese(entry, ic)) { event.filterAndAccept(); return true; }
+    const auto &best = decoderChoices_.front().segments;
+    const bool literalBest = !best.empty() &&
+        (best.back().language == DecodeLanguage::English ||
+         best.back().language == DecodeLanguage::Pending);
+    // Ambiguous literal input should offer English and Chinese together,
+    // rather than silently force native Chinese when opening the menu.
+    if (!literalBest && !decoderMenuVisible_ && openDecodedChinese(entry, ic)) {
+      event.filterAndAccept(); return true;
+    }
     const auto count = decoderChoices_.size();
+    const bool alreadyVisible = decoderMenuVisible_;
     decoderMenuVisible_ = true;
-    decoderIndex_ = (decoderIndex_ + (key.check(FcitxKey_Down) ? 1 : count - 1)) % count;
+    if (alreadyVisible)
+      decoderIndex_ = (decoderIndex_ + (key.check(FcitxKey_Down) ? 1 : count - 1)) % count;
     updateUI(ic); event.filterAndAccept(); return true;
   }
   if (key.check(FcitxKey_Return) || key.check(FcitxKey_KP_Enter)) {

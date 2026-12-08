@@ -98,7 +98,7 @@ int main() {
     reset(); type("made"); expect("made "); key("space");
     // Hsu by is both English and 八. Present each text once, and replay
     // the inferred first-tone key when Chinese is explicitly selected.
-    reset(); type("by"); key("Shift+Down"); key("Shift+Up");
+    reset(); type("by"); key("Shift+Down");
     auto byCandidates = ic->inputPanel().candidateList(); FCITX_ASSERT(byCandidates);
     int baIndex = -1; std::set<std::string> byLabels;
     for (int i = 0; i < byCandidates->size(); ++i) {
@@ -109,6 +109,21 @@ int main() {
     FCITX_ASSERT(baIndex >= 0); expect("八"); byCandidates->candidate(baIndex).select(ic);
     reset(); type("by"); expect("by "); key("space");
     reset(); type("by"); expect("by"); key("Control+Return");
+    for (auto menuKey : {"Down", "Shift+Down"}) {
+      reset(); type("by"); key(menuKey);
+      auto list = ic->inputPanel().candidateList(); FCITX_ASSERT(list);
+      FCITX_ASSERT(list->size() == 2);
+      FCITX_ASSERT(list->candidate(0).text().toString() == "by");
+      FCITX_ASSERT(list->candidate(1).text().toString() == "八");
+      FCITX_ASSERT(ic->inputPanel().preedit().toString() == "by");
+      key("Down"); expect("八"); key("Return");
+    }
+    reset(); type("te"); key("Down");
+    auto teList = ic->inputPanel().candidateList(); FCITX_ASSERT(teList);
+    std::set<std::string> teLabels;
+    for (int i = 0; i < teList->size(); ++i)
+      FCITX_ASSERT(teLabels.insert(teList->candidate(i).text().toString()).second);
+    reset();
     reset(); type("xhfmade"); expect("我made "); key("space");
     type("nef"); expect("你"); key("Return");
     reset(); config.setValueByPath("Layout", "Default Keyboard"); engine->setConfig(config);
@@ -506,9 +521,10 @@ int main() {
     for (int i = 0; i < ic->inputPanel().candidateList()->size(); ++i)
       FCITX_ASSERT(utf8::lengthValidated(ic->inputPanel().candidateList()->candidate(i).text().toString()) <= 29);
     for (int i = 0; i < 5; ++i) key("Shift+Down");
-    auto fullSecondPage = ic->inputPanel().preedit().toString();
+    auto fullSelectedCandidate = ic->inputPanel().preedit().toString();
     FCITX_ASSERT(ic->inputPanel().candidateList()->size() <= 5);
-    expect(fullSecondPage); ic->inputPanel().candidateList()->candidate(0).select(ic);
+    auto selectedList = ic->inputPanel().candidateList();
+    expect(fullSelectedCandidate); selectedList->candidate(selectedList->cursorIndex()).select(ic);
     reset();
     auto before = actualCommits.size();
     type(sample);
@@ -530,6 +546,8 @@ int main() {
     type("3"); FCITX_ASSERT(ic->inputPanel().preedit().toString() == "我");
     key("Escape"); FCITX_ASSERT(ic->inputPanel().preedit().empty());
     reset(); type(sample); key("Shift+Down");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "我等等call你");
+    key("Shift+Down");
     const auto alternative = ic->inputPanel().preedit().toString();
     FCITX_ASSERT(alternative != "我等等call你");
     expect(alternative); key("Return");
@@ -614,7 +632,7 @@ int main() {
     expect(beforePaste); key("Control+v");
     FCITX_ASSERT(ic->inputPanel().preedit().empty());
     reset(); type(sample);
-    key("Shift+Down");
+    key("Shift+Down"); key("Shift+Down");
     auto clicked = ic->inputPanel().preedit().toString();
     expect(clicked); ic->inputPanel().candidateList()->candidate(1).select(ic);
     for (auto layout : {"Default Keyboard", "Hsu's Keyboard"}) {
