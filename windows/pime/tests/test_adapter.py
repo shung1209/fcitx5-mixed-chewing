@@ -125,6 +125,28 @@ class AdapterTests(unittest.TestCase):
         self.service.onKeyDown(Event(32))
         self.assertEqual(self.service.reply['setCommitString'], 'by ')
 
+    def test_down_and_shift_down_open_without_changing_selection(self):
+        self.service._close()
+        self.service.decoder, self.service._probe_dir = self.new_decoder('hsu')
+        self.service.layout = 'hsu'
+        self.service.session = Session(self.service.decoder)
+        for modifiers in ((), (16,)):
+            for keys in ('by', 'te', 'my', 'is', 'to', 'in'):
+                self.service.session.reset()
+                self.type(keys)
+                before = self.service.session.text
+                self.service.onKeyDown(Event(key=40, modifiers=modifiers))
+                texts = self.service.reply['setCandidateList']
+                self.assertEqual(len(texts), len(set(texts)))
+                self.assertEqual(self.service.reply['setCompositionString'], before)
+                self.assertEqual(self.service.session.selected, 0)
+                if keys == 'by':
+                    self.assertEqual(texts, ['by', '八'])
+                    self.service.onKeyDown(Event(key=40, modifiers=modifiers))
+                    self.assertEqual(self.service.session.text, '八')
+                    self.service.onKeyDown(Event(key=13))
+                    self.assertEqual(self.service.reply['setCommitString'], '八')
+
     def new_decoder(self, layout):
         probe = tempfile.TemporaryDirectory(dir=self.temp.name)
         decoder = Decoder(LIBRARY, os.environ.get('MC_TEST_DICT', ''), str(Path(probe.name) / 'probe'), layout)

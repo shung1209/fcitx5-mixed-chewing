@@ -76,6 +76,15 @@ class CoreTests(unittest.TestCase):
         self.assertFalse(decoder.lib.mc_decode(None, b'hello', 0, 0))
         self.assertFalse(decoder.lib.mc_create(None, None, 0))
 
+    def test_short_word_candidate_text_is_unique(self):
+        for layout in ('hsu', 'default'):
+            decoder = self.decoder(layout)
+            for keys in ('te', 'by', 'my', 'is', 'to', 'in', 'at', 'as', 'am', 'an', 'be', 'he', 'we', 'go', 'me', 'it', 'if', 'do'):
+                for prior in (0, 1, 2):
+                    choices = decoder.decode(keys, prior)
+                    texts = [choice['text'] for choice in choices]
+                    self.assertEqual(len(texts), len(set(texts)), (layout, keys, texts))
+
     def test_session_edit_and_space(self):
         for layout in ('hsu', 'default'):
             s = Session(self.decoder(layout))

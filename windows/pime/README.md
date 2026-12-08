@@ -46,7 +46,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-Preview.ps1 -Archi
 | Ctrl+Shift+Space | 空組字時切換許氏／標準注音，顯示提示並記住選擇 |
 | ←／→／Home／End | 移動尚未送出的組字游標 |
 | Backspace／Delete | 編輯原始按鍵，重新判斷 |
-| ↓／↑／Tab | 顯示或循環切段候選 |
+| ↓／Shift+↓／↑／Tab | 首次顯示不重複的中英候選，再按循環選擇 |
 | 1–9 | 候選開啟時選取並送出 |
 | Esc | 關閉候選；候選未開啟時取消組字 |
 
