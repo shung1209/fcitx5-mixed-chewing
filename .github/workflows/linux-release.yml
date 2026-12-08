@@ -1,0 +1,75 @@
+name: Linux release
+on:
+  push:
+    branches: [fix/first-tone-candidates]
+permissions:
+  contents: read
+jobs:
+  build:
+    if: contains(github.event.head_commit.message, '[release-linux]')
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    timeout-minutes: 30
+    steps:
+      - name: Install build dependencies
+        run: pacman -Syu --noconfirm base-devel cmake git python fcitx5 libchewing
+      - uses: actions/checkout@v4
+      - name: Build and run all regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+          cmake --build build -j2
+          ctest --test-dir build --output-on-failure | tee test-results.txt
+      - name: Package and verify staged installation
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundle=fcitx5-mixed-chewing-v0.2.26-linux-x86_64
+          mkdir -p "release/$bundle/package"
+          DESTDIR="$PWD/release/$bundle/package" cmake --install build
+          cp install.sh uninstall.sh README.md README.txt CHANGELOG.md "release/$bundle/"
+          git rev-parse HEAD > "release/$bundle/BUILD-INFO.txt"
+          pacman -Q fcitx5 libchewing >> "release/$bundle/BUILD-INFO.txt"
+          DESTDIR="$PWD/install-check" bash "release/$bundle/install.sh"
+          cmp "release/$bundle/package/usr/lib/fcitx5/libmixedchewing.so" install-check/usr/lib/fcitx5/libmixedchewing.so
+          grep -Fx 'Icon=/usr/share/icons/hicolor/256x256/apps/fcitx-mixed-chewing.png' install-check/usr/share/fcitx5/inputmethod/mixed-chewing.conf
+          test -s install-check/usr/share/icons/hicolor/256x256/apps/fcitx-mixed-chewing.png
+          DESTDIR="$PWD/install-check" bash "release/$bundle/uninstall.sh"
+          test ! -e install-check/usr/lib/fcitx5/libmixedchewing.so
+          tar -czf "release/$bundle.tar.gz" -C release "$bundle"
+          cp test-results.txt release/test-results-linux.txt
+          cd release
+          sha256sum "$bundle.tar.gz" > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-v0.2.26
+          path: |
+            release/fcitx5-mixed-chewing-v0.2.26-linux-x86_64.tar.gz
+            release/SHA256SUMS.txt
+            release/test-results-linux.txt
+          if-no-files-found: error
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-v0.2.26
+          path: release-assets
+      - name: Publish requested Linux prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create v0.2.26
+          --repo "$GITHUB_REPOSITORY"
+          --target "$GITHUB_SHA"
+          --prerelease
+          --title "Linux 混合酷音 v0.2.26"
+          --notes-file release-notes/v0.2.26.md
+          release-assets/fcitx5-mixed-chewing-v0.2.26-linux-x86_64.tar.gz
+          release-assets/SHA256SUMS.txt
+          release-assets/test-results-linux.txt
