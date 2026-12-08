@@ -32,7 +32,11 @@ jobs:
           choco install nsis --yes --no-progress
           if ($LASTEXITCODE -ne 0) { throw 'NSIS installation failed' }
           $compiler = "${env:ProgramFiles(x86)}/NSIS/makensis.exe"
-          & $compiler /INPUTCHARSET UTF8 "/DPAYLOAD=${{ runner.temp }}/pime-build/mixed-chewing-pime-x86-preview.zip" "/DINSTALLER_PY=$PWD/windows/pime/install_pime.py" "/DOUTPUT=${{ runner.temp }}/pime-build/mixed-chewing-pime-v0.1.0-preview.1-setup.exe" windows/pime/installer.nsi
+          $root = '${{ runner.temp }}\pime-build'
+          $payload = (Resolve-Path -LiteralPath "$root\mixed-chewing-pime-x86-preview.zip").ProviderPath
+          $installer = (Resolve-Path -LiteralPath "$PWD\windows\pime\install_pime.py").ProviderPath
+          $output = Join-Path $root 'mixed-chewing-pime-v0.1.0-preview.1-setup.exe'
+          & $compiler /INPUTCHARSET UTF8 "/DPAYLOAD=$payload" "/DINSTALLER_PY=$installer" "/DOUTPUT=$output" windows/pime/installer.nsi
           if ($LASTEXITCODE -ne 0) { throw 'Setup build failed' }
       - name: Test setup first install and upgrade
         shell: pwsh
