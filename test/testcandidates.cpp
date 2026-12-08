@@ -36,5 +36,28 @@ int main(int argc, char **argv) {
       if (!texts.contains(keys)) return 8; // Raw text remains recoverable.
     }
   }
-  std::cout << "Distinct candidates retain English by and Chinese 八 without changing ranking\n";
+  std::vector<std::string> keysToCheck = {"te", "my", "by", "is", "to", "in", "am", "an", "at", "as", "be", "he", "we", "go", "no", "of", "on", "or", "so", "up", "us", "me", "it", "if", "do", "hi", "ok", "bed", "the", "and", "for", "are", "you", "not", "but"};
+  for (char a = 'a'; a <= 'z'; ++a) {
+    keysToCheck.push_back(std::string(1, a));
+    for (char b = 'a'; b <= 'z'; ++b) keysToCheck.push_back(std::string{a, b});
+  }
+  size_t checked = 0;
+  for (bool hsu : {true, false}) {
+    decoder.layout(hsu);
+    for (const auto &keys : keysToCheck)
+      for (auto prior : {fcitx::DecodeLanguage::Neutral, fcitx::DecodeLanguage::English,
+                         fcitx::DecodeLanguage::Chinese})
+        for (bool boundary : {false, true}) {
+          auto choices = decoder.candidates(keys, prior, boundary);
+          std::set<std::string> seen;
+          for (const auto &choice : choices)
+            if (!seen.insert(choice.text()).second) { std::cerr << "Duplicate: " << keys; return 9; }
+          const auto firstTone = decoder.firstToneText(keys);
+          if (!firstTone.empty() && !seen.contains(firstTone)) {
+            std::cerr << "Missing Chinese: " << keys << " -> " << firstTone; return 10;
+          }
+          ++checked;
+        }
+  }
+  std::cout << "Distinct text and valid Chinese alternatives: " << checked << " layout/context cases\n";
 }

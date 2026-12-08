@@ -481,6 +481,9 @@ public:
                                        bool explicitWordBoundary = false) {
     auto choices = decode(keys, prior, explicitWordBoundary);
     for (auto &choice : choices) refineChinese(choice);
+    const auto wholeFirstTone = inspect(keys + " ", true);
+    if (!wholeFirstTone.empty() && inspect(keys, true).empty())
+      choices.push_back({-900, {{keys + " ", wholeFirstTone, DecodeLanguage::Chinese}}});
     // A known English word can also be a legal untoned syllable (Hsu by/八).
     // Offer its first-tone completion without changing the best guess or
     // automatically converting genuine English. Replaying this candidate
