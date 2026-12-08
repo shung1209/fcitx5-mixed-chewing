@@ -30,6 +30,10 @@ target_include_directories(testcontext PRIVATE ../src ${CMAKE_CURRENT_BINARY_DIR
 target_link_libraries(testcontext Fcitx5::Core Fcitx5::Module::TestFrontend)
 add_dependencies(testcontext mixedchewing)
 add_test(NAME contextual-language-choice COMMAND testcontext)
+add_executable(testcandidates testcandidates.cpp)
+target_include_directories(testcandidates PRIVATE ../src)
+target_link_libraries(testcandidates Fcitx5::Core PkgConfig::Chewing)
+add_test(NAME mixed-candidate-alternatives COMMAND testcandidates "${CMAKE_CURRENT_BINARY_DIR}/candidate-fixture")
 
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
 add_test(NAME standard-dictionary-snapshot
