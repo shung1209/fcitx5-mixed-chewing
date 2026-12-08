@@ -467,6 +467,44 @@ public:
     return results;
   }
 
+  // Presentation candidates retain the best path, but do not ask the user
+  // to choose between identical text from English/pending/raw paths.
+  static void deduplicateCandidates(std::vector<DecodeAnalysis> &choices) {
+    std::set<std::string> seen;
+    std::erase_if(choices, [&](const auto &choice) {
+      return !seen.insert(choice.text()).second;
+    });
+  }
+
+  std::vector<DecodeAnalysis> candidates(const std::string &keys,
+                                       DecodeLanguage prior,
+                                       bool explicitWordBoundary = false) {
+    auto choices = decode(keys, prior, explicitWordBoundary);
+    for (auto &choice : choices) refineChinese(choice);
+    // A known English word can also be a legal untoned syllable (Hsu by/八).
+    // Offer its first-tone completion without changing the best guess or
+    // automatically converting genuine English. Replaying this candidate
+    // includes the inferred tone space; raw commit still uses original keys.
+    if (!choices.empty() && !choices.front().segments.empty()) {
+      auto alternative = choices.front();
+      auto &tail = alternative.segments.back();
+      if (tail.language == DecodeLanguage::English ||
+          tail.language == DecodeLanguage::Pending) {
+        const auto text = inspect(tail.keys + " ", true);
+        if (!text.empty() && inspect(tail.keys, true).empty()) {
+          tail.keys += ' ';
+          tail.text = text;
+          tail.language = DecodeLanguage::Chinese;
+          alternative.score = -900;
+          refineChinese(alternative);
+          choices.push_back(std::move(alternative));
+        }
+      }
+    }
+    deduplicateCandidates(choices);
+    return choices;
+  }
+
 private:
   bool listedEnglishWord(const std::string &word) const {
     return (word.size() > 1 || word == "a" || word == "I") &&

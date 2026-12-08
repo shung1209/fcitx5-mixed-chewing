@@ -7,6 +7,7 @@
 #include <vector>
 #include <iostream>
 #include <memory>
+#include <set>
 #include <fcitx-config/rawconfig.h>
 #include "testfrontend_public.h"
 #include <fcitx-utils/eventdispatcher.h>
@@ -95,6 +96,19 @@ int main() {
     FCITX_ASSERT(ic->inputPanel().preedit().toString() == "有沒有") << ic->inputPanel().preedit().toString();
     expect("有沒有"); key("Return");
     reset(); type("made"); expect("made "); key("space");
+    // Hsu by is both English and 八. Present each text once, and replay
+    // the inferred first-tone key when Chinese is explicitly selected.
+    reset(); type("by"); key("Shift+Down"); key("Shift+Up");
+    auto byCandidates = ic->inputPanel().candidateList(); FCITX_ASSERT(byCandidates);
+    int baIndex = -1; std::set<std::string> byLabels;
+    for (int i = 0; i < byCandidates->size(); ++i) {
+      auto label = byCandidates->candidate(i).text().toString();
+      FCITX_ASSERT(byLabels.insert(label).second);
+      if (label == "八") baIndex = i;
+    }
+    FCITX_ASSERT(baIndex >= 0); expect("八"); byCandidates->candidate(baIndex).select(ic);
+    reset(); type("by"); expect("by "); key("space");
+    reset(); type("by"); expect("by"); key("Control+Return");
     reset(); type("xhfmade"); expect("我made "); key("space");
     type("nef"); expect("你"); key("Return");
     reset(); config.setValueByPath("Layout", "Default Keyboard"); engine->setConfig(config);

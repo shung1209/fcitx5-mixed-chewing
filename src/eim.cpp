@@ -793,9 +793,8 @@ void MixedChewingEngine::updateDecoded() {
   decoderIndex_ = 0;
   decoderMenuVisible_ = false;
   if (chewing_buffer_Check(context_.get())) decoderPrior_ = DecodeLanguage::Chinese;
-  if (decoderKeys_.size() <= 128) decoderChoices_ = decoder_->decode(decoderKeys_, decoderPrior_, decoderWordBoundary_);
+  if (decoderKeys_.size() <= 128) decoderChoices_ = decoder_->candidates(decoderKeys_, decoderPrior_, decoderWordBoundary_);
   else decoderChoices_ = {{-1000, {{decoderKeys_, decoderKeys_, DecodeLanguage::Raw}}}};
-  for (auto &choice : decoderChoices_) decoder_->refineChinese(choice);
   DecodeLanguage preferred = manualLanguage_;
   if (preferred == DecodeLanguage::Neutral && *config_.LearnLanguagePreferences) {
     const auto key = preferenceKey(decoderKeys_);
@@ -816,6 +815,7 @@ void MixedChewingEngine::updateDecoded() {
       else { manualLanguage_ = DecodeLanguage::Neutral; rankedLanguage_ = DecodeLanguage::Neutral; }
     }
   }
+  MixedDecoder::deduplicateCandidates(decoderChoices_);
 }
 
 std::string MixedChewingEngine::decodedPhoneticPreview() {
@@ -868,8 +868,7 @@ void MixedChewingEngine::commitDecoded(InputContext *ic, bool space, bool raw, b
   if (space && decoderIndex_ == 0 && !raw && rankedLanguage_ == DecodeLanguage::Neutral && decoderKeys_.size() < 128) {
     // Let the physical space participate before deciding the language. A
     // multi-syllable Chinese tail may be incomplete until this key arrives.
-    auto boundaryChoices = decoder_->decode(decoderKeys_ + " ", decoderPrior_, decoderWordBoundary_);
-    for (auto &choice : boundaryChoices) decoder_->refineChinese(choice);
+    auto boundaryChoices = decoder_->candidates(decoderKeys_ + " ", decoderPrior_, decoderWordBoundary_);
     const auto &best = boundaryChoices.front();
     const bool consumesTone = !best.segments.empty() &&
         best.segments.back().language == DecodeLanguage::Chinese &&
