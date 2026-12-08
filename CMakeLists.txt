@@ -29,6 +29,10 @@ install(FILES data/standard-dictionary/Copyright
     DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/fcitx5-mixed-chewing" RENAME SCOWL-Copyright.txt)
 install(FILES LICENSES/LGPL-2.1-or-later.txt
     DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/fcitx5-mixed-chewing")
+install(FILES icons/fcitx-mixed-chewing.png
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps")
+install(FILES icons/OFL-NotoCJK.txt
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/fcitx5-mixed-chewing")
 add_subdirectory(src)
 include(CTest)
 if(BUILD_TESTING)
