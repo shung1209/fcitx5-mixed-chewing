@@ -1,8 +1,13 @@
 # 混合酷音 Mixed Chewing
 
-Linux／Fcitx 5 的獨立注音輸入法，以 [fcitx5-chewing](https://github.com/fcitx/fcitx5-chewing) 為基礎，支援**許氏與標準注音**。可與原版新酷音並存，另提供實驗性的中英文自動切段，減少切換輸入語言。
+以 [fcitx5-chewing](https://github.com/fcitx/fcitx5-chewing) 為基礎的混合注音輸入法，支援**許氏與標準注音**，提供實驗性的中英文自動切段，減少切換輸入語言。Linux 版使用 Fcitx 5；Windows 版以獨立 PIME 擴充進行測試，兩者皆與原版新酷音並存。
 
-目前版本：**v0.2.25 測試版**；測試分支：`feature/personal-learning`。已合併中英數交界修正。已合併 `feature/mixed-editing-learning`。依序加入中英反轉、前文可信度、中文跨標點組字與可選的個人中英偏好。版本紀錄見 [CHANGELOG](CHANGELOG.md)。
+| 平台 | 版本與分支 | 狀態與說明 |
+| --- | --- | --- |
+| Linux／Fcitx 5 | v0.2.25；`mixed-chewing` | [Linux 安裝](#安裝)、[版本紀錄](CHANGELOG.md) |
+| Windows／PIME | v0.1.0 原型；`feature/pime-extension` | [安裝與設定](windows/pime/README.md)、[測試與已知限制](windows/pime/TESTING.md) |
+
+Windows x86 建置與核心測試已通過；2026-12-08 使用者回報已在 WinBoat 安裝並可輸入，持續測試中。PIME 版尚未與 Linux 功能對等，未合併進 `mixed-chewing`，也未發布正式 Windows release。**以下操作與設定皆為 Linux 版**；Windows 請閱讀上方獨立文件。
 
 一聲判斷：無英文前文時，只有大型字典收錄的低優先短詞，若也是合法注音音節，按空白可優先完成中文（例如許氏 `gk` →「剛」）。日常詞表及常用短詞受保護；獨立 `my` 保留英文，在連續中文組字中則可完成「ㄇㄚ」。英文前文、大寫起首與 Ctrl＋Enter 仍可保留英文。這是詞表分層規則，並非統計語料詞頻模型。
 

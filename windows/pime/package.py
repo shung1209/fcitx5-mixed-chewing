@@ -72,6 +72,8 @@ def main():
         for i, path in enumerate(args.dependency_license):
             shutil.copy2(path, licenses / ('dependency-%d-%s' % (i, path.name)))
         shutil.copy2(ROOT / 'README.md', base / 'README.md')
+        for name in ('Install-Preview.ps1', 'install_pime.py', 'TESTING.md'):
+            shutil.copy2(ROOT / name, base / name)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(args.output, 'w', zipfile.ZIP_DEFLATED) as archive:
             for path in sorted(base.rglob('*')):
