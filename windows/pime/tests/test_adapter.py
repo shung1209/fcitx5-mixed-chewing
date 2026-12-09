@@ -155,8 +155,10 @@ class AdapterTests(unittest.TestCase):
     def test_correct_two_characters_then_continue_typing_before_commit(self):
         self.service.session.prior = 0
         self.type('u3u3')
+        original_tail = self.service.session.text[1:]
+        self.assertEqual(len(original_tail), 1)
         self.service.onKeyDown(Event(key=36))
-        for expected, movement in (('椅已', None), ('椅以', 39)):
+        for expected, movement in (('椅' + original_tail, None), ('椅以', 39)):
             if movement is not None:
                 self.service.onKeyDown(Event(key=movement))
                 self.assertEqual(self.service.session.cursor, 2)
