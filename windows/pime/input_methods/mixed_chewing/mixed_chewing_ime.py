@@ -143,7 +143,9 @@ class MixedChewingTextService(TextService):
                 self._layout_key_down = True
             return True
         if key == ENTER:
-            self.setCommitString(s.commit(raw=event.isKeyDown(17)))
+            committed = s.choose(s.selected) if s.show_candidates and not event.isKeyDown(17) else s.commit(raw=event.isKeyDown(17))
+            if committed is not None:
+                self.setCommitString(committed)
         elif key == SPACE:
             committed = s.space()
             if committed is not None:
@@ -154,8 +156,10 @@ class MixedChewingTextService(TextService):
             else:
                 s.reset()
         elif key in (LEFT, RIGHT):
-            s.show_candidates = False
-            s.move(-1 if key == LEFT else 1)
+            if s.show_candidates:
+                s.page(-1 if key == LEFT else 1)
+            else:
+                s.move(-1 if key == LEFT else 1)
         elif key in (HOME, END):
             s.cursor = 0 if key == HOME else len(s.keys)
             s.show_candidates = False
@@ -168,8 +172,9 @@ class MixedChewingTextService(TextService):
         elif s.show_candidates and 49 <= event.charCode <= 57:
             offset = event.charCode - 49
             if offset < s.PAGE_SIZE and s.page_start + offset < len(s.choices):
-                s.selected = s.page_start + offset
-                self.setCommitString(s.commit())
+                committed = s.choose(s.page_start + offset)
+                if committed is not None:
+                    self.setCommitString(committed)
         else:
             if not s.insert(chr(event.charCode)):
                 self.showMessage('Composition limit reached; press Enter to commit.', 3)

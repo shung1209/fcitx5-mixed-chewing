@@ -118,6 +118,9 @@ class AdapterTests(unittest.TestCase):
         self.service.onKeyDown(Event(key=40))
         self.assertEqual(self.service.reply['setCandidateList'][:2], ['by', '八'])
         self.service.onKeyDown(Event(ord('2')))
+        self.assertEqual(self.service.reply['setCompositionString'], '八')
+        self.assertTrue(self.service.session.keys)
+        self.service.onKeyDown(Event(key=13))
         self.assertEqual(self.service.reply['setCommitString'], '八')
         self.assertEqual(self.service.session.keys, '')
         self.service.session.reset()
@@ -143,8 +146,35 @@ class AdapterTests(unittest.TestCase):
                 index = menu.index('乙')
                 self.assertLess(index, 9)
                 self.service.onKeyDown(Event(ord(str(index + 1))))
+                self.assertEqual(self.service.reply['setCompositionString'], '乙')
+                self.assertFalse(self.service.session.show_candidates)
+                self.service.onKeyDown(Event(key=13))
                 self.assertEqual(self.service.reply['setCommitString'], '乙')
                 self.assertEqual(self.service.session.keys, '')
+
+    def test_correct_two_characters_then_continue_typing_before_commit(self):
+        self.service.session.prior = 0
+        self.type('u3u3')
+        self.service.onKeyDown(Event(key=36))
+        for expected, movement in (('椅已', None), ('椅以', 39)):
+            if movement is not None:
+                self.service.onKeyDown(Event(key=movement))
+                self.assertEqual(self.service.session.cursor, 2)
+            self.service.onKeyDown(Event(key=40, modifiers=(16,)))
+            for _ in range(200):
+                if self.service.session.text == expected:
+                    break
+                self.service.onKeyDown(Event(key=40))
+            self.assertEqual(self.service.session.text, expected)
+            self.service.onKeyDown(Event(key=13))
+            self.assertFalse(self.service.session.show_candidates)
+            self.assertNotIn('setCommitString', self.service.reply)
+            self.assertEqual(self.service.reply['setCompositionString'], expected)
+        self.service.onKeyDown(Event(key=35))
+        self.type('hello')
+        self.assertEqual(self.service.session.text, '椅以hello')
+        self.service.onKeyDown(Event(key=13))
+        self.assertEqual(self.service.reply['setCommitString'], '椅以hello')
 
     def test_candidate_pages_are_short_and_numbers_follow_the_visible_page(self):
         self.service._close()
@@ -156,15 +186,17 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(len(self.service.reply['setCandidateList']), 5)
         first = self.service.reply['setCandidateList'][:]
         self.assertTrue(self.service.filterKeyDown(Event(key=34)))
-        self.service.onKeyDown(Event(key=34))
+        self.service.onKeyDown(Event(key=39))
         second = self.service.reply['setCandidateList'][:]
         self.assertLessEqual(len(second), 5)
         self.assertNotEqual(first, second)
         self.assertEqual(self.service.reply['setCandidateCursor'], 0)
-        self.service.onKeyDown(Event(key=33))
+        self.service.onKeyDown(Event(key=37))
         self.assertEqual(self.service.reply['setCandidateList'], first)
         self.service.onKeyDown(Event(key=34))
         self.service.onKeyDown(Event(ord('1')))
+        self.assertEqual(self.service.reply['setCompositionString'], second[0])
+        self.service.onKeyDown(Event(key=13))
         self.assertEqual(self.service.reply['setCommitString'], second[0])
 
     def test_down_and_shift_down_open_without_changing_selection(self):
@@ -186,6 +218,9 @@ class AdapterTests(unittest.TestCase):
                     self.assertEqual(texts[:2], ['by', '八'])
                     self.service.onKeyDown(Event(key=40, modifiers=modifiers))
                     self.assertEqual(self.service.session.text, '八')
+                    self.service.onKeyDown(Event(key=13))
+                    self.assertEqual(self.service.reply['setCompositionString'], '八')
+                    self.assertFalse(self.service.session.show_candidates)
                     self.service.onKeyDown(Event(key=13))
                     self.assertEqual(self.service.reply['setCommitString'], '八')
 

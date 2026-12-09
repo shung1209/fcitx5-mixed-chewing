@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 # Generated with AI assistance from Codex.
 """Platform-neutral composition state; key filtering never modifies it."""
+from copy import deepcopy
 
 
 class Session:
@@ -16,6 +17,7 @@ class Session:
         self.choices = []
         self.selected = 0
         self.show_candidates = False
+        self.overrides = []
         self.prior = 0
         self.boundary = True
 
@@ -23,9 +25,103 @@ class Session:
         if not self.keys:
             self.choices = []
         else:
-            self.choices = self.decoder.decode(self.keys, self.prior, self.boundary)
+            self.choices = self._apply_overrides(self.decoder.decode(self.keys, self.prior, self.boundary))
+            if self.overrides:
+                # Fixed character boundaries belong to the editor. Decode only
+                # the surrounding unconfirmed text with the production core.
+                fixed = self._locked_choice()
+                self.choices = [fixed] + [item for item in self.choices if item['text'] != fixed['text']]
         self.selected = 0
         self.show_candidates = False
+
+    def _locked_choice(self):
+        parts = []
+        position = 0
+        prior = self.prior
+        for start, end, keys, text in sorted(self.overrides):
+            if start > position:
+                parts.extend(self.decoder.decode(self.keys[position:start], prior,
+                                                  self.boundary if position == 0 else False)[0]['segments'])
+            parts.append({'keys': keys, 'text': text, 'language': 2})
+            position = min(end, len(self.keys))
+            prior = 2
+        if position < len(self.keys):
+            parts.extend(self.decoder.decode(self.keys[position:], prior, False)[0]['segments'])
+        return {'text': ''.join(part['text'] for part in parts), 'segments': parts}
+
+    def _character_menu(self):
+        current = self.choices[self.selected]
+        start = 0
+        for index, part in enumerate(current['segments']):
+            end = start + len(part['keys'])
+            active = start <= self.cursor < end or (self.cursor == len(self.keys) and end >= self.cursor)
+            if active and part['language'] == 2 and len(part['text']) == 1:
+                local = self.decoder.candidates(part['keys'], 2, False, 0)
+                result = [deepcopy(current)]
+                for replacement in local:
+                    # Keep both sides of the edited character exactly as shown.
+                    alternative = deepcopy(current)
+                    alternative['segments'][index:index + 1] = replacement['segments']
+                    alternative['text'] = ''.join(item['text'] for item in alternative['segments'])
+                    result.append(alternative)
+                unique = {}
+                for item in result:
+                    unique.setdefault(item['text'], item)
+                return list(unique.values())
+            start = end
+        return None
+
+    def _apply_overrides(self, choices, editing=False):
+        # Explicit character choices are editing state, never a second ranker.
+        for choice in choices:
+            start = 0
+            for part in choice['segments']:
+                end = start + len(part['keys'])
+                active = start <= self.cursor < end or (self.cursor == len(self.keys) and end >= self.cursor)
+                for a, b, keys, text in self.overrides:
+                    if a == start and b == end and keys == part['keys'] and part['language'] == 2:
+                        if not (editing and active):
+                            part['text'] = text
+                start = end
+            choice['text'] = ''.join(part['text'] for part in choice['segments'])
+        unique = {}
+        for choice in choices:
+            unique.setdefault(choice['text'], choice)
+        return list(unique.values())
+
+    def _shift_overrides(self, index, removed, added):
+        result = []
+        for a, b, keys, text in self.overrides:
+            if (removed and a <= index < b) or (not removed and a < index < b):
+                continue
+            if index < a or (not removed and index == a):
+                a += added - removed
+                b += added - removed
+            result.append((a, b, keys, text))
+        self.overrides = result
+
+    def choose(self, index):
+        choice = self.choices[index]
+        start = 0
+        for part in choice['segments']:
+            end = start + len(part['keys'])
+            active = start <= self.cursor < end or (self.cursor == len(self.keys) and end >= self.cursor)
+            if active and part['language'] == 2 and len(part['text']) == 1:
+                # Materialize an inferred first tone before continuing to type.
+                if len(self.keys) < 128 and end > len(self.keys) and part['keys'].endswith(' '):
+                    previous_end = len(self.keys)
+                    self.keys += ' '
+                    if self.cursor == previous_end:
+                        self.cursor += 1
+                self.overrides = [item for item in self.overrides if item[0] != start]
+                self.overrides.append((start, end, part['keys'], part['text']))
+                self.choices = [choice]
+                self.selected = 0
+                self.show_candidates = False
+                return None
+            start = end
+        self.selected = index
+        return self.commit()
 
     @property
     def text(self):
@@ -50,17 +146,31 @@ class Session:
         if len(self.keys) >= 128:
             # Do not silently truncate or automatically commit ambiguous text.
             return False
+        self._shift_overrides(self.cursor, 0, len(char))
         self.keys = self.keys[:self.cursor] + char + self.keys[self.cursor:]
         self.cursor += len(char)
         self.refresh()
         return True
 
     def move(self, delta):
+        if self.choices:
+            start = 0
+            for part in self.choices[self.selected]['segments']:
+                end = min(len(self.keys), start + len(part['keys']))
+                if part['language'] == 2 and len(part['text']) == 1:
+                    if delta < 0 and start < self.cursor <= end:
+                        self.cursor = start
+                        return
+                    if delta > 0 and start <= self.cursor < end:
+                        self.cursor = end
+                        return
+                start = end
         self.cursor = max(0, min(len(self.keys), self.cursor + delta))
 
     def erase(self, backward=True):
         index = self.cursor - 1 if backward else self.cursor
         if 0 <= index < len(self.keys):
+            self._shift_overrides(index, 1, 0)
             self.keys = self.keys[:index] + self.keys[index + 1:]
             if backward:
                 self.cursor -= 1
@@ -72,7 +182,9 @@ class Session:
                 self.selected = (self.selected + delta) % len(self.choices)
             else:
                 current = self.text
-                self.choices = self.decoder.candidates(self.keys, self.prior, self.boundary, self.cursor)
+                menu = self._character_menu()
+                self.choices = menu if menu is not None else self._apply_overrides(
+                    self.decoder.candidates(self.keys, self.prior, self.boundary, self.cursor), editing=True)
                 self.selected = next((i for i, choice in enumerate(self.choices) if choice['text'] == current), 0)
             self.show_candidates = True
 
@@ -99,6 +211,12 @@ class Session:
         return text + (' ' if space else '')
 
     def space(self):
+        if self.show_candidates:
+            committed = self.choose(self.selected)
+            if committed is not None:
+                self.boundary = True
+                return committed + ' '
+            return None
         if not self.keys:
             self.boundary = True
             return ' '

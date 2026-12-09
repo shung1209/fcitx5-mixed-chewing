@@ -40,14 +40,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-Preview.ps1 -Archi
 
 | 按鍵 | PIME 原型的操作 |
 | --- | --- |
-| Space | 英文送出並加空格；符合條件時完成中文一聲 |
-| Enter | 送出目前解讀 |
+| Space | 候選開啟時確認選字；關閉時英文送出加空格，或完成中文一聲 |
+| Enter | 候選開啟時確認中文字並保留組字；關閉時送出整段 |
 | Ctrl+Enter | 原始按鍵送出 |
 | Ctrl+Shift+Space | 空組字時切換許氏／標準注音，顯示提示並記住選擇 |
-| ←／→／Home／End | 移動尚未送出的組字游標 |
+| ←／→ | 清單關閉時逐字移動組字游標；開啟時上一頁／下一頁 |
+| Home／End | 移到整段組字開頭／結尾 |
 | Backspace／Delete | 編輯原始按鍵，重新判斷 |
 | ↓／Shift+↓／↑／Tab | 首次顯示不重複的中英候選，再按循環選擇 |
-| 1–5 | 選取目前頁面的候選並送出 |
+| 1–5 | 選取當頁候選；中文字保留組字，最後 Enter 送出 |
 | Page Up／Page Down | 候選開啟時翻頁，每頁最多 5 筆 |
 | Esc | 關閉候選；候選未開啟時取消組字 |
 
@@ -98,3 +99,11 @@ ctest --test-dir /tmp/mixed-chewing-pime-build --output-on-failure
 環境資訊工具為 `Inspect-Pime.ps1`，只讀取 PIME 安裝資訊並寫入 `pime-environment.json`。不讀取使用者詞庫或帳號憑證，報告排除於 Git 追蹤之外。單一核心 DLL handle 不可同時從多個執行緒呼叫。
 
 接口參考：[PIME 開發說明](https://github.com/EasyIME/PIME/blob/master/HACKING.txt)、[Python TextService](https://github.com/EasyIME/PIME/blob/master/python/textService.py)、[libchewing 0.13.1](https://codeberg.org/chewing/libchewing/src/tag/v0.13.1)。
+
+### 逐字修改（開發分支）
+
+有多個中文字時，先關閉候選清單（Esc），用 ←／→ 移到要改的字前，按 ↓ 或 Shift+↓。
+選好候選後按數字或 Enter，只確認該中文字，整段仍可編輯；之後可以繼續改其他字或打英文。
+全部完成、清單關閉時再按 Enter 才送出整段。清單開啟時 ←／→ 等同 Page Up／Page Down。
+明確選好的字只保留在這次組字中，不是個人詞庫學習；更動該字注音或取消組字會清除對應選擇。
+此功能尚未包含於原 Preview 2 Release，需使用本次 Actions 測試安裝檔。

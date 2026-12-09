@@ -90,6 +90,62 @@ class CoreTests(unittest.TestCase):
                 decoder.candidates(keys, 0, False, len(keys) + 1)
             self.assertFalse(decoder.lib.mc_candidates(None, b'ef', 0, 0, 2))
 
+    def test_multiple_chinese_characters_can_be_corrected_without_committing(self):
+        for layout, reading in (('hsu', 'ef'), ('default', 'u3')):
+            session = Session(self.decoder(layout))
+            for char in reading * 2:
+                session.insert(char)
+            session.move(-1)
+            self.assertEqual(session.cursor, len(reading))
+            session.move(-1)
+            self.assertEqual(session.cursor, 0)
+            session.cycle(1)
+            first = next(i for i, item in enumerate(session.choices) if item['text'].startswith('椅'))
+            self.assertIsNone(session.choose(first))
+            self.assertTrue(session.keys)
+            self.assertFalse(session.show_candidates)
+            session.move(1)
+            self.assertEqual(session.cursor, len(reading))
+            session.cycle(1)
+            second = next(i for i, item in enumerate(session.choices) if item['text'] == '椅以')
+            self.assertIsNone(session.choose(second))
+            self.assertEqual(session.text, '椅以')
+            session.cursor = len(session.keys)
+            for char in 'hello':
+                session.insert(char)
+            self.assertEqual(session.text, '椅以hello')
+            session.cursor = 0
+            session.erase(False)
+            self.assertEqual(len(session.overrides), 1)
+            self.assertEqual(session.overrides[0][0], len(reading) - 1)
+            session.reset()
+            self.assertFalse(session.overrides)
+
+    def test_first_tone_choice_survives_english_and_can_be_edited_again(self):
+        session = Session(self.decoder('hsu'))
+        for char in 'by':
+            session.insert(char)
+        session.cycle(1)
+        index = next(i for i, item in enumerate(session.choices) if item['text'] == '八')
+        self.assertIsNone(session.choose(index))
+        for char in 'hello':
+            session.insert(char)
+        self.assertEqual(session.text, '八hello')
+        session.cursor = 0
+        session.cycle(1)
+        index = next(i for i, item in enumerate(session.choices) if item['text'] == '巴hello')
+        self.assertIsNone(session.choose(index))
+        self.assertEqual(session.text, '巴hello')
+        self.assertEqual(session.commit(), '巴hello')
+
+    def test_space_in_english_menu_keeps_the_word_separator(self):
+        session = Session(self.decoder('hsu'))
+        for char in 'desktop':
+            session.insert(char)
+        session.cycle(1)
+        self.assertEqual(session.space(), 'desktop ')
+        self.assertTrue(session.boundary)
+
     def test_homophones_keep_mixed_prefix_and_suffix(self):
         decoder = self.decoder('hsu')
         keys = 'hello efworld'
