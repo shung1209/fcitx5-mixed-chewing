@@ -2,9 +2,9 @@
 
 Linux／Fcitx 5 的獨立注音輸入法，以 [fcitx5-chewing](https://github.com/fcitx/fcitx5-chewing) 為基礎，支援**許氏與標準注音**。可與原版新酷音並存，另提供實驗性的中英文自動切段，減少切換輸入語言。
 
-目前版本：**v0.2.26 測試版**；分支：`fix/first-tone-candidates`。本版修正重複候選、補上一聲中文備選，並加入 Linux「混」字圖示。版本紀錄見 [CHANGELOG](CHANGELOG.md)。
+目前版本：**v0.2.27 測試版**；分支：`fix/candidate-menu-integration`。本版統一實驗混輸候選介面，修正 Shift+↓ 與連續逐字改選，並加入左右翻頁。版本紀錄見 [CHANGELOG](CHANGELOG.md)。
 
-[下載 Linux 安裝包](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/v0.2.26)。Windows 請使用獨立的 [PIME 測試版](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.2)；PIME 分支不合併回 Linux。
+[下載 Linux 安裝包](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/v0.2.27)。Windows 請使用獨立的 [PIME 測試版](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.3)；PIME 分支不合併回 Linux。
 
 一聲判斷：無英文前文時，只有大型字典收錄的低優先短詞，若也是合法注音音節，按空白可優先完成中文（例如許氏 `gk` →「剛」）。日常詞表及常用短詞受保護；獨立 `my` 保留英文，在連續中文組字中則可完成「ㄇㄚ」。英文前文、大寫起首與 Ctrl＋Enter 仍可保留英文。這是詞表分層規則，並非統計語料詞頻模型。
 
@@ -15,7 +15,7 @@ Linux／Fcitx 5 的獨立注音輸入法，以 [fcitx5-chewing](https://github.c
 需要 C++20、CMake、pkg-config、Fcitx5 Core ≥ 5.1.13、Fcitx5 Config 與 libchewing ≥ 0.13.1 的開發檔。測試另需 Fcitx5 TestFrontend 與 Python 3。
 
 ```bash
-git clone --branch v0.2.26 https://github.com/shung1209/fcitx5-mixed-chewing.git
+git clone --branch v0.2.27 https://github.com/shung1209/fcitx5-mixed-chewing.git
 cd fcitx5-mixed-chewing
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build -j2
@@ -57,20 +57,20 @@ TerminalDirectInput=True
 | 按鍵 | 功能 |
 | --- | --- |
 | 空白 | 英文送出並加空格；中文可完成第一聲並保留組字 |
-| Enter | 送出目前首選；原生候選開啟時依原生操作確認 |
+| Enter | 清單開啟時確認中文選字、保留組字；清單關閉時送出 |
 | ↓ | 歧義按鍵開啟不重複的中英候選（如 by／八）；原生中文組字開中文選字，不需先按 Tab |
 | ←／→／Home／End | 在尚未送出的連續中文中移動游標，再按 ↓ 重選字 |
-| Shift＋↑／↓ | 首次開啟中英切段與同音單字候選，再按才移動選擇 |
+| Shift＋↑／↓ | 混合組字時開啟中英切段與同音單字候選；中文已進入原生酷音時，Shift＋↓ 仍可開中文選字 |
 | ←／→ 或 Page Up／Page Down | 混合候選開啟時翻頁，每頁 5 筆；清單關閉時 ←／→ 維持游標移動 |
 | 1–5 | 選取混合候選目前頁面的項目 |
 | Tab | 將暫存按鍵交回原生注音 |
 | Ctrl＋Shift＋Enter | 在目前暫存的英文按鍵與中文解讀之間反轉，不先送出 |
 | Ctrl＋Enter | 原樣送出目前保留的按鍵，適用縮寫或自造詞 |
-| Backspace／Esc | 刪除最後一鍵／取消組字 |
+| Backspace／Esc | 刪除最後一鍵；Esc 先關候選，再按取消組字 |
 
 中英反轉只處理尚未送出的按鍵／最近保留的中文解讀，不會取回應用程式內已送出的文字；若按鍵無有效中文解讀，仍保留原文。
 
-平常不顯示切段候選框；需要時才叫出。切段候選直排、每頁最多 5 項，長文字顯示摘要，點選時仍送出完整內容。開清單時，中英切段候選會保留，並補上目前尾端音節的同音單字（許氏 `ef`／標準 `u3` 等）。純中文的 ↓ 仍保留原生詞組選字；Shift＋↓ 可開整合候選。這是開發分支功能，尚未包含於 v0.2.26 發行檔。
+平常不顯示切段候選框；需要時才叫出。切段候選直排、每頁最多 5 項，長文字顯示摘要，摘要不影響完整內容；純中文改選保留在組字區，最後 Enter 送出。開清單時，中英切段候選會保留，並補上目前尾端音節的同音單字（許氏 `ef`／標準 `u3` 等）。實驗混輸模式下，中文與中英候選統一採自有介面（每頁 5 筆、←／→ 翻頁、1–5 選當頁），不再切換到原生候選窗。中文改選後可繼續移回前字重選；底層注音與詞組仍使用 libchewing，未勾實驗時維持標準酷音操作。上述功能包含於 v0.2.27 發行檔。
 
 可試打：
 
@@ -233,7 +233,7 @@ Git 歷史保留自上游 5.1.13，基準提交 `60096e8ef49df21de6c155d7a0785a5
 
 為避免畫面反覆跳動，沿用新酷音自己的詞組範圍與組字長度，不在每個英文字母後重建整段中文，也不強行鎖死未選定字。手動選定內容的保護沿用原生選詞行為，仍需實際測試長句。自動更新改善的是選詞時機，不保證同音字永遠符合原意。
 
-本機測試 v0.2.23 時，請在目前工作目錄執行 `sudo bash install.sh`，再執行 `fcitx5 -rd` 並勾選實驗模式。此測試分支尚未發布；上方一般 clone 指令仍取已發布的 mixed-chewing 分支。
+本機更新 v0.2.27 時，請在包含安裝包的目錄執行 `sudo bash install.sh`，再執行 `fcitx5 -rd`。勾選實驗模式才使用自有混輸候選介面；上方 clone 指令固定取得本次發布的 tag。
 
 許氏短英文邊界保護：前面已有中文、剩餘按鍵可完整解成中文且不是英文前綴時，降低跨入下一音節的短英文解讀分數。例如「有沒有」不再變成「有made偶」。完整英文與空格分隔的 made 保留；其他中英同鍵歧義仍可能需要反轉或選字。
 

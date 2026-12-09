@@ -96,6 +96,41 @@ int main() {
     FCITX_ASSERT(ic->inputPanel().preedit().toString() == "有沒有") << ic->inputPanel().preedit().toString();
     expect("有沒有"); key("Return");
     reset(); type("made"); expect("made "); key("space");
+    // Shift+Down must work after Chinese has moved into native Chewing,
+    // including with experimental mixing disabled.
+    for (bool mixed : {false, true}) {
+      for (auto layout : {"Default Keyboard", "Hsu's Keyboard"}) {
+        reset(); config.setValueByPath("ExperimentalMixedDecoder", mixed ? "True" : "False");
+        config.setValueByPath("Layout", layout); engine->setConfig(config);
+        type(std::string(layout) == "Default Keyboard" ? "u3u3" : "efef");
+        key("Home");
+        const auto original = ic->inputPanel().preedit().toString();
+        const auto committedBefore = actualCommits.size();
+        FCITX_ASSERT(utf8::lengthValidated(original) == 2);
+        FCITX_ASSERT(key("Shift+Down"));
+        auto list = ic->inputPanel().candidateList();
+        FCITX_ASSERT(list && list->size() > 1);
+        FCITX_ASSERT(ic->inputPanel().preedit().toString() == original);
+        FCITX_ASSERT(actualCommits.size() == committedBefore);
+        list->candidate(1).select(ic);
+        const auto corrected = ic->inputPanel().preedit().toString();
+        FCITX_ASSERT(utf8::lengthValidated(corrected) == 2);
+        FCITX_ASSERT(corrected.substr(3) == original.substr(3));
+        expect(corrected); key("Return");
+        reset();
+        FCITX_ASSERT(!key("Shift+Down")); // Leave application shortcuts alone when empty.
+        type(std::string(layout) == "Default Keyboard" ? "u " : "e ");
+        const auto firstTone = ic->inputPanel().preedit().toString();
+        FCITX_ASSERT(!firstTone.empty());
+        const auto firstToneCommits = actualCommits.size();
+        FCITX_ASSERT(key("Shift+Down"));
+        FCITX_ASSERT(ic->inputPanel().candidateList());
+        FCITX_ASSERT(actualCommits.size() == firstToneCommits);
+        FCITX_ASSERT(ic->inputPanel().preedit().toString() == firstTone);
+      }
+    }
+    reset(); config.setValueByPath("ExperimentalMixedDecoder", "True");
+    config.setValueByPath("Layout", "Hsu's Keyboard"); engine->setConfig(config);
     // Hsu by is both English and 八. Present each text once, and replay
     // the inferred first-tone key when Chinese is explicitly selected.
     reset(); type("by"); key("Shift+Down");
@@ -106,7 +141,7 @@ int main() {
       FCITX_ASSERT(byLabels.insert(label).second);
       if (label == "八") baIndex = i;
     }
-    FCITX_ASSERT(baIndex >= 0); expect("八"); byCandidates->candidate(baIndex).select(ic);
+    FCITX_ASSERT(baIndex >= 0); expect("八"); byCandidates->candidate(baIndex).select(ic); key("Return");
     reset(); type("by"); expect("by "); key("space");
     reset(); type("by"); expect("by"); key("Control+Return");
     for (auto menuKey : {"Down", "Shift+Down"}) {
@@ -116,14 +151,14 @@ int main() {
       FCITX_ASSERT(list->candidate(0).text().toString() == "by");
       FCITX_ASSERT(list->candidate(1).text().toString() == "八");
       FCITX_ASSERT(ic->inputPanel().preedit().toString() == "by");
-      key("Down"); expect("八"); key("Return");
+      key("Down"); expect("八"); key("Return"); key("Return");
     }
     reset(); type("by"); key("Shift+Down"); key("Right"); key("Left"); key("Right");
     auto secondPage = ic->inputPanel().candidateList(); FCITX_ASSERT(secondPage);
     FCITX_ASSERT(secondPage->size() <= 5);
     const auto secondPageFirst = secondPage->candidate(0).text().toString();
     FCITX_ASSERT(secondPageFirst != "by" && secondPageFirst != "八");
-    expect(secondPageFirst); key("1");
+    expect(secondPageFirst); key("1"); key("Return");
     for (auto layout : {"Hsu's Keyboard", "Default Keyboard"}) {
       reset(); config.setValueByPath("Layout", layout); engine->setConfig(config);
       type(std::string(layout) == "Hsu's Keyboard" ? "ef" : "u3"); key("Shift+Down");
@@ -132,7 +167,7 @@ int main() {
       int chair = -1;
       for (int i = 0; i < homophones->size(); ++i)
         if (homophones->candidate(i).text().toString() == "以") chair = i;
-      FCITX_ASSERT(chair >= 0); expect("以"); homophones->candidate(chair).select(ic);
+      FCITX_ASSERT(chair >= 0); expect("以"); homophones->candidate(chair).select(ic); key("Return");
     }
     reset(); config.setValueByPath("Layout", "Hsu's Keyboard"); engine->setConfig(config);
     reset(); type("te"); key("Down");
@@ -494,8 +529,13 @@ int main() {
       expect("我coffee你"); key("Return");
     }
     reset(); config.setValueByPath("Layout", "Default Keyboard"); engine->setConfig(config);
-    reset(); type("18"); key("space");
-    FCITX_ASSERT(ic->inputPanel().preedit().toString() == "八"); key("Escape");
+    // Explicit edits above may teach another native homophone; compare
+    // automatic conversion with the same native dictionary, not a fixed glyph.
+    reset(); config.setValueByPath("ExperimentalMixedDecoder", "False"); engine->setConfig(config);
+    type("18"); key("space"); const auto nativeEight = ic->inputPanel().preedit().toString();
+    reset(); config.setValueByPath("ExperimentalMixedDecoder", "True"); engine->setConfig(config);
+    type("18"); key("space");
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == nativeEight); key("Escape");
     reset(); type("hello"); expect("hello "); key("space");
     for (auto number : {"18", "2/3", "2", "0.95"}) {
       type(number); expect(std::string(number) + " "); key("space");
@@ -631,8 +671,12 @@ int main() {
     FCITX_ASSERT(corrected.starts_with("我等等call"));
     expect(corrected); key("Return");
     reset(); type(sample); key("Down"); expect(sample); key("Control+Return");
-    reset(); type(sample); key("Down"); key("Escape");
-    FCITX_ASSERT(ic->inputPanel().preedit().empty());
+    reset(); type(sample); key("Down");
+    const auto beforeClosingMenu = ic->inputPanel().preedit().toString();
+    key("Escape");
+    FCITX_ASSERT(!ic->inputPanel().candidateList());
+    FCITX_ASSERT(ic->inputPanel().preedit().toString() == beforeClosingMenu);
+    key("Escape"); FCITX_ASSERT(ic->inputPanel().preedit().empty());
     reset(); type("ji3"); key("Down");
     FCITX_ASSERT(ic->inputPanel().candidateList()->size() > 1);
     ic->inputPanel().candidateList()->candidate(1).select(ic);
@@ -758,8 +802,16 @@ int main() {
     reset(); type("jxj"); key("Down");
     auto nativeList = ic->inputPanel().candidateList();
     int zhu = -1;
-    for (int i = 0; i < nativeList->size(); ++i)
-      if (nativeList->candidate(i).text().toString() == "註") { zhu = i; break; }
+    std::string previousHead;
+    for (int page = 0; page < 128 && zhu < 0; ++page) {
+      nativeList = ic->inputPanel().candidateList(); FCITX_ASSERT(nativeList && nativeList->size() <= 5);
+      const auto head = nativeList->candidate(0).text().toString();
+      if (head == previousHead) break;
+      previousHead = head;
+      for (int i = 0; i < nativeList->size(); ++i)
+        if (nativeList->candidate(i).text().toString() == "註") { zhu = i; break; }
+      if (zhu < 0) key("Right");
+    }
     FCITX_ASSERT(zhu >= 0);
     nativeList->candidate(zhu).select(ic); key("End");
     type("en");
@@ -950,6 +1002,38 @@ int main() {
     RawConfig savedSettings; engine->getConfig()->save(savedSettings);
     FCITX_ASSERT(*savedSettings.valueByPath("UsePersonalDictionary") == "False");
     FCITX_ASSERT(*savedSettings.valueByPath("Layout") == "Hsu's Keyboard");
+    for (auto layout : {"Hsu's Keyboard", "Default Keyboard"}) {
+      reset(); config.setValueByPath("ExperimentalMixedDecoder", "True");
+      config.setValueByPath("Layout", layout); engine->setConfig(config);
+      const bool hsu = std::string(layout) == "Hsu's Keyboard";
+      type(hsu ? "e " : "u ");
+      const auto firstWord = ic->inputPanel().preedit().toString();
+      type(hsu ? "by" : "18");
+      const auto beforeSelection = actualCommits.size();
+      key("Shift+Down");
+      auto menu = ic->inputPanel().candidateList(); FCITX_ASSERT(menu);
+      int eight = -1;
+      for (int i = 0; i < menu->size(); ++i)
+        if (menu->candidate(i).text().toString() == "八") eight = i;
+      FCITX_ASSERT(eight >= 0); menu->candidate(eight).select(ic);
+      FCITX_ASSERT(actualCommits.size() == beforeSelection);
+      FCITX_ASSERT(ic->inputPanel().preedit().toString() == firstWord + "八") << layout << " actual=" << ic->inputPanel().preedit().toString();
+      FCITX_ASSERT(ic->inputPanel().preedit().cursor() == static_cast<int>((firstWord + "八").size()));
+      key("Home"); key("Shift+Down");
+      auto previous = ic->inputPanel().candidateList(); FCITX_ASSERT(previous && previous->size() > 1);
+      FCITX_ASSERT(previous->size() <= 5 && previous->layoutHint() == CandidateLayoutHint::Vertical);
+      key("Right"); key("Left");
+      FCITX_ASSERT(actualCommits.size() == beforeSelection);
+      previous = ic->inputPanel().candidateList();
+      previous->candidate(1).select(ic);
+      const auto corrected = ic->inputPanel().preedit().toString();
+      FCITX_ASSERT(corrected.ends_with("八"));
+      FCITX_ASSERT(actualCommits.size() == beforeSelection);
+      key("End"); key("Left"); key("Shift+Down");
+      FCITX_ASSERT(ic->inputPanel().candidateList());
+      key("Escape"); expect(corrected); key("Return");
+    }
+    reset(); config.setValueByPath("Layout", "Hsu's Keyboard"); engine->setConfig(config);
     FCITX_ASSERT(actualCommits == expectedCommits);
     instance.exit();
   });

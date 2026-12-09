@@ -1,5 +1,5 @@
-混合酷音 Mixed Chewing v0.2.26
-測試分支：fix/first-tone-candidates
+混合酷音 Mixed Chewing v0.2.27
+測試分支：fix/candidate-menu-integration
 
 Linux / Fcitx 5 獨立輸入法，支援許氏與標準注音，可與原版新酷音並存。
 完整安裝、操作、詞表與限制請見 README.md；版本歷史見 CHANGELOG.md。
@@ -20,7 +20,9 @@ Astra 協助優化：
 混輸常用操作：
 - ↓ 中文選字；←／→ 在未送出的連續中文中移動游標。
 - Ctrl+Shift+Enter 中英解讀反轉，不重打；
-- Shift+↑↓ 改中英切段；Ctrl+Enter 原文送出；Tab 交回原生注音。
+- ↓／Shift+↓ 開自有候選，←／→ 翻頁、1–5 選當頁；中文確認後保留組字。
+- 清單關閉時 ←／→ 移動中文游標，Enter 送出；Esc 先關清單，再按取消。
+- Ctrl+Enter 原文送出；Tab 交回原生注音。
 - , . ? ! ; : 暫留標點，↓ 開候選，Enter 確認；Esc／退格取消。
 - 中文標點留在原生組字，可跨標點移動游標重選中文；跨英文段仍有限制。
 - 未知字串不單獨當作強英文前文；已知英文與手動英文仍保留優先。

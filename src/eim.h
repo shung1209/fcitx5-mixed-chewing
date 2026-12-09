@@ -259,6 +259,7 @@ public:
   void chooseLanguage(InputContext *ic, bool english);
   void choosePunctuation(InputContext *ic, size_t index);
   void chooseDecoded(InputContext *ic, size_t index);
+  void chooseNativeMenu(InputContext *ic, size_t index);
   void commitNativeText(InputContext *ic, const std::string &text);
 
 
@@ -291,6 +292,13 @@ private:
   bool handleDecodedKey(const InputMethodEntry &entry, KeyEvent &event);
   void updateDecoded();
   void expandDecodedCandidates();
+  bool retainDecodedChinese(InputContext *ic, const DecodeAnalysis &chosen);
+  struct NativeMenuChoice { std::string text; int category, index; };
+  std::vector<NativeMenuChoice> nativeMenuChoices_;
+  size_t nativeMenuIndex_ = 0;
+  bool openNativeMenu(InputContext *ic);
+  bool handleNativeMenuKey(KeyEvent &event);
+  void closeNativeMenu();
   std::string decodedPhoneticPreview();
   bool openDecodedChinese(const InputMethodEntry &entry, InputContext *ic, bool showCandidates = true);
   std::string decoderFrozenPrefix_, decoderSelectionRaw_, decoderSelectionPrefix_;
