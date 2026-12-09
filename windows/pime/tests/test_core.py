@@ -65,6 +65,40 @@ class CoreTests(unittest.TestCase):
             self.assertIsNone(session.space())
             self.assertEqual(session.text, expected)
 
+    def test_homophones_are_expanded_only_when_opened(self):
+        for layout, keys in (('hsu', 'ef'), ('default', 'u3')):
+            decoder = self.decoder(layout)
+            before = decoder.decode(keys)
+            session = Session(decoder)
+            for char in keys:
+                session.insert(char)
+            text = session.text
+            session.cycle(1)
+            texts = [choice['text'] for choice in session.choices]
+            for word in ('以', '已', '乙', '椅', '蟻'):
+                self.assertIn(word, texts)
+            self.assertIn(keys, texts)
+            self.assertEqual(len(texts), len(set(texts)))
+            self.assertEqual(session.text, text)
+            self.assertEqual(decoder.decode(keys), before)
+            session.selected = texts.index('椅')
+            session.show_candidates = False
+            session.cycle(1)
+            self.assertEqual(session.text, '椅')
+            self.assertEqual(session.commit(), '椅')
+            with self.assertRaises(RuntimeError):
+                decoder.candidates(keys, 0, False, len(keys) + 1)
+            self.assertFalse(decoder.lib.mc_candidates(None, b'ef', 0, 0, 2))
+
+    def test_homophones_keep_mixed_prefix_and_suffix(self):
+        decoder = self.decoder('hsu')
+        keys = 'hello efworld'
+        choices = decoder.decode(keys)
+        # Pick the Chinese syllable in the middle, retaining English on both sides.
+        expanded = decoder.candidates(keys, 0, False, len('hello '))
+        self.assertTrue(any(choice['text'] == 'hello 椅world' for choice in expanded))
+        self.assertIn(choices[0]['text'], [choice['text'] for choice in expanded])
+
     def test_boundaries_rejected_without_crash(self):
         decoder = self.decoder('hsu')
         self.assertTrue(decoder.decode(''))

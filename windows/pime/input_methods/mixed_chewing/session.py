@@ -68,6 +68,10 @@ class Session:
         if self.choices:
             if self.show_candidates:
                 self.selected = (self.selected + delta) % len(self.choices)
+            else:
+                current = self.text
+                self.choices = self.decoder.candidates(self.keys, self.prior, self.boundary, self.cursor)
+                self.selected = next((i for i, choice in enumerate(self.choices) if choice['text'] == current), 0)
             self.show_candidates = True
 
     def commit(self, raw=False, space=False):

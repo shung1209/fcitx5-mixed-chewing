@@ -116,7 +116,7 @@ class AdapterTests(unittest.TestCase):
         self.service.session = Session(self.service.decoder)
         self.type('by')
         self.service.onKeyDown(Event(key=40))
-        self.assertEqual(self.service.reply['setCandidateList'], ['by', '八'])
+        self.assertEqual(self.service.reply['setCandidateList'][:2], ['by', '八'])
         self.service.onKeyDown(Event(ord('2')))
         self.assertEqual(self.service.reply['setCommitString'], '八')
         self.assertEqual(self.service.session.keys, '')
@@ -124,6 +124,27 @@ class AdapterTests(unittest.TestCase):
         self.type('by')
         self.service.onKeyDown(Event(32))
         self.assertEqual(self.service.reply['setCommitString'], 'by ')
+
+    def test_homophone_menu_selects_another_character(self):
+        for layout, keys in (('hsu', 'ef'), ('default', 'u3')):
+            self.service._close()
+            self.service.decoder, self.service._probe_dir = self.new_decoder(layout)
+            self.service.layout = layout
+            self.service.session = Session(self.service.decoder)
+            for modifiers in ((), (16,)):
+                self.service.session.reset()
+                self.type(keys)
+                before = self.service.session.text
+                self.service.onKeyDown(Event(key=40, modifiers=modifiers))
+                menu = self.service.reply['setCandidateList']
+                self.assertIn('椅', menu)
+                self.assertIn('以', menu)
+                self.assertEqual(self.service.session.text, before)
+                index = menu.index('椅')
+                self.assertLess(index, 9)
+                self.service.onKeyDown(Event(ord(str(index + 1))))
+                self.assertEqual(self.service.reply['setCommitString'], '椅')
+                self.assertEqual(self.service.session.keys, '')
 
     def test_down_and_shift_down_open_without_changing_selection(self):
         self.service._close()
@@ -141,7 +162,7 @@ class AdapterTests(unittest.TestCase):
                 self.assertEqual(self.service.reply['setCompositionString'], before)
                 self.assertEqual(self.service.session.selected, 0)
                 if keys == 'by':
-                    self.assertEqual(texts, ['by', '八'])
+                    self.assertEqual(texts[:2], ['by', '八'])
                     self.service.onKeyDown(Event(key=40, modifiers=modifiers))
                     self.assertEqual(self.service.session.text, '八')
                     self.service.onKeyDown(Event(key=13))

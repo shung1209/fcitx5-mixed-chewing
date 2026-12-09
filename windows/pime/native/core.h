@@ -12,13 +12,20 @@ extern "C" {
 // ABI 1: UTF-8 input/output, cdecl, one non-concurrent handle per service.
 MC_API int mc_abi_version(void);
 // layout: 0 Standard, 1 Hsu. dict_dir must contain libchewing dictionaries.
-// probe_file must be a unique writable user database, never the user's native DB.
-MC_API void *mc_create(const char *dict_dir, const char *probe_file, int layout);
+// probe_file must be a unique writable user database, never the user's native
+// DB.
+MC_API void *mc_create(const char *dict_dir, const char *probe_file,
+                       int layout);
 MC_API void mc_destroy(void *handle);
 // prior: 0 neutral, 1 English, 2 Chinese; boundary: explicit word boundary.
 // Returns owned UTF-8 JSON; mc_free must release it. NULL means failure.
 MC_API char *mc_decode(void *handle, const char *keys, int prior, int boundary);
-MC_API int mc_prefer_first_tone(void *handle, const char *keys, int prior, int boundary);
+MC_API int mc_prefer_first_tone(void *handle, const char *keys, int prior,
+                                int boundary);
+// Expand the Chinese syllable at the raw-key cursor only when opening
+// selection.
+MC_API char *mc_candidates(void *handle, const char *keys, int prior,
+                           int boundary, int cursor);
 MC_API void mc_free(char *result);
 #ifdef __cplusplus
 }

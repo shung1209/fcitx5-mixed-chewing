@@ -24,6 +24,8 @@ class Decoder:
             self.lib.mc_destroy.restype = None
             self.lib.mc_decode.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int, ctypes.c_int]
             self.lib.mc_decode.restype = ctypes.c_void_p
+            self.lib.mc_candidates.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int, ctypes.c_int, ctypes.c_int]
+            self.lib.mc_candidates.restype = ctypes.c_void_p
             self.lib.mc_free.argtypes = [ctypes.c_void_p]
             self.lib.mc_free.restype = None
             self.lib.mc_prefer_first_tone.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int, ctypes.c_int]
@@ -44,6 +46,18 @@ class Decoder:
         ptr = self.lib.mc_decode(self.handle, encoded, prior, boundary)
         if not ptr:
             raise RuntimeError('Decoder rejected input')
+        try:
+            return json.loads(ctypes.string_at(ptr).decode('utf-8'))
+        finally:
+            self.lib.mc_free(ptr)
+
+    def candidates(self, keys, prior, boundary, cursor):
+        encoded = keys.encode('ascii')
+        if len(encoded) > 128 or any(c < 32 or c > 126 for c in encoded):
+            raise RuntimeError('Decoder requires at most 128 printable ASCII keys')
+        ptr = self.lib.mc_candidates(self.handle, encoded, prior, boundary, cursor)
+        if not ptr:
+            raise RuntimeError('Decoder rejected candidate request')
         try:
             return json.loads(ctypes.string_at(ptr).decode('utf-8'))
         finally:
