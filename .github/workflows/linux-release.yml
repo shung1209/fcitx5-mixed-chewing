@@ -25,7 +25,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bundle=fcitx5-mixed-chewing-v0.2.27-linux-x86_64
+          bundle=fcitx5-mixed-chewing-v0.2.28-linux-x86_64
           mkdir -p "release/$bundle/package"
           DESTDIR="$PWD/release/$bundle/package" cmake --install build
           cp install.sh uninstall.sh README.md README.txt CHANGELOG.md "release/$bundle/"
@@ -43,9 +43,9 @@ jobs:
           sha256sum "$bundle.tar.gz" > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: linux-v0.2.27
+          name: linux-v0.2.28
           path: |
-            release/fcitx5-mixed-chewing-v0.2.27-linux-x86_64.tar.gz
+            release/fcitx5-mixed-chewing-v0.2.28-linux-x86_64.tar.gz
             release/SHA256SUMS.txt
             release/test-results-linux.txt
           if-no-files-found: error
@@ -58,18 +58,18 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: linux-v0.2.27
+          name: linux-v0.2.28
           path: release-assets
       - name: Publish requested Linux prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
-          gh release create v0.2.27
+          gh release create v0.2.28
           --repo "$GITHUB_REPOSITORY"
           --target "$GITHUB_SHA"
           --prerelease
-          --title "Linux 混合酷音 v0.2.27"
-          --notes-file release-notes/v0.2.27.md
-          release-assets/fcitx5-mixed-chewing-v0.2.27-linux-x86_64.tar.gz
+          --title "Linux 混合酷音 v0.2.28"
+          --notes-file release-notes/v0.2.28.md
+          release-assets/fcitx5-mixed-chewing-v0.2.28-linux-x86_64.tar.gz
           release-assets/SHA256SUMS.txt
           release-assets/test-results-linux.txt

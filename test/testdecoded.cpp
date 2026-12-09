@@ -1034,6 +1034,29 @@ int main() {
       key("Escape"); expect(corrected); key("Return");
     }
     reset(); config.setValueByPath("Layout", "Hsu's Keyboard"); engine->setConfig(config);
+    for (auto layout : {"Hsu's Keyboard", "Default Keyboard"}) {
+      for (auto openKey : {"Down", "Shift+Down"}) {
+        reset(); config.setValueByPath("ExperimentalMixedDecoder", "True");
+        config.setValueByPath("Layout", layout); engine->setConfig(config);
+        const std::string raw = std::string(layout) == "Hsu's Keyboard" ? "tem" : "wu0";
+        type(raw); key("space"); // Complete first tone and enter native Chinese.
+        const auto chinese = ic->inputPanel().preedit().toString();
+        FCITX_ASSERT(utf8::lengthValidated(chinese) == 1);
+        key("Home");
+        const auto beforeEnglish = actualCommits.size();
+        key(openKey);
+        auto menu = ic->inputPanel().candidateList(); FCITX_ASSERT(menu && menu->size() <= 5);
+        int english = -1;
+        for (int i = 0; i < menu->size(); ++i)
+          if (menu->candidate(i).text().toString() == raw) english = i;
+        FCITX_ASSERT(english >= 0) << layout << " missing=" << raw;
+        menu->candidate(english).select(ic);
+        FCITX_ASSERT(actualCommits.size() == beforeEnglish);
+        FCITX_ASSERT(!ic->inputPanel().candidateList());
+        FCITX_ASSERT(ic->inputPanel().preedit().toString() == raw);
+        expect(raw + " "); key("space");
+      }
+    }
     FCITX_ASSERT(actualCommits == expectedCommits);
     instance.exit();
   });

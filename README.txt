@@ -1,4 +1,4 @@
-混合酷音 Mixed Chewing v0.2.27
+混合酷音 Mixed Chewing v0.2.28
 測試分支：fix/candidate-menu-integration
 
 Linux / Fcitx 5 獨立輸入法，支援許氏與標準注音，可與原版新酷音並存。

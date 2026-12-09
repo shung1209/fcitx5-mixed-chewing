@@ -872,6 +872,16 @@ bool MixedChewingEngine::openNativeMenu(InputContext *ic) {
     ++category;
   } while (category < 128);
   chewing_cand_list_first(ctx);
+  // The Chinese buffer still has its original mixed-input keys. Keep that
+  // English interpretation on the first page, instead of hiding it among
+  // hundreds of homophones or requiring a separate shortcut.
+  const auto rendered = decoderFrozenPrefix_ + safeMixedChewing_buffer_String(ctx);
+  if (!decoderSelectionRaw_.empty() &&
+      utf8::lengthValidated(decoderSelectionPrefix_) < utf8::lengthValidated(rendered) &&
+      seen.insert(decoderSelectionRaw_).second) {
+    nativeMenuChoices_.insert(nativeMenuChoices_.begin() + std::min<size_t>(4, nativeMenuChoices_.size()),
+                              {decoderSelectionRaw_, -1, -1});
+  }
   if (nativeMenuChoices_.empty()) { closeNativeMenu(); return false; }
   updateUI(ic);
   return true;
@@ -880,6 +890,12 @@ bool MixedChewingEngine::openNativeMenu(InputContext *ic) {
 void MixedChewingEngine::chooseNativeMenu(InputContext *ic, size_t index) {
   if (index >= nativeMenuChoices_.size()) return;
   const auto choice = nativeMenuChoices_[index];
+  if (choice.category < 0) {
+    closeNativeMenu();
+    KeyEvent reverse(ic, Key(FcitxKey_Return, KeyStates(KeyState::Ctrl) | KeyState::Shift));
+    reverseDecodedLanguage(reverse);
+    return;
+  }
   auto *ctx = context_.get();
   chewing_cand_list_first(ctx);
   for (int i = 0; i < choice.category; ++i) chewing_cand_list_next(ctx);
@@ -1200,7 +1216,11 @@ bool MixedChewingEngine::handleDecodedKey(const InputMethodEntry &entry, KeyEven
   }
   if (key.check(FcitxKey_BackSpace) || key.check(FcitxKey_Delete) || key.isCursorMove()) {
     decoderLiveChinese_ = false;
-    decoderSelectionRaw_.clear(); decoderSelectionPrefix_.clear();
+    // Moving the caret does not change the source keys. Actual editing
+    // invalidates them, so an English alternative can never use stale input.
+    if (!key.isCursorMove()) {
+      decoderSelectionRaw_.clear(); decoderSelectionPrefix_.clear();
+    }
   }
   if (!decoderKeys_.empty() &&
       (key.check(FcitxKey_Up, KeyState::Shift) || key.check(FcitxKey_Down, KeyState::Shift))) {
@@ -2158,8 +2178,11 @@ void MixedChewingEngine::updateUI(InputContext *ic) {
     menu->setLayoutHint(CandidateLayoutHint::Vertical);
     menu->setPageSize(5);
     menu->setSelectionKey({Key(FcitxKey_1), Key(FcitxKey_2), Key(FcitxKey_3), Key(FcitxKey_4), Key(FcitxKey_5)});
-    for (size_t i = 0; i < nativeMenuChoices_.size(); ++i)
-      menu->append<NativeMenuCandidateWord>(this, i, nativeMenuChoices_[i].text);
+    for (size_t i = 0; i < nativeMenuChoices_.size(); ++i) {
+      const auto &choice = nativeMenuChoices_[i];
+      menu->append<NativeMenuCandidateWord>(this, i,
+          choice.category < 0 ? compactDecodedCandidate(choice.text, {}) : choice.text);
+    }
     menu->setPage(nativeMenuIndex_ / 5);
     menu->setCursorIndex(nativeMenuIndex_ % 5);
     ic->inputPanel().setCandidateList(std::move(menu));
