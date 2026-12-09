@@ -1044,9 +1044,10 @@ bool MixedChewingEngine::handleDecodedKey(const InputMethodEntry &entry, KeyEven
     }
   }
   if (decoderMenuVisible_ && !decoderChoices_.empty()) {
-    if (key.check(FcitxKey_Page_Up) || key.check(FcitxKey_Page_Down)) {
+    if (key.check(FcitxKey_Page_Up) || key.check(FcitxKey_Page_Down) ||
+        key.check(FcitxKey_Left) || key.check(FcitxKey_Right)) {
       const size_t page = decoderIndex_ / 5, last = (decoderChoices_.size() - 1) / 5;
-      decoderIndex_ = (key.check(FcitxKey_Page_Down) ? std::min(page + 1, last) : (page ? page - 1 : 0)) * 5;
+      decoderIndex_ = ((key.check(FcitxKey_Page_Down) || key.check(FcitxKey_Right)) ? std::min(page + 1, last) : (page ? page - 1 : 0)) * 5;
       updateUI(ic); event.filterAndAccept(); return true;
     }
     const KeyList selectionKeys{Key(FcitxKey_1), Key(FcitxKey_2), Key(FcitxKey_3), Key(FcitxKey_4), Key(FcitxKey_5)};

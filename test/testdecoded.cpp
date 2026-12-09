@@ -118,7 +118,7 @@ int main() {
       FCITX_ASSERT(ic->inputPanel().preedit().toString() == "by");
       key("Down"); expect("八"); key("Return");
     }
-    reset(); type("by"); key("Shift+Down"); key("Page_Down");
+    reset(); type("by"); key("Shift+Down"); key("Right"); key("Left"); key("Right");
     auto secondPage = ic->inputPanel().candidateList(); FCITX_ASSERT(secondPage);
     FCITX_ASSERT(secondPage->size() <= 5);
     const auto secondPageFirst = secondPage->candidate(0).text().toString();
