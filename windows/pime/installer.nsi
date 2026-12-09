@@ -13,16 +13,16 @@ Unicode true
 !ifndef OUTPUT
   !error "OUTPUT must name the setup EXE"
 !endif
-Name "混合酷音 PIME 0.1.0 Preview 2"
+Name "混合酷音 PIME 0.1.0 Preview 3"
 OutFile "${OUTPUT}"
 InstallDir "$PROGRAMFILES32\PIME"
 RequestExecutionLevel admin
 SetCompressor /SOLID lzma
 Icon "input_methods\mixed_chewing\icon.ico"
-VIProductVersion "0.1.0.2"
+VIProductVersion "0.1.0.3"
 VIAddVersionKey "ProductName" "Mixed Chewing PIME Preview"
 VIAddVersionKey "FileDescription" "Mixed Chewing PIME extension installer"
-VIAddVersionKey "FileVersion" "0.1.0.2"
+VIAddVersionKey "FileVersion" "0.1.0.3"
 VIAddVersionKey "LegalCopyright" "Distributed under LGPL-2.1-or-later"
 !define MUI_WELCOMEPAGE_TEXT "安裝混合酷音測試版，或更新已安裝的混合酷音。需要先安裝 PIME；原版新酷音與個人設定會保留。$\r$\n$\r$\n更新前請先完成組字，並關閉使用 PIME 的應用程式。若檔案仍被占用，安裝會停止並保留舊版。"
 !insertmacro MUI_PAGE_WELCOME

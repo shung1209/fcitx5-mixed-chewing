@@ -5,9 +5,9 @@
 | 平台 | 版本與分支 | 狀態與說明 |
 | --- | --- | --- |
 | Linux／Fcitx 5 | v0.2.26；獨立 Linux 發布分支 | [Linux 安裝](#安裝)、[版本紀錄](CHANGELOG.md) |
-| Windows／PIME | v0.1.0 Preview 2；`feature/pime-extension` | [安裝與設定](windows/pime/README.md)、[測試與已知限制](windows/pime/TESTING.md) |
+| Windows／PIME | v0.1.0 Preview 3；`feature/pime-extension` | [安裝與設定](windows/pime/README.md)、[測試與已知限制](windows/pime/TESTING.md) |
 
-Windows x86 建置與核心測試已通過；2026-12-08 使用者回報已在 WinBoat 安裝並可輸入，持續測試中。PIME 版尚未與 Linux 功能對等，未合併進 `mixed-chewing`，以 [PIME 預先發行版](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.2) 提供 EXE 安裝檔，尚非正式穩定版。**以下操作與設定皆為 Linux 版**；Windows 請閱讀上方獨立文件。
+Windows x86 建置與核心測試已通過；2026-12-08 使用者回報已在 WinBoat 安裝並可輸入，持續測試中。PIME 版尚未與 Linux 功能對等，未合併進 `mixed-chewing`，以 [PIME 預先發行版](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.3) 提供 EXE 安裝檔，尚非正式穩定版。**以下操作與設定皆為 Linux 版**；Windows 請閱讀上方獨立文件。
 
 一聲判斷：無英文前文時，只有大型字典收錄的低優先短詞，若也是合法注音音節，按空白可優先完成中文（例如許氏 `gk` →「剛」）。日常詞表及常用短詞受保護；獨立 `my` 保留英文，在連續中文組字中則可完成「ㄇㄚ」。英文前文、大寫起首與 Ctrl＋Enter 仍可保留英文。這是詞表分層規則，並非統計語料詞頻模型。
 
@@ -234,7 +234,7 @@ Git 歷史保留自上游 5.1.13，基準提交 `60096e8ef49df21de6c155d7a0785a5
 
 為避免畫面反覆跳動，沿用新酷音自己的詞組範圍與組字長度，不在每個英文字母後重建整段中文，也不強行鎖死未選定字。手動選定內容的保護沿用原生選詞行為，仍需實際測試長句。自動更新改善的是選詞時機，不保證同音字永遠符合原意。
 
-Linux v0.2.26 請使用該 tag 或 Linux 安裝包；Windows 請使用獨立 PIME Preview 2 安裝程式。兩者維持不同分支，不將 PIME 平台接口合併回 Linux。
+Linux v0.2.26 請使用該 tag 或 Linux 安裝包；Windows 請使用獨立 PIME Preview 3 安裝程式。兩者維持不同分支，不將 PIME 平台接口合併回 Linux。
 
 許氏短英文邊界保護：前面已有中文、剩餘按鍵可完整解成中文且不是英文前綴時，降低跨入下一音節的短英文解讀分數。例如「有沒有」不再變成「有made偶」。完整英文與空格分隔的 made 保留；其他中英同鍵歧義仍可能需要反轉或選字。
 
