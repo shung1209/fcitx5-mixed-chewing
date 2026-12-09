@@ -11,6 +11,7 @@ from .native import Decoder
 from .session import Session
 
 BACK, TAB, ENTER, ESC, SPACE = 8, 9, 13, 27, 32
+PAGE_UP, PAGE_DOWN = 33, 34
 HOME, END, LEFT, UP, RIGHT, DOWN, DELETE = 36, 35, 37, 38, 39, 40, 46
 
 
@@ -111,8 +112,9 @@ class MixedChewingTextService(TextService):
         cursor = s.text_cursor if s else 0
         # TSF positions count UTF-16 code units, Python counts code points.
         self.setCompositionCursor(len(text[:cursor].encode('utf-16-le')) // 2)
-        self.setCandidateList([c['text'] for c in s.choices] if s and s.show_candidates else [])
-        self.setCandidateCursor(s.selected if s else 0)
+        self.setCandidateList([c['text'] for c in s.choices[s.page_start:s.page_start + s.PAGE_SIZE]]
+                              if s and s.show_candidates else [])
+        self.setCandidateCursor(s.selected % s.PAGE_SIZE if s else 0)
         self.setShowCandidates(bool(s and s.show_candidates))
 
     def filterKeyDown(self, event):
@@ -124,6 +126,8 @@ class MixedChewingTextService(TextService):
             return True
         if event.isKeyDown(17):
             return bool(self.session.keys and event.keyCode == ENTER)
+        if self.session.show_candidates and event.keyCode in (PAGE_UP, PAGE_DOWN):
+            return True
         if self.session.keys and event.keyCode in (BACK, DELETE, TAB, ENTER, ESC, HOME, END, LEFT, RIGHT, UP, DOWN):
             return True
         return 32 <= event.charCode <= 126
@@ -157,11 +161,15 @@ class MixedChewingTextService(TextService):
             s.show_candidates = False
         elif key in (BACK, DELETE):
             s.erase(key == BACK)
+        elif key in (PAGE_UP, PAGE_DOWN) and s.show_candidates:
+            s.page(-1 if key == PAGE_UP else 1)
         elif key in (DOWN, UP, TAB):
             s.cycle(-1 if key == UP else 1)
-        elif s.show_candidates and 49 <= event.charCode <= 57 and event.charCode - 49 < len(s.choices):
-            s.selected = event.charCode - 49
-            self.setCommitString(s.commit())
+        elif s.show_candidates and 49 <= event.charCode <= 57:
+            offset = event.charCode - 49
+            if offset < s.PAGE_SIZE and s.page_start + offset < len(s.choices):
+                s.selected = s.page_start + offset
+                self.setCommitString(s.commit())
         else:
             if not s.insert(chr(event.charCode)):
                 self.showMessage('Composition limit reached; press Enter to commit.', 3)

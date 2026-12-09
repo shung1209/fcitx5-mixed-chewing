@@ -9,8 +9,6 @@ namespace {
 struct Core {
   fcitx::EnglishLexicon lexicon;
   std::unique_ptr<fcitx::MixedDecoder> decoder;
-  std::unique_ptr<ChewingContext, decltype(&chewing_delete)> selection{
-      nullptr, chewing_delete};
 };
 fcitx::DecodeLanguage language(int n) {
   return n == 1   ? fcitx::DecodeLanguage::English
@@ -82,17 +80,6 @@ void *mc_create(const char *dict, const char *probe, int layout) {
       return nullptr;
     core->decoder = std::make_unique<fcitx::MixedDecoder>(ctx, core->lexicon);
     core->decoder->layout(layout == 1);
-    const std::string selectionFile = std::string(probe) + "-candidates";
-    core->selection.reset(chewing_new2(dict && *dict ? dict : nullptr,
-                                       selectionFile.c_str(), nullptr,
-                                       nullptr));
-    if (!core->selection)
-      return nullptr;
-    chewing_set_KBType(
-        core->selection.get(),
-        chewing_KBStr2Num(layout == 1 ? "KB_HSU" : "KB_DEFAULT"));
-    chewing_set_autoLearn(core->selection.get(), 0);
-    chewing_set_phraseChoiceRearward(core->selection.get(), 0);
     return core.release();
   } catch (...) {
     return nullptr;
@@ -132,56 +119,7 @@ char *mc_candidates(void *handle, const char *keys, int prior, int boundary,
     auto &core = *static_cast<Core *>(handle);
     auto choices =
         core.decoder->candidates(keys, language(prior), boundary != 0);
-    std::vector<fcitx::DecodeAnalysis> expanded;
-    for (const auto &base : choices) {
-      expanded.push_back(base);
-      size_t offset = 0, target = base.segments.size();
-      for (size_t i = 0; i < base.segments.size(); ++i) {
-        const auto &part = base.segments[i];
-        const size_t end = offset + part.keys.size();
-        if (part.language == fcitx::DecodeLanguage::Chinese &&
-            ((static_cast<size_t>(cursor) >= offset &&
-              static_cast<size_t>(cursor) < end) ||
-             (static_cast<size_t>(cursor) == std::strlen(keys) &&
-              i + 1 == base.segments.size()))) {
-          target = i;
-          break;
-        }
-        offset = end;
-      }
-      if (target != base.segments.size()) {
-        auto *ctx = core.selection.get();
-        chewing_Reset(ctx);
-        bool validReading = true;
-        for (unsigned char c : base.segments[target].keys) {
-          if (c == ' ')
-            chewing_handle_Space(ctx);
-          else
-            chewing_handle_Default(ctx, c);
-          if (chewing_keystroke_CheckIgnore(ctx) || chewing_commit_Check(ctx)) {
-            validReading = false;
-            break;
-          }
-        }
-        if (validReading && !chewing_bopomofo_Check(ctx) &&
-            chewing_buffer_Len(ctx) == 1) {
-          chewing_handle_Home(ctx);
-          chewing_cand_open(ctx);
-          chewing_cand_Enumerate(ctx);
-          while (chewing_cand_hasNext(ctx)) {
-            const char *word = chewing_cand_String_static(ctx);
-            if (!word || fcitx::utf8::lengthValidated(word) != 1)
-              continue;
-            auto alternative = base;
-            alternative.segments[target].text = word;
-            expanded.push_back(std::move(alternative));
-          }
-          chewing_cand_close(ctx);
-        }
-      }
-    }
-    fcitx::MixedDecoder::deduplicateCandidates(expanded);
-    return serialize(expanded);
+    return serialize(core.decoder->selectionCandidates(choices, static_cast<size_t>(cursor), std::strlen(keys)));
   } catch (...) {
     return nullptr;
   }

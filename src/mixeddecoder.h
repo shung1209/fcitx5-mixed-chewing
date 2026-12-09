@@ -508,6 +508,60 @@ public:
     return choices;
   }
 
+  // Expand only an explicitly opened menu; automatic ranking stays unchanged.
+  std::vector<DecodeAnalysis> selectionCandidates(const std::vector<DecodeAnalysis> &choices,
+                                                 size_t cursor, size_t keyLength) {
+    auto expanded = choices;
+    for (const auto &base : choices) {
+      size_t offset = 0, target = base.segments.size();
+      for (size_t i = 0; i < base.segments.size(); ++i) {
+        const auto &part = base.segments[i];
+        const size_t end = offset + part.keys.size();
+        if (part.language == fcitx::DecodeLanguage::Chinese &&
+            ((static_cast<size_t>(cursor) >= offset &&
+              static_cast<size_t>(cursor) < end) ||
+             (cursor == keyLength &&
+              i + 1 == base.segments.size()))) {
+          target = i;
+          break;
+        }
+        offset = end;
+      }
+      if (target != base.segments.size()) {
+        auto *ctx = probe_.get();
+        chewing_Reset(ctx);
+        bool validReading = true;
+        for (unsigned char c : base.segments[target].keys) {
+          if (c == ' ')
+            chewing_handle_Space(ctx);
+          else
+            chewing_handle_Default(ctx, c);
+          if (chewing_keystroke_CheckIgnore(ctx) || chewing_commit_Check(ctx)) {
+            validReading = false;
+            break;
+          }
+        }
+        if (validReading && !chewing_bopomofo_Check(ctx) &&
+            chewing_buffer_Len(ctx) == 1) {
+          chewing_handle_Home(ctx);
+          chewing_cand_open(ctx);
+          chewing_cand_Enumerate(ctx);
+          while (chewing_cand_hasNext(ctx)) {
+            const char *word = chewing_cand_String_static(ctx);
+            if (!word || fcitx::utf8::lengthValidated(std::string_view(word)) != 1)
+              continue;
+            auto alternative = base;
+            alternative.segments[target].text = word;
+            expanded.push_back(std::move(alternative));
+          }
+          chewing_cand_close(ctx);
+        }
+      }
+    }
+    fcitx::MixedDecoder::deduplicateCandidates(expanded);
+    return expanded;
+  }
+
 private:
   bool listedEnglishWord(const std::string &word) const {
     return (word.size() > 1 || word == "a" || word == "I") &&

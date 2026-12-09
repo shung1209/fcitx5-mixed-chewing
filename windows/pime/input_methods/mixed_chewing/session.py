@@ -4,6 +4,8 @@
 
 
 class Session:
+    PAGE_SIZE = 5
+
     def __init__(self, decoder):
         self.decoder = decoder
         self.reset()
@@ -73,6 +75,16 @@ class Session:
                 self.choices = self.decoder.candidates(self.keys, self.prior, self.boundary, self.cursor)
                 self.selected = next((i for i, choice in enumerate(self.choices) if choice['text'] == current), 0)
             self.show_candidates = True
+
+    @property
+    def page_start(self):
+        return (self.selected // self.PAGE_SIZE) * self.PAGE_SIZE
+
+    def page(self, delta):
+        if self.show_candidates and self.choices:
+            last_page = (len(self.choices) - 1) // self.PAGE_SIZE
+            page = max(0, min(last_page, self.selected // self.PAGE_SIZE + delta))
+            self.selected = page * self.PAGE_SIZE
 
     def commit(self, raw=False, space=False):
         text = self.keys if raw else self.text

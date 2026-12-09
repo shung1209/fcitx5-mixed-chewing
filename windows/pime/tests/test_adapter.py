@@ -137,14 +137,35 @@ class AdapterTests(unittest.TestCase):
                 before = self.service.session.text
                 self.service.onKeyDown(Event(key=40, modifiers=modifiers))
                 menu = self.service.reply['setCandidateList']
-                self.assertIn('椅', menu)
+                self.assertIn('乙', menu)
                 self.assertIn('以', menu)
                 self.assertEqual(self.service.session.text, before)
-                index = menu.index('椅')
+                index = menu.index('乙')
                 self.assertLess(index, 9)
                 self.service.onKeyDown(Event(ord(str(index + 1))))
-                self.assertEqual(self.service.reply['setCommitString'], '椅')
+                self.assertEqual(self.service.reply['setCommitString'], '乙')
                 self.assertEqual(self.service.session.keys, '')
+
+    def test_candidate_pages_are_short_and_numbers_follow_the_visible_page(self):
+        self.service._close()
+        self.service.decoder, self.service._probe_dir = self.new_decoder('hsu')
+        self.service.layout = 'hsu'
+        self.service.session = Session(self.service.decoder)
+        self.type('ef')
+        self.service.onKeyDown(Event(key=40))
+        self.assertEqual(len(self.service.reply['setCandidateList']), 5)
+        first = self.service.reply['setCandidateList'][:]
+        self.assertTrue(self.service.filterKeyDown(Event(key=34)))
+        self.service.onKeyDown(Event(key=34))
+        second = self.service.reply['setCandidateList'][:]
+        self.assertLessEqual(len(second), 5)
+        self.assertNotEqual(first, second)
+        self.assertEqual(self.service.reply['setCandidateCursor'], 0)
+        self.service.onKeyDown(Event(key=33))
+        self.assertEqual(self.service.reply['setCandidateList'], first)
+        self.service.onKeyDown(Event(key=34))
+        self.service.onKeyDown(Event(ord('1')))
+        self.assertEqual(self.service.reply['setCommitString'], second[0])
 
     def test_down_and_shift_down_open_without_changing_selection(self):
         self.service._close()
