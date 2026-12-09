@@ -818,8 +818,17 @@ void MixedChewingEngine::updateDecoded() {
   MixedDecoder::deduplicateCandidates(decoderChoices_);
 }
 
+void MixedChewingEngine::expandDecodedCandidates() {
+  if (!decoder_ || decoderKeys_.size() > 128 || decoderChoices_.empty()) return;
+  const auto selected = decoderChoices_[decoderIndex_].text();
+  decoderChoices_ = decoder_->selectionCandidates(decoderChoices_, decoderKeys_.size(), decoderKeys_.size());
+  decoderIndex_ = 0;
+  for (size_t i = 0; i < decoderChoices_.size(); ++i)
+    if (decoderChoices_[i].text() == selected) { decoderIndex_ = i; break; }
+}
+
 std::string MixedChewingEngine::decodedPhoneticPreview() {
-  if (!decoder_ || decoderIndex_ != 0 || decoderKeys_.empty() || rankedLanguage_ != DecodeLanguage::Neutral) return {};
+  if (decoderMenuVisible_ || !decoder_ || decoderIndex_ != 0 || decoderKeys_.empty() || rankedLanguage_ != DecodeLanguage::Neutral) return {};
   if (!chewing_buffer_Check(context_.get()) && decoderPrior_ != DecodeLanguage::Chinese) return {};
   if (decoderWordBoundary_ && !decoderChineseBoundary_ && decoderKeys_.size() > 1 &&
       englishLexicon_.isListedWord(decoderKeys_)) return {};
@@ -843,7 +852,7 @@ void MixedChewingEngine::commitDecoded(InputContext *ic, bool space, bool raw, b
       ? DecodeLanguage::Neutral : decoderPrior_;
   const bool numberInEnglish = decoderPrior_ == DecodeLanguage::English && decoderEnglishStrong_ &&
       decoder_->numberLiteral(decoderKeys_);
-  const bool firstTone = (space || decoderPrior_ == DecodeLanguage::Chinese) && !raw && decoderIndex_ == 0 && rankedLanguage_ != DecodeLanguage::English && !numberInEnglish &&
+  const bool firstTone = !decoderMenuVisible_ && (space || decoderPrior_ == DecodeLanguage::Chinese) && !raw && decoderIndex_ == 0 && rankedLanguage_ != DecodeLanguage::English && !numberInEnglish &&
       decoder_->preferFirstTone(decoderKeys_, tonePrior, decoderWordBoundary_ && !decoderChineseBoundary_ &&
           !(decoderPrior_ == DecodeLanguage::English && !decoderEnglishStrong_));
   if (firstTone) {
@@ -865,7 +874,7 @@ void MixedChewingEngine::commitDecoded(InputContext *ic, bool space, bool raw, b
     updateUI(ic);
     return;
   }
-  if (space && decoderIndex_ == 0 && !raw && rankedLanguage_ == DecodeLanguage::Neutral && decoderKeys_.size() < 128) {
+  if (!decoderMenuVisible_ && space && decoderIndex_ == 0 && !raw && rankedLanguage_ == DecodeLanguage::Neutral && decoderKeys_.size() < 128) {
     // Let the physical space participate before deciding the language. A
     // multi-syllable Chinese tail may be incomplete until this key arrives.
     auto boundaryChoices = decoder_->candidates(decoderKeys_ + " ", decoderPrior_, decoderWordBoundary_);
@@ -910,7 +919,7 @@ void MixedChewingEngine::commitDecoded(InputContext *ic, bool space, bool raw, b
         return segment.language == DecodeLanguage::Chinese ||
                (segment.language == DecodeLanguage::Separator && segment.keys == " ");
       });
-  if (!raw && onlyChinese) {
+  if (!raw && onlyChinese && !decoderMenuVisible_) {
     manualLanguage_ = DecodeLanguage::Neutral;
     auto *entry = instance_->inputMethodEntry(ic);
     if (!entry) return;
@@ -1034,12 +1043,27 @@ bool MixedChewingEngine::handleDecodedKey(const InputMethodEntry &entry, KeyEven
       updateUI(ic); event.filterAndAccept(); return true;
     }
   }
+  if (decoderMenuVisible_ && !decoderChoices_.empty()) {
+    if (key.check(FcitxKey_Page_Up) || key.check(FcitxKey_Page_Down)) {
+      const size_t page = decoderIndex_ / 5, last = (decoderChoices_.size() - 1) / 5;
+      decoderIndex_ = (key.check(FcitxKey_Page_Down) ? std::min(page + 1, last) : (page ? page - 1 : 0)) * 5;
+      updateUI(ic); event.filterAndAccept(); return true;
+    }
+    const KeyList selectionKeys{Key(FcitxKey_1), Key(FcitxKey_2), Key(FcitxKey_3), Key(FcitxKey_4), Key(FcitxKey_5)};
+    const int offset = key.keyListIndex(selectionKeys);
+    if (offset >= 0) {
+      const size_t index = (decoderIndex_ / 5) * 5 + offset;
+      if (index < decoderChoices_.size()) chooseDecoded(ic, index);
+      event.filterAndAccept(); return true;
+    }
+  }
   if (key.check(FcitxKey_BackSpace) || key.check(FcitxKey_Delete) || key.isCursorMove()) {
     decoderLiveChinese_ = false;
     decoderSelectionRaw_.clear(); decoderSelectionPrefix_.clear();
   }
   if (!decoderKeys_.empty() &&
       (key.check(FcitxKey_Up, KeyState::Shift) || key.check(FcitxKey_Down, KeyState::Shift))) {
+    if (!decoderMenuVisible_) expandDecodedCandidates();
     const auto count = decoderChoices_.size();
     const bool alreadyVisible = decoderMenuVisible_;
     decoderMenuVisible_ = true;
@@ -1098,6 +1122,7 @@ bool MixedChewingEngine::handleDecodedKey(const InputMethodEntry &entry, KeyEven
     if (!literalBest && !decoderMenuVisible_ && openDecodedChinese(entry, ic)) {
       event.filterAndAccept(); return true;
     }
+    if (!decoderMenuVisible_) expandDecodedCandidates();
     const auto count = decoderChoices_.size();
     const bool alreadyVisible = decoderMenuVisible_;
     decoderMenuVisible_ = true;
@@ -1946,6 +1971,7 @@ void MixedChewingEngine::updateUI(InputContext *ic) {
     auto candidates = std::make_unique<CommonCandidateList>();
     candidates->setLayoutHint(CandidateLayoutHint::Vertical);
     candidates->setPageSize(5);
+    candidates->setSelectionKey({Key(FcitxKey_1), Key(FcitxKey_2), Key(FcitxKey_3), Key(FcitxKey_4), Key(FcitxKey_5)});
     const auto reference = decoderChoices_.front().text();
     for (size_t i = 0; i < decoderChoices_.size(); ++i) {
       const auto &choice = decoderChoices_[i];

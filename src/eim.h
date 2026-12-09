@@ -290,6 +290,7 @@ private:
   TrackableObjectReference<InputContext> terminalChineseContext_;
   bool handleDecodedKey(const InputMethodEntry &entry, KeyEvent &event);
   void updateDecoded();
+  void expandDecodedCandidates();
   std::string decodedPhoneticPreview();
   bool openDecodedChinese(const InputMethodEntry &entry, InputContext *ic, bool showCandidates = true);
   std::string decoderFrozenPrefix_, decoderSelectionRaw_, decoderSelectionPrefix_;

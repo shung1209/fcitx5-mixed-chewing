@@ -36,6 +36,17 @@ int main(int argc, char **argv) {
       if (!texts.contains(keys)) return 8; // Raw text remains recoverable.
     }
   }
+  for (bool hsu : {true, false}) {
+    decoder.layout(hsu);
+    const std::string keys = hsu ? "ef" : "u3";
+    const auto before = decoder.candidates(keys, fcitx::DecodeLanguage::Neutral);
+    const auto menu = decoder.selectionCandidates(before, keys.size(), keys.size());
+    std::set<std::string> seen;
+    for (const auto &choice : menu) if (!seen.insert(choice.text()).second) return 11;
+    for (const auto *word : {"以", "已", "乙", "椅", "蟻"}) if (!seen.contains(word)) return 12;
+    if (menu.front().text() != before.front().text() || !seen.contains(keys)) return 13;
+    if (decoder.candidates(keys, fcitx::DecodeLanguage::Neutral).front().text() != before.front().text()) return 14;
+  }
   std::vector<std::string> keysToCheck = {"te", "my", "by", "is", "to", "in", "am", "an", "at", "as", "be", "he", "we", "go", "no", "of", "on", "or", "so", "up", "us", "me", "it", "if", "do", "hi", "ok", "bed", "the", "and", "for", "are", "you", "not", "but"};
   for (char a = 'a'; a <= 'z'; ++a) {
     keysToCheck.push_back(std::string(1, a));

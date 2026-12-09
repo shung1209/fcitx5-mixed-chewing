@@ -112,12 +112,29 @@ int main() {
     for (auto menuKey : {"Down", "Shift+Down"}) {
       reset(); type("by"); key(menuKey);
       auto list = ic->inputPanel().candidateList(); FCITX_ASSERT(list);
-      FCITX_ASSERT(list->size() == 2);
+      FCITX_ASSERT(list->size() >= 2 && list->size() <= 5);
       FCITX_ASSERT(list->candidate(0).text().toString() == "by");
       FCITX_ASSERT(list->candidate(1).text().toString() == "八");
       FCITX_ASSERT(ic->inputPanel().preedit().toString() == "by");
       key("Down"); expect("八"); key("Return");
     }
+    reset(); type("by"); key("Shift+Down"); key("Page_Down");
+    auto secondPage = ic->inputPanel().candidateList(); FCITX_ASSERT(secondPage);
+    FCITX_ASSERT(secondPage->size() <= 5);
+    const auto secondPageFirst = secondPage->candidate(0).text().toString();
+    FCITX_ASSERT(secondPageFirst != "by" && secondPageFirst != "八");
+    expect(secondPageFirst); key("1");
+    for (auto layout : {"Hsu's Keyboard", "Default Keyboard"}) {
+      reset(); config.setValueByPath("Layout", layout); engine->setConfig(config);
+      type(std::string(layout) == "Hsu's Keyboard" ? "ef" : "u3"); key("Shift+Down");
+      auto homophones = ic->inputPanel().candidateList(); FCITX_ASSERT(homophones);
+      FCITX_ASSERT(homophones->size() <= 5);
+      int chair = -1;
+      for (int i = 0; i < homophones->size(); ++i)
+        if (homophones->candidate(i).text().toString() == "以") chair = i;
+      FCITX_ASSERT(chair >= 0); expect("以"); homophones->candidate(chair).select(ic);
+    }
+    reset(); config.setValueByPath("Layout", "Hsu's Keyboard"); engine->setConfig(config);
     reset(); type("te"); key("Down");
     auto teList = ic->inputPanel().candidateList(); FCITX_ASSERT(teList);
     std::set<std::string> teLabels;
