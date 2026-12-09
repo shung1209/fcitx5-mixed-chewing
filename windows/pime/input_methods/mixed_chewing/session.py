@@ -61,6 +61,10 @@ class Session:
                 for replacement in local:
                     # Keep both sides of the edited character exactly as shown.
                     alternative = deepcopy(current)
+                    replacement = deepcopy(replacement)
+                    extra = sum(len(item['keys']) for item in replacement['segments']) - len(part['keys'])
+                    if extra == 1 and replacement['segments'][-1]['keys'].endswith(' '):
+                        replacement['segments'][-1]['keys'] = replacement['segments'][-1]['keys'][:-1]
                     alternative['segments'][index:index + 1] = replacement['segments']
                     alternative['text'] = ''.join(item['text'] for item in alternative['segments'])
                     result.append(alternative)
@@ -107,12 +111,11 @@ class Session:
             end = start + len(part['keys'])
             active = start <= self.cursor < end or (self.cursor == len(self.keys) and end >= self.cursor)
             if active and part['language'] == 2 and len(part['text']) == 1:
-                # Materialize an inferred first tone before continuing to type.
-                if len(self.keys) < 128 and end > len(self.keys) and part['keys'].endswith(' '):
-                    previous_end = len(self.keys)
-                    self.keys += ' '
-                    if self.cursor == previous_end:
-                        self.cursor += 1
+                # Inferred tone spaces are decoder metadata, not physical
+                # keystrokes. Keep raw commit and caret positions unchanged.
+                if end > len(self.keys):
+                    part['keys'] = self.keys[start:]
+                    end = len(self.keys)
                 self.overrides = [item for item in self.overrides if item[0] != start]
                 self.overrides.append((start, end, part['keys'], part['text']))
                 self.choices = [choice]

@@ -128,6 +128,8 @@ class CoreTests(unittest.TestCase):
         session.cycle(1)
         index = next(i for i, item in enumerate(session.choices) if item['text'] == '八')
         self.assertIsNone(session.choose(index))
+        self.assertEqual(session.keys, 'by')
+        self.assertEqual(session.text_cursor, 1)
         for char in 'hello':
             session.insert(char)
         self.assertEqual(session.text, '八hello')
@@ -136,7 +138,16 @@ class CoreTests(unittest.TestCase):
         index = next(i for i, item in enumerate(session.choices) if item['text'] == '巴hello')
         self.assertIsNone(session.choose(index))
         self.assertEqual(session.text, '巴hello')
+        self.assertEqual(session.keys, 'byhello')
         self.assertEqual(session.commit(), '巴hello')
+
+    def test_raw_commit_after_first_tone_selection_keeps_actual_keys(self):
+        session = Session(self.decoder('hsu'))
+        for char in 'by':
+            session.insert(char)
+        session.cycle(1)
+        session.choose(next(i for i, item in enumerate(session.choices) if item['text'] == '八'))
+        self.assertEqual(session.commit(raw=True), 'by')
 
     def test_space_in_english_menu_keeps_the_word_separator(self):
         session = Session(self.decoder('hsu'))
