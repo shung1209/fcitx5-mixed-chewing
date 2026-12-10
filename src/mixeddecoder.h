@@ -112,6 +112,27 @@ public:
       start = end;
     }
   }
+  // Classify actual committed text, not the key spelling or candidate tag.
+  // Numbers, punctuation and emoji do not replace the last script evidence.
+  static DecodeLanguage committedLanguage(std::string_view text,
+                                          DecodeLanguage previous = DecodeLanguage::Neutral) {
+    if (utf8::lengthValidated(text) == utf8::INVALID_LENGTH) return DecodeLanguage::Neutral;
+    auto language = previous;
+    for (auto it = text.begin(); it != text.end();) {
+      const auto c = utf8::getChar(it, text.end());
+      it += utf8::ncharByteLength(it, 1);
+      if (c == '\n' || c == '\r') language = DecodeLanguage::Neutral;
+      else if ((c >= 0x3400 && c <= 0x4dbf) || (c >= 0x4e00 && c <= 0x9fff) ||
+               (c >= 0xf900 && c <= 0xfaff) || (c >= 0x20000 && c <= 0x323af) ||
+               (c >= 0x3105 && c <= 0x312f) || (c >= 0x31a0 && c <= 0x31bf))
+        language = DecodeLanguage::Chinese;
+      else if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+               (c >= 0xff21 && c <= 0xff3a) || (c >= 0xff41 && c <= 0xff5a) ||
+               (c >= 0xc0 && c <= 0x24f && c != 0xd7 && c != 0xf7))
+        language = DecodeLanguage::English;
+    }
+    return language;
+  }
   std::string completedChineseKeys(const std::string &keys) {
     if (!inspect(keys, true).empty()) return keys;
     if (!inspect(keys + " ", true).empty()) return keys + " ";

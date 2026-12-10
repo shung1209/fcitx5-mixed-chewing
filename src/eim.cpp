@@ -404,6 +404,23 @@ MixedChewingEngine::MixedChewingEngine(Instance *instance)
     automaticWordCounts_.load(configRoot / "mixed-chewing" / "automatic-english-counts.tsv");
   }
   reloadConfig();
+  committedTextWatcher_ = instance_->watchEvent(
+      EventType::InputContextCommitString, EventWatcherPhase::PreInputMethod,
+      [this](Event &event) {
+        auto &commit = static_cast<CommitStringEvent &>(event);
+        auto *ic = commit.inputContext();
+        if (ic_.isNull() || ic_.get() != ic || instance_->inputMethod(ic) != "mixed-chewing") return;
+        committedPrior_ = MixedDecoder::committedLanguage(commit.text(), committedPrior_);
+        decoderPrior_ = committedPrior_;
+        const bool separated = !commit.text().empty() &&
+            (commit.text().back() == ' ' || commit.text().back() == '\t');
+        decoderChineseBoundary_ = committedPrior_ == DecodeLanguage::Chinese && !separated;
+        if (separated) decoderWordBoundary_ = true;
+        if (committedPrior_ == DecodeLanguage::Chinese) {
+          decoderEnglishStrong_ = false;
+          englishContext_.clear();
+        }
+      });
   // Fcitx may bypass the engine for application shortcuts; observe without
   // consuming these events so pasted/undone text cannot leave stale evidence.
   contextKeyWatcher_ = instance_->watchEvent(
@@ -413,6 +430,16 @@ MixedChewingEngine::MixedChewingEngine(Instance *instance)
         const auto key = keyEvent.key();
         if (keyEvent.isRelease() ||
             instance_->inputMethod(keyEvent.inputContext()) != "mixed-chewing") return;
+        const bool empty = decoderKeys_.empty() && decoderFrozenPrefix_.empty() && english_.empty() &&
+            pendingPunctuation_.empty() && !chewing_buffer_Check(context_.get()) &&
+            !chewing_bopomofo_Check(context_.get());
+        if ((empty && (key.isCursorMove() || key.check(FcitxKey_BackSpace) ||
+            key.check(FcitxKey_Delete) || key.check(FcitxKey_Tab) ||
+            key.check(FcitxKey_Return) || key.check(FcitxKey_KP_Enter))) || key.check(FcitxKey_Escape)) {
+          committedPrior_ = decoderPrior_ = DecodeLanguage::Neutral;
+          decoderChineseBoundary_ = false; decoderEnglishStrong_ = false;
+          englishContext_.clear();
+        }
         if (changesClientText(key)) {
           if (!decoderKeys_.empty()) commitDecoded(keyEvent.inputContext());
           else if (!decoderFrozenPrefix_.empty()) {
@@ -423,7 +450,7 @@ MixedChewingEngine::MixedChewingEngine(Instance *instance)
             keyEvent.inputContext()->commitString(text);
             updateUI(keyEvent.inputContext());
           }
-          decoderPrior_ = DecodeLanguage::Neutral;
+          committedPrior_ = decoderPrior_ = DecodeLanguage::Neutral;
           decoderWordBoundary_ = false; decoderChineseBoundary_ = false;
           englishContext_.clear();
         }
@@ -550,6 +577,7 @@ void MixedChewingEngine::populateConfig() {
 void MixedChewingEngine::reset(const InputMethodEntry & /*entry*/,
                                InputContextEvent &event) {
   englishContext_.clear();
+  committedPrior_ = DecodeLanguage::Neutral;
   doReset(event);
 }
 
@@ -605,7 +633,10 @@ void MixedChewingEngine::activate(const InputMethodEntry & /*entry*/,
   if (!ic_.isNull() && ic_.get() != ic) {
     doReset(event);
   }
-  if (ic_.isNull() || ic_.get() != ic) englishContext_.clear();
+  if (ic_.isNull() || ic_.get() != ic) {
+    committedPrior_ = DecodeLanguage::Neutral;
+    englishContext_.clear();
+  }
   ic_ = ic->watch();
 }
 
@@ -618,7 +649,7 @@ void MixedChewingEngine::deactivate(const InputMethodEntry &entry,
   }
   terminalChineseContext_ = {};
   englishContext_.clear();
-  decoderPrior_ = DecodeLanguage::Neutral;
+  committedPrior_ = decoderPrior_ = DecodeLanguage::Neutral;
 }
 
 bool MixedChewingEngine::handleCandidateKeyEvent(
@@ -1349,7 +1380,7 @@ bool MixedChewingEngine::handleDecodedKey(const InputMethodEntry &entry, KeyEven
     // Let the client move after committing Latin text. Chinese keeps its
     // right-edge guard so navigation cannot accidentally end composition.
     if (literal) {
-      commitDecoded(ic); decoderPrior_ = DecodeLanguage::Neutral;
+      commitDecoded(ic); committedPrior_ = decoderPrior_ = DecodeLanguage::Neutral;
       return false;
     }
     event.filterAndAccept(); return true;
@@ -1364,7 +1395,7 @@ bool MixedChewingEngine::handleDecodedKey(const InputMethodEntry &entry, KeyEven
       replaying_ = true; keyEvent(entry, move); replaying_ = false;
       updateUI(ic); event.filterAndAccept(); return true;
     }
-    commitDecoded(ic); decoderPrior_ = DecodeLanguage::Neutral; return false;
+    commitDecoded(ic); committedPrior_ = decoderPrior_ = DecodeLanguage::Neutral; return false;
   }
   if (!decoderKeys_.empty() && key.check(FcitxKey_Delete)) { event.filterAndAccept(); return true; }
   if (key.isSimple() && key.sym() >= 0x20 && key.sym() <= 0x7e) {
