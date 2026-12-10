@@ -151,6 +151,17 @@ class AdapterTests(unittest.TestCase):
                 self.type('hello')
                 self.assertEqual(self.service.reply['setCompositionString'], text + 'hello')
 
+    def test_first_tone_phrase_updates_before_enter(self):
+        self.service._close()
+        self.service.decoder, self.service._probe_dir = self.new_decoder('hsu')
+        self.service.layout = 'hsu'
+        self.service.session = Session(self.service.decoder)
+        self.service.reply.clear()
+        self.type('en ')
+        self.type('xaj')
+        self.assertEqual(self.service.reply['setCompositionString'], '因為')
+        self.assertNotIn('setCommitString', self.service.reply)
+
     def test_homophone_menu_selects_another_character(self):
         for layout, keys in (('hsu', 'ef'), ('default', 'u3')):
             self.service._close()

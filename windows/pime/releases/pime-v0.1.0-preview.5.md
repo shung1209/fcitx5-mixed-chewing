@@ -1,3 +1,9 @@
+**此版已由 [Preview 6](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.6) 取代，請下載 Preview 6 安裝檔。**
+
+Preview 5 的普通一聲完成會固定暫時的同音字，可能阻擋「音」後續改成「因為」。Preview 6 已修正，舊版附件保留供追溯。
+
+---
+
 Windows／PIME 混合酷音 Preview 5，修正一聲句首及連續中文的空白完成，延續 5×5 與只顯示改選字詞的候選清單。
 
 ## 安裝與更新

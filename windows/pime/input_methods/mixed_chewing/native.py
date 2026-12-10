@@ -28,6 +28,8 @@ class Decoder:
             self.lib.mc_candidates.restype = ctypes.c_void_p
             self.lib.mc_complete_first_tone.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int, ctypes.c_int]
             self.lib.mc_complete_first_tone.restype = ctypes.c_void_p
+            self.lib.mc_refine_chinese.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_char_p), ctypes.POINTER(ctypes.c_char_p), ctypes.POINTER(ctypes.c_int), ctypes.c_int]
+            self.lib.mc_refine_chinese.restype = ctypes.c_void_p
             self.lib.mc_free.argtypes = [ctypes.c_void_p]
             self.lib.mc_free.restype = None
             self.lib.mc_prefer_first_tone.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int, ctypes.c_int]
@@ -71,6 +73,19 @@ class Decoder:
             raise RuntimeError('Decoder rejected first-tone completion')
         try:
             return json.loads(ctypes.string_at(ptr).decode('utf-8'))
+        finally:
+            self.lib.mc_free(ptr)
+
+    def refine_chinese(self, segments):
+        count = len(segments)
+        keys = (ctypes.c_char_p * count)(*(part['keys'].encode('ascii') for part in segments))
+        texts = (ctypes.c_char_p * count)(*(part['text'].encode('utf-8') for part in segments))
+        languages = (ctypes.c_int * count)(*(part['language'] for part in segments))
+        ptr = self.lib.mc_refine_chinese(self.handle, keys, texts, languages, count)
+        if not ptr:
+            raise RuntimeError('Decoder rejected Chinese refinement')
+        try:
+            return json.loads(ctypes.string_at(ptr).decode('utf-8'))[0]
         finally:
             self.lib.mc_free(ptr)
 

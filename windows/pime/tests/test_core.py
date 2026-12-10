@@ -70,6 +70,52 @@ class CoreTests(unittest.TestCase):
                                 session.insert(char)
                             self.assertEqual(session.text, confirmed + 'hello')
 
+    def test_first_tone_space_does_not_lock_the_provisional_homophone(self):
+        for layout, prefix, tone, rest, expected in (
+                ('hsu', '', 'en', 'xaj', '因為'),
+                ('hsu', 'xhf', 'en', 'xaj', '我因為'),
+                ('default', 'ji3', 'up', 'jo4', '我因為')):
+            decoder = self.decoder(layout)
+            session = Session(decoder)
+            for char in prefix + tone:
+                session.insert(char)
+            self.assertIsNone(session.space())
+            self.assertEqual(session.overrides, [])
+            for char in rest:
+                session.insert(char)
+            self.assertEqual(session.text, expected)
+            self.assertEqual(session.commit(), expected)
+        decoder = self.decoder('hsu')
+        session = Session(decoder)
+        for char in 'desktopjxa':
+            session.insert(char)
+        session.space()
+        for char in 'hello':
+            session.insert(char)
+        self.assertEqual(session.text, 'desktop追hello')
+        # A second first-tone space must retain the earlier Chinese context.
+        session = Session(decoder)
+        for word in ('en', 'cl'):
+            for char in word:
+                session.insert(char)
+            self.assertIsNone(session.space())
+        self.assertEqual(len(session.text), 2)
+        self.assertTrue(all(ord(char) >= 0x3400 for char in session.text))
+
+    def test_explicit_homophone_choice_survives_native_phrase_refinement(self):
+        decoder = self.decoder('hsu')
+        session = Session(decoder)
+        for char in 'en':
+            session.insert(char)
+        session.space()
+        session.cycle(1)
+        index = next(i for i, choice in enumerate(session.choices) if choice['text'] == '音')
+        session.choose(index)
+        for char in 'xaj':
+            session.insert(char)
+        self.assertTrue(session.text.startswith('音'))
+        self.assertEqual(len(session.text), 2)
+
     def test_first_tone_can_be_reselected_and_raw_keys_are_preserved(self):
         for layout, keys in (('hsu', 'en'), ('default', '5jo')):
             decoder = self.decoder(layout)
@@ -93,6 +139,7 @@ class CoreTests(unittest.TestCase):
         session.erase()  # Removing the physical tone key invalidates its lock.
         self.assertEqual(session.overrides, [])
         self.assertEqual(session.keys, 'en')
+        self.assertEqual(session.tone_spans, [])
 
     def test_english_and_identifiers_both_layouts(self):
         for layout in ('hsu', 'default'):

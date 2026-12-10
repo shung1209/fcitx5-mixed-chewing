@@ -26,6 +26,11 @@ MC_API int mc_prefer_first_tone(void *handle, const char *keys, int prior,
 // array means it should remain an ordinary English word separator.
 MC_API char *mc_complete_first_tone(void *handle, const char *keys, int prior,
                                     int boundary);
+// Refine only contiguous Chinese runs using libchewing. Segment boundaries
+// and non-Chinese text are preserved. Text arrays are UTF-8; keys are ASCII.
+MC_API char *mc_refine_chinese(void *handle, const char *const *keys,
+                                const char *const *texts, const int *languages,
+                                int count);
 // Expand the Chinese syllable at the raw-key cursor only when opening
 // selection.
 MC_API char *mc_candidates(void *handle, const char *keys, int prior,

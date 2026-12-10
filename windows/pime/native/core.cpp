@@ -107,6 +107,25 @@ char *mc_complete_first_tone(void *handle, const char *keys, int prior,
     return nullptr;
   }
 }
+char *mc_refine_chinese(void *handle, const char *const *keys,
+                          const char *const *texts, const int *languages,
+                          int count) {
+  try {
+    if (!handle || !keys || !texts || !languages || count < 0 || count > 128) return nullptr;
+    fcitx::DecodeAnalysis choice;
+    size_t length = 0;
+    for (int i = 0; i < count; ++i) {
+      if (!valid(keys[i]) || !texts[i] || languages[i] < 0 || languages[i] > 5) return nullptr;
+      length += std::strlen(keys[i]);
+      if (length > 128) return nullptr;
+      choice.segments.push_back({keys[i], texts[i], static_cast<fcitx::DecodeLanguage>(languages[i])});
+    }
+    static_cast<Core *>(handle)->decoder->refineChinese(choice);
+    return serialize({std::move(choice)});
+  } catch (...) {
+    return nullptr;
+  }
+}
 int mc_prefer_first_tone(void *handle, const char *keys, int prior,
                          int boundary) {
   try {

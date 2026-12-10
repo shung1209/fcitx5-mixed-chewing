@@ -22,6 +22,7 @@ class Session:
         self.selected = 0
         self.show_candidates = False
         self.overrides = []
+        self.tone_spans = []
         self.prior = 0
         self.boundary = True
 
@@ -30,7 +31,7 @@ class Session:
             self.choices = []
         else:
             self.choices = self._apply_overrides(self.decoder.decode(self.keys, self.prior, self.boundary))
-            if self.overrides:
+            if self.overrides or self.tone_spans:
                 # Fixed character boundaries belong to the editor. Decode only
                 # the surrounding unconfirmed text with the production core.
                 fixed = self._locked_choice()
@@ -42,7 +43,9 @@ class Session:
         parts = []
         position = 0
         prior = self.prior
-        for start, end, keys, text in sorted(self.overrides):
+        locks = {item[0]: item for item in self.tone_spans}
+        locks.update({item[0]: item for item in self.overrides})
+        for start, end, keys, text in sorted(locks.values()):
             if start > position:
                 parts.extend(self.decoder.decode(self.keys[position:start], prior,
                                                   self.boundary if position == 0 else False)[0]['segments'])
@@ -51,7 +54,8 @@ class Session:
             prior = 2
         if position < len(self.keys):
             parts.extend(self.decoder.decode(self.keys[position:], prior, False)[0]['segments'])
-        return {'text': ''.join(part['text'] for part in parts), 'segments': parts}
+        choice = self.decoder.refine_chinese(parts)
+        return self._apply_overrides([choice])[0]
 
     def _character_menu(self):
         current = self.choices[self.selected]
@@ -102,15 +106,38 @@ class Session:
         return list(unique.values())
 
     def _shift_overrides(self, index, removed, added):
-        result = []
-        for a, b, keys, text in self.overrides:
-            if (removed and a <= index < b) or (not removed and a < index < b):
-                continue
-            if index < a or (not removed and index == a):
-                a += added - removed
-                b += added - removed
-            result.append((a, b, keys, text))
-        self.overrides = result
+        def shift(items):
+            result = []
+            for a, b, keys, text in items:
+                if (removed and a <= index < b) or (not removed and a < index < b):
+                    continue
+                if index < a or (not removed and index == a):
+                    a += added - removed
+                    b += added - removed
+                result.append((a, b, keys, text))
+            return result
+        self.overrides = shift(self.overrides)
+        self.tone_spans = shift(self.tone_spans)
+
+    def _complete_first_tone(self):
+        locks = self.overrides + self.tone_spans
+        split = max((item[1] for item in locks), default=0)
+        if not split:
+            return self.decoder.complete_first_tone(self.keys, self.prior, self.boundary)
+        # Confirmed editor boundaries provide Chinese context, but the core
+        # still decides the next syllable and corrects unselected homophones.
+        choices = self.decoder.complete_first_tone(self.keys[split:], 2, False)
+        prefix = []
+        raw = 0
+        for part in self.choices[self.selected]['segments']:
+            raw += len(part['keys'])
+            if raw > split:
+                break
+            prefix.append(part)
+        for choice in choices:
+            choice['segments'] = deepcopy(prefix) + choice['segments']
+            choice.update(self.decoder.refine_chinese(choice['segments']))
+        return choices
 
     def choose(self, index):
         choice = self.choices[index]
@@ -262,7 +289,7 @@ class Session:
             self.boundary = True
             return ' '
         if self.cursor == len(self.keys) and self.choices and not self.show_candidates:
-            completed = self.decoder.complete_first_tone(self.keys, self.prior, self.boundary)
+            completed = self._complete_first_tone()
             if completed:
                 # The shared C++ core decides the span and native glyph. Keep
                 # its completed syllable editable when more text is typed.
@@ -273,7 +300,7 @@ class Session:
                 self.selected = 0
                 tail = self.choices[0]['segments'][-1]
                 start = len(self.keys) - len(tail['keys'])
-                self.overrides = [item for item in self.overrides if item[0] != start]
-                self.overrides.append((start, len(self.keys), tail['keys'], tail['text']))
+                self.tone_spans = [item for item in self.tone_spans if item[0] != start]
+                self.tone_spans.append((start, len(self.keys), tail['keys'], tail['text']))
                 return None
         return self.commit(space=True)
