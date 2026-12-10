@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
-project(fcitx5-mixed-chewing VERSION 0.2.28 LANGUAGES CXX)
+project(fcitx5-mixed-chewing VERSION 0.2.29 LANGUAGES CXX)
+option(MIXED_CHEWING_GRID_UI_EXPERIMENT "Enable Shift+Down grid with the separate mixedgridui addon" OFF)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(Fcitx5Core 5.1.13 REQUIRED)
