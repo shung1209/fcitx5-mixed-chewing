@@ -249,7 +249,7 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(s.selected, 0)
         # Letter label o selects cell 25, preserving the chosen Chinese composition.
         expected = s.choices[24]['text']
-        self.service.onKeyDown(Event(ord(labels[24])))
+        self.service.onKeyDown(Event(ord(labels[24].upper()), modifiers=(16,)))
         self.assertEqual(s.text, expected)
         self.assertFalse(s.show_candidates)
         self.assertNotIn('setCommitString', self.service.reply)
@@ -284,6 +284,17 @@ class AdapterTests(unittest.TestCase):
         self.assertFalse(s.grid)
         self.assertEqual(self.service.reply['customizeUI']['candPerRow'], 1)
         self.assertEqual(self.service.reply['setSelKeys'], '12345')
+
+    def test_grid_shortens_labels_but_commits_the_complete_payload(self):
+        word = 'internationalization'
+        self.service.session.prior = 1
+        self.type(word)
+        self.service.onKeyDown(Event(key=40, modifiers=(16,)))
+        self.assertEqual(self.service.session.text, word)
+        self.assertLessEqual(len(self.service.reply['setCandidateList'][0]), 10)
+        self.assertNotEqual(self.service.reply['setCandidateList'][0], word)
+        self.service.onKeyDown(Event(ord('1')))
+        self.assertEqual(self.service.reply['setCommitString'], word)
 
     def new_decoder(self, layout):
         probe = tempfile.TemporaryDirectory(dir=self.temp.name)

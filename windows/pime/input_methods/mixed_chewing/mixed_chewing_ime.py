@@ -105,6 +105,17 @@ class MixedChewingTextService(TextService):
             self._probe_dir.cleanup()
             self._probe_dir = None
 
+    @staticmethod
+    def _grid_label(text, reference):
+        if len(text) <= 8:
+            return text
+        common = 0
+        if text != reference:
+            while common < min(len(text), len(reference)) and text[common] == reference[common]:
+                common += 1
+        start = min(max(common - 2, 0), len(text) - 8)
+        return ('…' if start else '') + text[start:start + 8] + ('…' if start + 8 < len(text) else '')
+
     def _publish(self):
         s = self.session
         text = s.text if s else ''
@@ -114,7 +125,8 @@ class MixedChewingTextService(TextService):
         self.setCompositionCursor(len(text[:cursor].encode('utf-16-le')) // 2)
         self.customizeUI(candPerRow=5 if s and s.grid else 1, candUseCursor=True)
         self.setSelKeys(s.selection_keys if s else '12345')
-        self.setCandidateList([c['text'] for c in s.choices[s.page_start:s.page_start + s.PAGE_SIZE]]
+        self.setCandidateList([self._grid_label(c['text'], s.choices[0]['text']) if s.grid else c['text']
+                               for c in s.choices[s.page_start:s.page_start + s.PAGE_SIZE]]
                               if s and s.show_candidates else [])
         self.setCandidateCursor(s.selected % s.PAGE_SIZE if s else 0)
         self.setShowCandidates(bool(s and s.show_candidates))

@@ -113,5 +113,5 @@ ctest --test-dir /tmp/mixed-chewing-pime-build --output-on-failure
 - ↓ 開原本的直排 5 筆；Shift+↓ 開五欄、最多 25 筆，再按切回直排，保留目前選取。
 - 網格模式：←／→ 左右移格，↑／↓ 上下移列；Page Up／Page Down 翻 25 筆，Tab 依序移動，Enter 確認。
 - 標籤依序為 `1234567890abcdefghijklmno`，可直接選當頁 25 格；只在網格清單開啟時攔截這些選字鍵。
-- 最後一頁不足 25 筆時不補空白候選；每格使用完整候選文字，實際字寬及長文外觀待 Windows／WinBoat 測試。
+- 最後一頁不足 25 筆時不補空白候選；長候選顯示最多 8 字加省略號的摘要，選取仍使用完整內容；實際字寬與外觀待 Windows／WinBoat 測試。
 - Esc 關清單保留組字；下一次普通 ↓ 仍開直排模式。原 Preview 3 Release 尚無本功能。
