@@ -268,13 +268,10 @@ class Session:
 
     def commit(self, raw=False, space=False):
         text = self.keys if raw else self.text
-        language = 0
-        if self.choices and not raw:
-            parts = self.choices[self.selected]['segments']
-            if parts:
-                language = parts[-1]['language']
+        # Use actual output, including raw commits and mixed/punctuated tails.
+        language = self.decoder.committed_language(text, self.prior)
         self.reset()
-        self.prior = language if language in (1, 2) else 0
+        self.prior = language
         self.boundary = space
         return text + (' ' if space else '')
 

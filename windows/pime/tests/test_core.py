@@ -141,6 +141,50 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(session.keys, 'en')
         self.assertEqual(session.tone_spans, [])
 
+    def test_committed_output_language_comes_from_actual_text(self):
+        decoder = self.decoder('hsu')
+        for text, previous, expected in (
+                ('中文 code.', 2, 1), ('code 中文。123😊', 1, 2),
+                ('123，😊', 2, 2), ('123', 1, 1), ('123', 0, 0),
+                ('中文\n', 2, 0), ('中文\nhello', 2, 1),
+                ('𠀀', 0, 2), ('ＡＢＣ', 0, 1)):
+            self.assertEqual(decoder.committed_language(text, previous), expected)
+        self.assertEqual(decoder.lib.mc_committed_language(b'\xff', 2), 0)
+        for text, expected in (('中文 code.', 1), ('code 中文。', 2)):
+            session = Session(decoder)
+            session.keys = 'fixture'
+            session.choices = [{'text': text, 'segments': [
+                {'keys': 'fixture', 'text': text, 'language': 4}]}]
+            self.assertEqual(session.commit(), text)
+            self.assertEqual(session.prior, expected)
+            self.assertEqual(session.keys, '')
+
+    def test_enter_commit_biases_the_next_composition_without_preedit(self):
+        for layout, chinese_keys, ambiguous in (('hsu', 'xhf', 'by'), ('default', 'ji3', 'up')):
+            decoder = self.decoder(layout)
+            session = Session(decoder)
+            for char in chinese_keys:
+                session.insert(char)
+            self.assertEqual(session.commit(), '我')
+            self.assertEqual(session.keys, '')
+            for char in ambiguous:
+                session.insert(char)
+            self.assertIsNone(session.space())
+            self.assertEqual(len(session.text), 1)
+            self.assertGreaterEqual(ord(session.text), 0x3400)
+            session.reset()
+            for char in 'hello':
+                session.insert(char)
+            self.assertEqual(session.commit(), 'hello')
+            for char in ambiguous:
+                session.insert(char)
+            self.assertEqual(session.space(), ambiguous + ' ')
+            session.prior = 2
+            for char in 'my':
+                session.insert(char)
+            self.assertEqual(session.commit(raw=True), 'my')
+            self.assertEqual(session.prior, 1)
+
     def test_english_and_identifiers_both_layouts(self):
         for layout in ('hsu', 'default'):
             decoder = self.decoder(layout)

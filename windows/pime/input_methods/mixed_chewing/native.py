@@ -30,6 +30,8 @@ class Decoder:
             self.lib.mc_complete_first_tone.restype = ctypes.c_void_p
             self.lib.mc_refine_chinese.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_char_p), ctypes.POINTER(ctypes.c_char_p), ctypes.POINTER(ctypes.c_int), ctypes.c_int]
             self.lib.mc_refine_chinese.restype = ctypes.c_void_p
+            self.lib.mc_committed_language.argtypes = [ctypes.c_char_p, ctypes.c_int]
+            self.lib.mc_committed_language.restype = ctypes.c_int
             self.lib.mc_free.argtypes = [ctypes.c_void_p]
             self.lib.mc_free.restype = None
             self.lib.mc_prefer_first_tone.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int, ctypes.c_int]
@@ -88,6 +90,9 @@ class Decoder:
             return json.loads(ctypes.string_at(ptr).decode('utf-8'))[0]
         finally:
             self.lib.mc_free(ptr)
+
+    def committed_language(self, text, previous=0):
+        return self.lib.mc_committed_language(text.encode('utf-8'), previous)
 
     def first_tone(self, keys, prior=0, boundary=False):
         return bool(self.lib.mc_prefer_first_tone(self.handle, keys.encode('ascii'), prior, boundary))

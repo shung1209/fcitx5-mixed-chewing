@@ -126,6 +126,14 @@ char *mc_refine_chinese(void *handle, const char *const *keys,
     return nullptr;
   }
 }
+int mc_committed_language(const char *text, int previous) {
+  try {
+    if (!text || previous < 0 || previous > 2) return 0;
+    return static_cast<int>(fcitx::MixedDecoder::committedLanguage(text, language(previous)));
+  } catch (...) {
+    return 0;
+  }
+}
 int mc_prefer_first_tone(void *handle, const char *keys, int prior,
                          int boundary) {
   try {

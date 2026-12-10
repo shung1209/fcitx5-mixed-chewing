@@ -132,12 +132,23 @@ class MixedChewingTextService(TextService):
         self.setCandidateCursor(s.selected % s.PAGE_SIZE if s else 0)
         self.setShowCandidates(bool(s and s.show_candidates))
 
+    def _context_boundary_event(self, event):
+        s = self.session
+        if not s or s.keys or s.prior not in (1, 2):
+            return False
+        if event.keyCode in (BACK, DELETE, TAB, ENTER, ESC, HOME, END, LEFT, RIGHT, UP, DOWN, PAGE_UP, PAGE_DOWN):
+            return True
+        return event.isKeyDown(17) and (event.keyCode in (86, 88, 89, 90) or
+                                       event.charCode in (ord('v'), ord('x'), ord('y'), ord('z')))
+
     def filterKeyDown(self, event):
         if not self.keyboardOpen or not self.session:
             return False
         if any(event.isKeyDown(code) for code in (18, 91, 92)):
             return False
         if event.keyCode == SPACE and event.isKeyDown(17) and event.isKeyDown(16):
+            return True
+        if self._context_boundary_event(event):
             return True
         if event.isKeyDown(17):
             return bool(self.session.keys and event.keyCode == ENTER)
@@ -151,6 +162,10 @@ class MixedChewingTextService(TextService):
         if not self.filterKeyDown(event):
             return False
         s = self.session
+        if self._context_boundary_event(event):
+            s.reset()
+            self._publish()
+            return False
         key = event.keyCode
         if key == SPACE and event.isKeyDown(17) and event.isKeyDown(16):
             if not self._layout_key_down:
@@ -217,7 +232,7 @@ class MixedChewingTextService(TextService):
 
     def onCompositionTerminated(self, forced):
         super().onCompositionTerminated(forced)
-        if self.session:
+        if self.session and (forced or self.session.keys):
             self.session.reset()
         self._publish()
 

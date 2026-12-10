@@ -31,6 +31,9 @@ MC_API char *mc_complete_first_tone(void *handle, const char *keys, int prior,
 MC_API char *mc_refine_chinese(void *handle, const char *const *keys,
                                 const char *const *texts, const int *languages,
                                 int count);
+// Classify UTF-8 committed output; returns 0 neutral, 1 English, 2 Chinese.
+// Non-letter output keeps the previous language. Newlines clear it.
+MC_API int mc_committed_language(const char *text, int previous);
 // Expand the Chinese syllable at the raw-key cursor only when opening
 // selection.
 MC_API char *mc_candidates(void *handle, const char *keys, int prior,

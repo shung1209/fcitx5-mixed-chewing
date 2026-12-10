@@ -162,6 +162,52 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(self.service.reply['setCompositionString'], '因為')
         self.assertNotIn('setCommitString', self.service.reply)
 
+    def test_normal_end_composition_retains_actual_committed_language(self):
+        for layout, chinese_keys, ambiguous in (('hsu', 'xhf', 'by'), ('default', 'ji3', 'up')):
+            self.service._close()
+            self.service.decoder, self.service._probe_dir = self.new_decoder(layout)
+            self.service.layout = layout
+            self.service.session = Session(self.service.decoder)
+            self.service.reply.clear()
+            self.type(chinese_keys)
+            self.service.onKeyDown(Event(key=13))
+            self.assertEqual(self.service.reply['setCommitString'], '我')
+            self.assertEqual(self.service.reply['setCompositionString'], '')
+            self.service.onCompositionTerminated(False)
+            self.assertEqual(self.service.session.prior, 2)
+            self.type(ambiguous)
+            self.service.onKeyDown(Event(ord(' ')))
+            self.assertEqual(len(self.service.reply['setCompositionString']), 1)
+            self.assertNotIn('setCommitString', self.service.reply)
+            self.service.session.reset()
+            self.type('hello')
+            self.service.onKeyDown(Event(key=13))
+            self.service.onCompositionTerminated(False)
+            self.assertEqual(self.service.session.prior, 1)
+            self.type(ambiguous)
+            self.service.onKeyDown(Event(ord(' ')))
+            self.assertEqual(self.service.reply['setCommitString'], ambiguous + ' ')
+
+    def test_external_navigation_clears_context_and_passes_through(self):
+        for event in (Event(key=37), Event(key=8), Event(key=9), Event(key=13),
+                      Event(key=36), Event(key=34), Event(key=86, modifiers=(17,)),
+                      Event(key=90, modifiers=(17,))):
+            self.service.session.reset()
+            self.service.session.prior = 2
+            self.service.reply.clear()
+            self.assertTrue(self.service.filterKeyDown(event))
+            self.assertTrue(self.service.filterKeyDown(event))
+            self.assertEqual(self.service.session.prior, 2)
+            self.assertFalse(self.service.onKeyDown(event))
+            self.assertEqual(self.service.session.prior, 0)
+            self.assertNotIn('setCommitString', self.service.reply)
+        self.service.session.prior = 2
+        self.service.onCompositionTerminated(True)
+        self.assertEqual(self.service.session.prior, 0)
+        self.service.session.prior = 2
+        self.service.onKeyboardStatusChanged(False)
+        self.assertEqual(self.service.session.prior, 0)
+
     def test_homophone_menu_selects_another_character(self):
         for layout, keys in (('hsu', 'ef'), ('default', 'u3')):
             self.service._close()
