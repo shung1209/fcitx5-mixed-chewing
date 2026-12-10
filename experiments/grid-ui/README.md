@@ -46,6 +46,6 @@ The experimental addon has been compiled with both X11 and Wayland code. Engine 
 
 Actual KDE Wayland anchoring, screen bounds, scaling, mouse selection and accessibility still need an isolated desktop test. PIME's five-column UI also needs WinBoat visual verification. Do not treat either automated suite as that verification.
 
-Fcitx supports explicit `--ui=mixedgridui`, but the experiment has deliberately not activated it in the user's session. System addon installation and switching away from Kimpanel/Classic UI are separate manual test steps. There is no automatic replacement or uninstaller for the user's current UI.
+Fcitx supports explicit `--ui=mixedgridui`, but the experiment has deliberately not activated it in the user's session. System addon installation and switching away from Kimpanel/Classic UI are separate manual test steps. The trial installer backs up the existing engine and provides a restore script. See [試裝與還原](TRIAL.zh-TW.md).
 
 PIME remains on `feature/pime-extension`. Only UI handling differs; this experiment does not introduce a second decoding/ranking algorithm.

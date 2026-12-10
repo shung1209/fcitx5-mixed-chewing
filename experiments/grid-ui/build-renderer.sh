@@ -19,12 +19,12 @@ elif ! git -C "$source_dir" apply --reverse --check "$experiment_dir/renderer.pa
   echo 'Source differs from the supported patch; refusing to overwrite it' >&2; exit 1
 fi
 cp -- "$experiment_dir/mixedgridlayout.h" "$source_dir/src/ui/classic/"
-cmake -S "$source_dir" -B "$build_root/build" -DCMAKE_BUILD_TYPE=Release \
+cmake -S "$source_dir" -B "$build_root/build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_SKIP_INSTALL_RPATH=TRUE \
   -DUSE_SYSTEM_YOGA=ON -DUSE_SYSTEM_PLASMA_WAYLAND_PROTOCOLS=OFF \
   -DENABLE_TEST=OFF -DENABLE_TESTING_ADDONS=OFF -DENABLE_ENCHANT=OFF \
   -DENABLE_EMOJI=OFF -DBUILD_SPELL_DICT=OFF "$@"
 cmake --build "$build_root/build" --target mixedgridui mixedgridui.conf.in-fmt -j2
 mkdir -p "$build_root/stage/usr/lib/fcitx5" "$build_root/stage/usr/share/fcitx5/addon"
-cp "$build_root/build/bin/libmixedgridui.so" "$build_root/stage/usr/lib/fcitx5/"
+DESTDIR="$build_root/stage" cmake --install "$build_root/build/src/ui/classic" --component Unspecified
 cp "$build_root/build/src/ui/classic/mixedgridui.conf" "$build_root/stage/usr/share/fcitx5/addon/"
 printf 'Built isolated UI at %s\nNo files installed; no input method restarted.\n' "$build_root/stage"

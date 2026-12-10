@@ -6,3 +6,5 @@ TEST-RESULTS.txt
 
 __pycache__/
 *.pyc
+
+/grid-package/
