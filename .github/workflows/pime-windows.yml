@@ -35,17 +35,24 @@ jobs:
           $root = '${{ runner.temp }}\pime-build'
           $payload = (Resolve-Path -LiteralPath "$root\mixed-chewing-pime-x86-preview.zip").ProviderPath
           $installer = (Resolve-Path -LiteralPath "$PWD\windows\pime\install_pime.py").ProviderPath
-          $output = Join-Path $root 'mixed-chewing-pime-v0.1.0-preview.7-setup.exe'
+          $output = Join-Path $root 'mixed-chewing-pime-v0.1.0-preview.8-standard-test-setup.exe'
           & $compiler /INPUTCHARSET UTF8 "/DPAYLOAD=$payload" "/DINSTALLER_PY=$installer" "/DOUTPUT=$output" windows/pime/installer.nsi
           if ($LASTEXITCODE -ne 0) { throw 'Setup build failed' }
       - name: Test setup first install and upgrade
         shell: pwsh
-        run: ./windows/pime/Test-Setup.ps1 -Setup "${{ runner.temp }}/pime-build/mixed-chewing-pime-v0.1.0-preview.7-setup.exe" -WorkDirectory "${{ runner.temp }}/pime-build"
+        run: ./windows/pime/Test-Setup.ps1 -Setup "${{ runner.temp }}/pime-build/mixed-chewing-pime-v0.1.0-preview.8-standard-test-setup.exe" -WorkDirectory "${{ runner.temp }}/pime-build"
+      - name: Collect repeated standard Zhuyin results
+        shell: pwsh
+        run: |
+          $root = '${{ runner.temp }}/pime-build'
+          $report = Get-ChildItem -LiteralPath "$root/core-build" -Filter 'standard-sentences-results.json' -Recurse | Select-Object -First 1
+          if (-not $report) { throw 'Repeated sentence test report is missing' }
+          Copy-Item -LiteralPath $report.FullName -Destination "$root/standard-sentences-results.json"
       - name: Write checksums
         shell: pwsh
         run: |
           $root = '${{ runner.temp }}/pime-build'
-          $files = @('mixed-chewing-pime-x86-preview.zip', 'mixed-chewing-pime-v0.1.0-preview.7-setup.exe')
+          $files = @('mixed-chewing-pime-x86-preview.zip', 'mixed-chewing-pime-v0.1.0-preview.8-standard-test-setup.exe', 'standard-sentences-results.json')
           $lines = foreach ($name in $files) { ((Get-FileHash (Join-Path $root $name) -Algorithm SHA256).Hash.ToLower()) + '  ' + $name }
           [IO.File]::WriteAllLines((Join-Path $root 'SHA256SUMS.txt'), $lines, (New-Object Text.UTF8Encoding($false)))
       - uses: actions/upload-artifact@v4
@@ -53,12 +60,13 @@ jobs:
           name: mixed-chewing-pime-x86-preview
           path: |
             ${{ runner.temp }}/pime-build/mixed-chewing-pime-x86-preview.zip
-            ${{ runner.temp }}/pime-build/mixed-chewing-pime-v0.1.0-preview.7-setup.exe
+            ${{ runner.temp }}/pime-build/mixed-chewing-pime-v0.1.0-preview.8-standard-test-setup.exe
             ${{ runner.temp }}/pime-build/SHA256SUMS.txt
+            ${{ runner.temp }}/pime-build/standard-sentences-results.json
           if-no-files-found: error
   publish-preview:
     needs: build-x86
-    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/pime-extension' && contains(github.event.head_commit.message, '[release-pime]')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feature/pime-extension' && contains(github.event.head_commit.message, '[release-pime]') && !contains(github.event.head_commit.message, '[test-build]')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -78,6 +86,6 @@ jobs:
           --prerelease
           --title "PIME 混合酷音 v0.1.0 Preview 7"
           --notes-file windows/pime/releases/pime-v0.1.0-preview.7.md
-          release-assets/mixed-chewing-pime-v0.1.0-preview.7-setup.exe
+          release-assets/mixed-chewing-pime-v0.1.0-preview.8-standard-test-setup.exe
           release-assets/mixed-chewing-pime-x86-preview.zip
           release-assets/SHA256SUMS.txt

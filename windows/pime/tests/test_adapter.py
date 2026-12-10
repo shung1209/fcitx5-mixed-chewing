@@ -44,7 +44,12 @@ LIBRARY = sys.argv.pop(1)
 class Event:
     def __init__(self, char=0, key=0, modifiers=()):
         self.charCode = char
-        self.keyCode = key or char
+        # Windows VK codes for punctuation are OEM_* values, not ASCII.
+        # In particular '.' must not masquerade as VK_DELETE (46).
+        punctuation = {';': 186, '=': 187, ',': 188, '-': 189, '.': 190,
+                       '/': 191, '`': 192, '[': 219, chr(92): 220, ']': 221, "'": 222}
+        char_key = punctuation.get(chr(char), char - 32 if 97 <= char <= 122 else char)
+        self.keyCode = key or char_key
         self.modifiers = modifiers
 
     def isKeyDown(self, key):
@@ -207,6 +212,31 @@ class AdapterTests(unittest.TestCase):
         self.service.session.prior = 2
         self.service.onKeyboardStatusChanged(False)
         self.assertEqual(self.service.session.prior, 0)
+
+    def test_reported_standard_sentences_via_actual_callbacks(self):
+        cases = json.loads((ROOT.parents[1] / 'test/corpora/standard-user-sentences/cases.json').read_text(encoding='utf-8'))
+        for prior in range(3):
+            for case in cases:
+                self.service.session = Session(self.decoder)
+                if prior:
+                    self.type('hello' if prior == 1 else 'ji3')
+                    self.service.onKeyDown(Event(key=13))
+                    self.service.onCompositionTerminated(False)
+                output = ''
+                for row in case['segments']:
+                    for char in row['keys']:
+                        self.service.reply.clear()
+                        self.assertTrue(self.service.onKeyDown(Event(ord(char))))
+                        if 'setCommitString' in self.service.reply:
+                            output += self.service.reply['setCommitString']
+                            self.service.onCompositionTerminated(False)
+                self.service.reply.clear()
+                self.service.onKeyDown(Event(key=13))
+                output += self.service.reply.get('setCommitString', '')
+                self.assertEqual(self.service.session.keys, '')
+                ascii_part = lambda text: ''.join(c for c in text if ord(c) < 128 and not c.isspace())
+                self.assertEqual(ascii_part(output), ascii_part(case['text']), case['id'])
+                self.service.onCompositionTerminated(False)
 
     def test_homophone_menu_selects_another_character(self):
         for layout, keys in (('hsu', 'ef'), ('default', 'u3')):

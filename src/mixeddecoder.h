@@ -177,20 +177,36 @@ public:
     auto &parts = chosen.segments;
     if (parts.empty()) return {};
     size_t start = parts.size() - 1;
-    const auto &tail = parts.back();
-    if (tail.keys != tail.text || (tail.language != DecodeLanguage::English &&
-        tail.language != DecodeLanguage::Pending && tail.language != DecodeLanguage::Raw)) return {};
-    std::string syllable = tail.keys;
-    // Standard Zhuyin's initial can itself be a digit (5jo = 追).
-    // The live decoder may split that digit from the pending letters.
-    if (!hsu_ && start && tail.language == DecodeLanguage::Pending) {
-      const auto &before = parts[start - 1];
-      if (before.language == DecodeLanguage::English && !before.keys.empty() &&
-          std::all_of(before.keys.begin(), before.keys.end(), digit) &&
-          !inspect(before.keys + syllable + " ", true).empty()) {
-        syllable = before.keys + syllable;
-        --start;
+    std::string syllable;
+    if (!hsu_) {
+      // A valid standard syllable can span a Latin/digit fragment and a
+      // punctuation final (wu/ = 聽). Recover whole segment boundaries;
+      // never take letters out of an intact English word or name.
+      bool found = false;
+      std::string joined;
+      for (size_t begin = parts.size(); begin > 0;) {
+        --begin;
+        const auto &part = parts[begin];
+        if (part.keys != part.text || joined.size() + part.keys.size() > 3) break;
+        const bool literal = part.language == DecodeLanguage::English ||
+            part.language == DecodeLanguage::Pending || part.language == DecodeLanguage::Raw;
+        const bool phoneticFinal = part.language == DecodeLanguage::Separator &&
+            part.keys.size() == 1 && std::string_view(",.;/-").find(part.keys[0]) != std::string_view::npos;
+        if (!literal && !phoneticFinal) break;
+        joined = part.keys + joined;
+        if (std::any_of(joined.begin(), joined.end(), [](char c) { return alpha(c) || digit(c); }) &&
+            !inspect(joined + " ", true).empty()) {
+          syllable = joined;
+          start = begin;
+          found = true;
+        }
       }
+      if (!found) return {};
+    } else {
+      const auto &tail = parts.back();
+      if (tail.keys != tail.text || (tail.language != DecodeLanguage::English &&
+          tail.language != DecodeLanguage::Pending && tail.language != DecodeLanguage::Raw)) return {};
+      syllable = tail.keys;
     }
     auto context = prior;
     if (start) context = parts[start - 1].language;
@@ -277,7 +293,7 @@ public:
         (i + 1 == keys.size() || (!alpha(keys[i + 1]) && !digit(keys[i + 1])));
   }
   static bool shape(std::string_view keys) {
-    int previous = -1;
+    unsigned seen = 0;
     if (keys.empty())
       return false;
     for (char c : keys) {
@@ -290,9 +306,10 @@ public:
       else if (std::string_view("8ik,9ol.0p;/-").find(c) !=
                std::string_view::npos)
         category = 2;
-      if (category <= previous)
-        return false;
-      previous = category;
+      // Native standard Zhuyin accepts different key orders, provided no
+      // phoneme slot is overwritten. Repeated slots remain invalid evidence.
+      if (category < 0 || (seen & (1u << category))) return false;
+      seen |= 1u << category;
     }
     return true;
   }
@@ -662,7 +679,7 @@ private:
           return {};
         if (i + 1 < keys.size() && chewing_buffer_Len(ctx))
           return {};
-        if (hsu_ && (!complete || i + 1 < keys.size())) {
+        if (!complete || i + 1 < keys.size()) {
           auto size = nativeString(false).size();
           if (size <= previousSize)
             return {};
