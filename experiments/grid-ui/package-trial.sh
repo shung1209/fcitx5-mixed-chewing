@@ -14,4 +14,7 @@ cp -r "$repo/LICENSES" "$output/"
 cp "$repo/data/standard-dictionary/Copyright" "$output/LICENSES/SCOWL-Copyright.txt"
 mkdir "$output/source"
 cp "$repo/experiments/grid-ui/renderer.patch" "$repo/experiments/grid-ui/mixedgridlayout.h" "$repo/experiments/grid-ui/build-renderer.sh" "$repo/experiments/grid-ui/README.md" "$output/source/"
-printf '%s\n' "Engine: https://github.com/shung1209/fcitx5-mixed-chewing/tree/$(git -C "$repo" rev-parse HEAD)" 'Renderer: https://github.com/fcitx/fcitx5/tree/373a3ad4983ac07054d6ce3967a59c356af942ec' > "$output/SOURCE.txt"
+revision=${GITHUB_SHA:-}
+[[ -n "$revision" ]] || revision=$(git -C "$repo" rev-parse HEAD)
+[[ $revision =~ ^[0-9a-f]{40}$ ]] || { echo 'Invalid source revision' >&2; exit 1; }
+printf '%s\n' "Engine: https://github.com/shung1209/fcitx5-mixed-chewing/tree/$revision" 'Renderer: https://github.com/fcitx/fcitx5/tree/373a3ad4983ac07054d6ce3967a59c356af942ec' > "$output/SOURCE.txt"

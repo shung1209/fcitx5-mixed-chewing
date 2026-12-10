@@ -4,6 +4,7 @@
 import argparse
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -44,7 +45,10 @@ def main():
             result = subprocess.run(['readelf', '-d', str(temporary / relative)], capture_output=True, text=True, check=True)
             if '(RUNPATH)' in result.stdout or '(RPATH)' in result.stdout:
                 raise RuntimeError('Package must not depend on development RPATH: ' + relative)
-        revision = subprocess.check_output(['git', '-C', str(repo), 'rev-parse', 'HEAD'], text=True).strip()
+        revision = os.environ.get('GITHUB_SHA') or subprocess.check_output(
+            ['git', '-C', str(repo), 'rev-parse', 'HEAD'], text=True).strip()
+        if not re.fullmatch('[0-9a-f]{40}', revision):
+            raise RuntimeError('Source revision must be a full Git commit SHA')
         manifest = {
             'schema': 1,
             'name': 'mixed-chewing-linux-grid-trial',
