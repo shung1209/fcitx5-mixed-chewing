@@ -1829,8 +1829,12 @@ bool MixedChewingEngine::handlePunctuation(const InputMethodEntry &entry, KeyEve
     if (!englishLexicon_.isListedWord(tail)) {
       // A consonant and a medial are the longest prefix before a final.
       for (size_t length = 1; length <= 2 && length < tail.size(); ++length) {
+        const auto prefix = tail.substr(0, tail.size() - length);
+        const bool namePrefix = length == 2 && prefix.size() >= 2 &&
+            prefix.front() >= 'A' && prefix.front() <= 'Z' &&
+            std::all_of(prefix.begin() + 1, prefix.end(), [](char c) { return c >= 'a' && c <= 'z'; });
         if (decoder_->continuesPhonetic(tail.substr(tail.size() - length), finalKey) &&
-            englishLexicon_.isListedWord(tail.substr(0, tail.size() - length)))
+            (englishLexicon_.isListedWord(prefix) || namePrefix))
           return false;
       }
     }

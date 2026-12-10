@@ -1,0 +1,640 @@
+[
+  {
+    "id": "1",
+    "text": "他今天來跟我解釋用中文我聽不懂",
+    "segments": [
+      {
+        "kind": "H",
+        "keys": "w8 ",
+        "text": "他"
+      },
+      {
+        "kind": "H",
+        "keys": "rup ",
+        "text": "今"
+      },
+      {
+        "kind": "H",
+        "keys": "wu0 ",
+        "text": "天"
+      },
+      {
+        "kind": "H",
+        "keys": "x96",
+        "text": "來"
+      },
+      {
+        "kind": "H",
+        "keys": "ep ",
+        "text": "跟"
+      },
+      {
+        "kind": "H",
+        "keys": "ji3",
+        "text": "我"
+      },
+      {
+        "kind": "H",
+        "keys": "ru,3",
+        "text": "解"
+      },
+      {
+        "kind": "H",
+        "keys": "g4",
+        "text": "釋"
+      },
+      {
+        "kind": "H",
+        "keys": "m/4",
+        "text": "用"
+      },
+      {
+        "kind": "H",
+        "keys": "5j/ ",
+        "text": "中"
+      },
+      {
+        "kind": "H",
+        "keys": "jp6",
+        "text": "文"
+      },
+      {
+        "kind": "H",
+        "keys": "ji3",
+        "text": "我"
+      },
+      {
+        "kind": "H",
+        "keys": "wu/ ",
+        "text": "聽"
+      },
+      {
+        "kind": "H",
+        "keys": "1j4",
+        "text": "不"
+      },
+      {
+        "kind": "H",
+        "keys": "2j/3",
+        "text": "懂"
+      }
+    ]
+  },
+  {
+    "id": "2",
+    "text": "用中文我聽不懂",
+    "segments": [
+      {
+        "kind": "H",
+        "keys": "m/4",
+        "text": "用"
+      },
+      {
+        "kind": "H",
+        "keys": "5j/ ",
+        "text": "中"
+      },
+      {
+        "kind": "H",
+        "keys": "jp6",
+        "text": "文"
+      },
+      {
+        "kind": "H",
+        "keys": "ji3",
+        "text": "我"
+      },
+      {
+        "kind": "H",
+        "keys": "wu/ ",
+        "text": "聽"
+      },
+      {
+        "kind": "H",
+        "keys": "1j4",
+        "text": "不"
+      },
+      {
+        "kind": "H",
+        "keys": "2j/3",
+        "text": "懂"
+      }
+    ]
+  },
+  {
+    "id": "3",
+    "text": "Stephen 這是很好的範例",
+    "segments": [
+      {
+        "kind": "L",
+        "keys": "Stephen",
+        "text": "Stephen"
+      },
+      {
+        "kind": "S",
+        "keys": " ",
+        "text": " "
+      },
+      {
+        "kind": "H",
+        "keys": "5k4",
+        "text": "這"
+      },
+      {
+        "kind": "H",
+        "keys": "g4",
+        "text": "是"
+      },
+      {
+        "kind": "H",
+        "keys": "cp3",
+        "text": "很"
+      },
+      {
+        "kind": "H",
+        "keys": "cl3",
+        "text": "好"
+      },
+      {
+        "kind": "H",
+        "keys": "2k7",
+        "text": "的"
+      },
+      {
+        "kind": "H",
+        "keys": "z04",
+        "text": "範"
+      },
+      {
+        "kind": "H",
+        "keys": "xu4",
+        "text": "例"
+      }
+    ]
+  },
+  {
+    "id": "4",
+    "text": "簡單來說就是他解釋了我聽不懂 然後Srujan講不到一分鐘我就懂了",
+    "segments": [
+      {
+        "kind": "H",
+        "keys": "ru03",
+        "text": "簡"
+      },
+      {
+        "kind": "H",
+        "keys": "20 ",
+        "text": "單"
+      },
+      {
+        "kind": "H",
+        "keys": "x96",
+        "text": "來"
+      },
+      {
+        "kind": "H",
+        "keys": "gji ",
+        "text": "說"
+      },
+      {
+        "kind": "H",
+        "keys": "ru.4",
+        "text": "就"
+      },
+      {
+        "kind": "H",
+        "keys": "g4",
+        "text": "是"
+      },
+      {
+        "kind": "H",
+        "keys": "w8 ",
+        "text": "他"
+      },
+      {
+        "kind": "H",
+        "keys": "ru,3",
+        "text": "解"
+      },
+      {
+        "kind": "H",
+        "keys": "g4",
+        "text": "釋"
+      },
+      {
+        "kind": "H",
+        "keys": "xk7",
+        "text": "了"
+      },
+      {
+        "kind": "H",
+        "keys": "ji3",
+        "text": "我"
+      },
+      {
+        "kind": "H",
+        "keys": "wu/ ",
+        "text": "聽"
+      },
+      {
+        "kind": "H",
+        "keys": "1j4",
+        "text": "不"
+      },
+      {
+        "kind": "H",
+        "keys": "2j/3",
+        "text": "懂"
+      },
+      {
+        "kind": "S",
+        "keys": " ",
+        "text": " "
+      },
+      {
+        "kind": "H",
+        "keys": "b06",
+        "text": "然"
+      },
+      {
+        "kind": "H",
+        "keys": "c.4",
+        "text": "後"
+      },
+      {
+        "kind": "L",
+        "keys": "Srujan",
+        "text": "Srujan"
+      },
+      {
+        "kind": "H",
+        "keys": "ru;3",
+        "text": "講"
+      },
+      {
+        "kind": "H",
+        "keys": "1j6",
+        "text": "不"
+      },
+      {
+        "kind": "H",
+        "keys": "2l4",
+        "text": "到"
+      },
+      {
+        "kind": "H",
+        "keys": "u ",
+        "text": "一"
+      },
+      {
+        "kind": "H",
+        "keys": "zp ",
+        "text": "分"
+      },
+      {
+        "kind": "H",
+        "keys": "5j/ ",
+        "text": "鐘"
+      },
+      {
+        "kind": "H",
+        "keys": "ji3",
+        "text": "我"
+      },
+      {
+        "kind": "H",
+        "keys": "ru.4",
+        "text": "就"
+      },
+      {
+        "kind": "H",
+        "keys": "2j/3",
+        "text": "懂"
+      },
+      {
+        "kind": "H",
+        "keys": "xk7",
+        "text": "了"
+      }
+    ]
+  },
+  {
+    "id": "1-reported-order",
+    "text": "他今天來跟我解釋用中文我聽不懂",
+    "segments": [
+      {
+        "kind": "H",
+        "keys": "w8 ",
+        "text": "他"
+      },
+      {
+        "kind": "H",
+        "keys": "rup ",
+        "text": "今"
+      },
+      {
+        "kind": "H",
+        "keys": "wu0 ",
+        "text": "天"
+      },
+      {
+        "kind": "H",
+        "keys": "x96",
+        "text": "來"
+      },
+      {
+        "kind": "H",
+        "keys": "ep ",
+        "text": "跟"
+      },
+      {
+        "kind": "H",
+        "keys": "ji3",
+        "text": "我"
+      },
+      {
+        "kind": "H",
+        "keys": "ru,3",
+        "text": "解"
+      },
+      {
+        "kind": "H",
+        "keys": "g4",
+        "text": "釋"
+      },
+      {
+        "kind": "H",
+        "keys": "m/4",
+        "text": "用"
+      },
+      {
+        "kind": "H",
+        "keys": "j5/ ",
+        "text": "中"
+      },
+      {
+        "kind": "H",
+        "keys": "jp6",
+        "text": "文"
+      },
+      {
+        "kind": "H",
+        "keys": "ji3",
+        "text": "我"
+      },
+      {
+        "kind": "H",
+        "keys": "uw/ ",
+        "text": "聽"
+      },
+      {
+        "kind": "H",
+        "keys": "1j4",
+        "text": "不"
+      },
+      {
+        "kind": "H",
+        "keys": "j/23",
+        "text": "懂"
+      }
+    ]
+  },
+  {
+    "id": "2-reported-order",
+    "text": "用中文我聽不懂",
+    "segments": [
+      {
+        "kind": "H",
+        "keys": "m/4",
+        "text": "用"
+      },
+      {
+        "kind": "H",
+        "keys": "j5/ ",
+        "text": "中"
+      },
+      {
+        "kind": "H",
+        "keys": "jp6",
+        "text": "文"
+      },
+      {
+        "kind": "H",
+        "keys": "ji3",
+        "text": "我"
+      },
+      {
+        "kind": "H",
+        "keys": "uw/ ",
+        "text": "聽"
+      },
+      {
+        "kind": "H",
+        "keys": "1j4",
+        "text": "不"
+      },
+      {
+        "kind": "H",
+        "keys": "j/23",
+        "text": "懂"
+      }
+    ]
+  },
+  {
+    "id": "3-reported-order",
+    "text": "Stephen 這是很好的範例",
+    "segments": [
+      {
+        "kind": "L",
+        "keys": "Stephen",
+        "text": "Stephen"
+      },
+      {
+        "kind": "S",
+        "keys": " ",
+        "text": " "
+      },
+      {
+        "kind": "H",
+        "keys": "5k4",
+        "text": "這"
+      },
+      {
+        "kind": "H",
+        "keys": "g4",
+        "text": "是"
+      },
+      {
+        "kind": "H",
+        "keys": "cp3",
+        "text": "很"
+      },
+      {
+        "kind": "H",
+        "keys": "cl3",
+        "text": "好"
+      },
+      {
+        "kind": "H",
+        "keys": "2k7",
+        "text": "的"
+      },
+      {
+        "kind": "H",
+        "keys": "z04",
+        "text": "範"
+      },
+      {
+        "kind": "H",
+        "keys": "ux4",
+        "text": "例"
+      }
+    ]
+  },
+  {
+    "id": "4-reported-order",
+    "text": "簡單來說就是他解釋了我聽不懂 然後Srujan講不到一分鐘我就懂了",
+    "segments": [
+      {
+        "kind": "H",
+        "keys": "ru03",
+        "text": "簡"
+      },
+      {
+        "kind": "H",
+        "keys": "20 ",
+        "text": "單"
+      },
+      {
+        "kind": "H",
+        "keys": "x96",
+        "text": "來"
+      },
+      {
+        "kind": "H",
+        "keys": "gji ",
+        "text": "說"
+      },
+      {
+        "kind": "H",
+        "keys": "ru.4",
+        "text": "就"
+      },
+      {
+        "kind": "H",
+        "keys": "g4",
+        "text": "是"
+      },
+      {
+        "kind": "H",
+        "keys": "w8 ",
+        "text": "他"
+      },
+      {
+        "kind": "H",
+        "keys": "ru,3",
+        "text": "解"
+      },
+      {
+        "kind": "H",
+        "keys": "g4",
+        "text": "釋"
+      },
+      {
+        "kind": "H",
+        "keys": "xk7",
+        "text": "了"
+      },
+      {
+        "kind": "H",
+        "keys": "ji3",
+        "text": "我"
+      },
+      {
+        "kind": "H",
+        "keys": "uw/ ",
+        "text": "聽"
+      },
+      {
+        "kind": "H",
+        "keys": "1j4",
+        "text": "不"
+      },
+      {
+        "kind": "H",
+        "keys": "j/23",
+        "text": "懂"
+      },
+      {
+        "kind": "S",
+        "keys": " ",
+        "text": " "
+      },
+      {
+        "kind": "H",
+        "keys": "b06",
+        "text": "然"
+      },
+      {
+        "kind": "H",
+        "keys": "c.4",
+        "text": "後"
+      },
+      {
+        "kind": "L",
+        "keys": "Srujan",
+        "text": "Srujan"
+      },
+      {
+        "kind": "H",
+        "keys": "ru;3",
+        "text": "講"
+      },
+      {
+        "kind": "H",
+        "keys": "1j6",
+        "text": "不"
+      },
+      {
+        "kind": "H",
+        "keys": "2l4",
+        "text": "到"
+      },
+      {
+        "kind": "H",
+        "keys": "u ",
+        "text": "一"
+      },
+      {
+        "kind": "H",
+        "keys": "zp ",
+        "text": "分"
+      },
+      {
+        "kind": "H",
+        "keys": "5j/ ",
+        "text": "鐘"
+      },
+      {
+        "kind": "H",
+        "keys": "ji3",
+        "text": "我"
+      },
+      {
+        "kind": "H",
+        "keys": "ru.4",
+        "text": "就"
+      },
+      {
+        "kind": "H",
+        "keys": "j/23",
+        "text": "懂"
+      },
+      {
+        "kind": "H",
+        "keys": "xk7",
+        "text": "了"
+      }
+    ]
+  }
+]

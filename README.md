@@ -1,5 +1,7 @@
 # 混合酷音 Mixed Chewing
 
+本分支提供 **0.2.32 標準注音修正試裝版**；見 [修正與試裝說明](docs/standard-zhuyin-test.md)。以下下載連結為先前已發布版本。
+
 Linux／Fcitx 5 的獨立注音輸入法，以 [fcitx5-chewing](https://github.com/fcitx/fcitx5-chewing) 為基礎，支援**許氏與標準注音**。可與原版新酷音並存，另提供實驗性的中英文自動切段，減少切換輸入語言。
 
 目前版本：**v0.2.31 測試版**；發布來源：`feature/committed-language-context`。本版在 Enter 送出後保留最近的中英文前文，供下一段判斷；保留一般五筆清單及可選 5×5 試裝包。版本紀錄見 [CHANGELOG](CHANGELOG.md)。

@@ -34,13 +34,13 @@ class Analysis:
 
 
 def standard_shape(keys):
-    previous = -1
+    seen = set()
     for key in keys:
         category = next((i for i, group in enumerate(
             ('1qaz2wsxedcrfv5tgbyhn', 'ujm', '8ik,9ol.0p;/-')) if key in group), -1)
-        if category <= previous:
+        if category < 0 or category in seen:
             return False
-        previous = category
+        seen.add(category)
     return bool(keys)
 
 
@@ -119,7 +119,7 @@ class NativeProbe:
                 return None
             if i + 1 < len(keys) and lib.chewing_buffer_Len(ctx):
                 return None
-            if self.layout == 'hsu' and (not complete or i + 1 < len(keys)):
+            if not complete or i + 1 < len(keys):
                 # Chewing tolerates replacement of an earlier consonant/final.
                 # Such editing is not evidence that *all* buffered letters form
                 # a syllable. Require each non-tone key to add a phoneme.

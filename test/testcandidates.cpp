@@ -67,6 +67,18 @@ int main(int argc, char **argv) {
       if (!decoder.completeFirstTone(keys, fcitx::DecodeLanguage::English, true).empty()) return 17;
     }
   }
+  decoder.layout(false);
+  for (const auto &[keys, expected] : std::vector<std::pair<std::string, std::string>>{
+      {"j5/", "中"}, {"uw/", "聽"}, {"wu/", "聽"}}) {
+    for (auto prior : {fcitx::DecodeLanguage::Neutral, fcitx::DecodeLanguage::English, fcitx::DecodeLanguage::Chinese}) {
+      const auto completed = decoder.completeFirstTone(keys, prior, true);
+      if (completed.size() != 1 || completed[0].text() != expected || completed[0].segments.back().keys != keys + " ") return 18;
+    }
+  }
+  for (const std::string keys : {"ux4", "j/23"})
+    if (fcitx::utf8::lengthValidated(decoder.decode(keys, fcitx::DecodeLanguage::Neutral)[0].text()) != 1) return 19;
+  for (const std::string name : {"Stephen", "Srujan", "Stephen;", "Srujan."})
+    if (!decoder.completeFirstTone(name, fcitx::DecodeLanguage::English, true).empty()) return 20;
   std::vector<std::string> keysToCheck = {"te", "my", "by", "is", "to", "in", "am", "an", "at", "as", "be", "he", "we", "go", "no", "of", "on", "or", "so", "up", "us", "me", "it", "if", "do", "hi", "ok", "bed", "the", "and", "for", "are", "you", "not", "but"};
   for (char a = 'a'; a <= 'z'; ++a) {
     keysToCheck.push_back(std::string(1, a));
