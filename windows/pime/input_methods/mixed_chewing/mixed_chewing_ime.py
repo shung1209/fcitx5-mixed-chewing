@@ -112,6 +112,8 @@ class MixedChewingTextService(TextService):
         cursor = s.text_cursor if s else 0
         # TSF positions count UTF-16 code units, Python counts code points.
         self.setCompositionCursor(len(text[:cursor].encode('utf-16-le')) // 2)
+        self.customizeUI(candPerRow=5 if s and s.grid else 1, candUseCursor=True)
+        self.setSelKeys(s.selection_keys if s else '12345')
         self.setCandidateList([c['text'] for c in s.choices[s.page_start:s.page_start + s.PAGE_SIZE]]
                               if s and s.show_candidates else [])
         self.setCandidateCursor(s.selected % s.PAGE_SIZE if s else 0)
@@ -157,7 +159,10 @@ class MixedChewingTextService(TextService):
                 s.reset()
         elif key in (LEFT, RIGHT):
             if s.show_candidates:
-                s.page(-1 if key == LEFT else 1)
+                if s.grid:
+                    s.grid_move(horizontal=-1 if key == LEFT else 1)
+                else:
+                    s.page(-1 if key == LEFT else 1)
             else:
                 s.move(-1 if key == LEFT else 1)
         elif key in (HOME, END):
@@ -167,11 +172,18 @@ class MixedChewingTextService(TextService):
             s.erase(key == BACK)
         elif key in (PAGE_UP, PAGE_DOWN) and s.show_candidates:
             s.page(-1 if key == PAGE_UP else 1)
+        elif key == DOWN and event.isKeyDown(16):
+            s.toggle_grid()
         elif key in (DOWN, UP, TAB):
-            s.cycle(-1 if key == UP else 1)
-        elif s.show_candidates and 49 <= event.charCode <= 57:
-            offset = event.charCode - 49
-            if offset < s.PAGE_SIZE and s.page_start + offset < len(s.choices):
+            if s.show_candidates and s.grid and key != TAB:
+                s.grid_move(vertical=-1 if key == UP else 1)
+            else:
+                if not s.show_candidates:
+                    s.grid = False
+                s.cycle(-1 if key == UP else 1)
+        elif s.show_candidates and ((s.grid and chr(event.charCode).lower() in s.selection_keys) or 49 <= event.charCode <= 57):
+            offset = s.selection_keys.find(chr(event.charCode).lower())
+            if 0 <= offset < s.PAGE_SIZE and s.page_start + offset < len(s.choices):
                 committed = s.choose(s.page_start + offset)
                 if committed is not None:
                     self.setCommitString(committed)

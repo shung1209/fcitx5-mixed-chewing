@@ -5,13 +5,17 @@ from copy import deepcopy
 
 
 class Session:
-    PAGE_SIZE = 5
+    COMPACT_PAGE_SIZE = 5
+    GRID_PAGE_SIZE = 25
+    GRID_COLUMNS = 5
+    GRID_SELECTION_KEYS = "1234567890abcdefghijklmno"
 
     def __init__(self, decoder):
         self.decoder = decoder
         self.reset()
 
     def reset(self):
+        self.grid = False
         self.keys = ''
         self.cursor = 0
         self.choices = []
@@ -190,6 +194,36 @@ class Session:
                     self.decoder.candidates(self.keys, self.prior, self.boundary, self.cursor), editing=True)
                 self.selected = next((i for i, choice in enumerate(self.choices) if choice['text'] == current), 0)
             self.show_candidates = True
+
+    @property
+    def PAGE_SIZE(self):
+        return self.GRID_PAGE_SIZE if self.grid else self.COMPACT_PAGE_SIZE
+
+    @property
+    def selection_keys(self):
+        return self.GRID_SELECTION_KEYS if self.grid else '12345'
+
+    def toggle_grid(self):
+        if not self.show_candidates:
+            self.grid = True
+            self.cycle(1)
+        else:
+            self.grid = not self.grid
+
+    def grid_move(self, horizontal=0, vertical=0):
+        if not self.show_candidates or not self.choices:
+            return
+        start = self.page_start
+        end = min(start + self.PAGE_SIZE, len(self.choices))
+        offset = self.selected - start
+        if vertical:
+            target = self.selected + vertical * self.GRID_COLUMNS
+            if start <= target < end:
+                self.selected = target
+        elif horizontal:
+            target = self.selected + horizontal
+            if start <= target < end and (target - start) // self.GRID_COLUMNS == offset // self.GRID_COLUMNS:
+                self.selected = target
 
     @property
     def page_start(self):

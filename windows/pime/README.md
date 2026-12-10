@@ -107,3 +107,11 @@ ctest --test-dir /tmp/mixed-chewing-pime-build --output-on-failure
 全部完成、清單關閉時再按 Enter 才送出整段。清單開啟時 ←／→ 等同 Page Up／Page Down。
 明確選好的字只保留在這次組字中，不是個人詞庫學習；更動該字注音或取消組字會清除對應選擇。
 此功能已包含於 Preview 3，可從上方 PIME 預先發行頁面下載 EXE 更新。
+
+### 5×5 候選測試（尚未發布）
+
+- ↓ 開原本的直排 5 筆；Shift+↓ 開五欄、最多 25 筆，再按切回直排，保留目前選取。
+- 網格模式：←／→ 左右移格，↑／↓ 上下移列；Page Up／Page Down 翻 25 筆，Tab 依序移動，Enter 確認。
+- 標籤依序為 `1234567890abcdefghijklmno`，可直接選當頁 25 格；只在網格清單開啟時攔截這些選字鍵。
+- 最後一頁不足 25 筆時不補空白候選；每格使用完整候選文字，實際字寬及長文外觀待 Windows／WinBoat 測試。
+- Esc 關清單保留組字；下一次普通 ↓ 仍開直排模式。原 Preview 3 Release 尚無本功能。

@@ -166,7 +166,7 @@ class AdapterTests(unittest.TestCase):
             for _ in range(200):
                 if self.service.session.text == expected:
                     break
-                self.service.onKeyDown(Event(key=40))
+                self.service.onKeyDown(Event(key=9))
             self.assertEqual(self.service.session.text, expected)
             self.service.onKeyDown(Event(key=13))
             self.assertFalse(self.service.session.show_candidates)
@@ -218,13 +218,72 @@ class AdapterTests(unittest.TestCase):
                 self.assertEqual(self.service.session.selected, 0)
                 if keys == 'by':
                     self.assertEqual(texts[:2], ['by', '八'])
-                    self.service.onKeyDown(Event(key=40, modifiers=modifiers))
+                    self.service.onKeyDown(Event(key=39 if modifiers else 40))
                     self.assertEqual(self.service.session.text, '八')
                     self.service.onKeyDown(Event(key=13))
                     self.assertEqual(self.service.reply['setCompositionString'], '八')
                     self.assertFalse(self.service.session.show_candidates)
                     self.service.onKeyDown(Event(key=13))
                     self.assertEqual(self.service.reply['setCommitString'], '八')
+
+    def test_grid_opens_25_cells_with_safe_labels_and_two_dimensional_navigation(self):
+        self.service.session.prior = 0
+        self.type('u3')
+        before = self.service.session.text
+        self.service.onKeyDown(Event(key=40, modifiers=(16,)))
+        s = self.service.session
+        self.assertTrue(s.grid)
+        self.assertEqual(s.text, before)
+        self.assertEqual(self.service.reply['customizeUI']['candPerRow'], 5)
+        self.assertEqual(len(self.service.reply['setCandidateList']), 25)
+        labels = self.service.reply['setSelKeys']
+        self.assertEqual(len(labels), 25)
+        self.assertEqual(len(set(labels)), 25)
+        self.service.onKeyDown(Event(key=39))
+        self.assertEqual(s.selected, 1)
+        self.service.onKeyDown(Event(key=40))
+        self.assertEqual(s.selected, 6)
+        self.service.onKeyDown(Event(key=38))
+        self.assertEqual(s.selected, 1)
+        self.service.onKeyDown(Event(key=37))
+        self.assertEqual(s.selected, 0)
+        # Letter label o selects cell 25, preserving the chosen Chinese composition.
+        expected = s.choices[24]['text']
+        self.service.onKeyDown(Event(ord(labels[24])))
+        self.assertEqual(s.text, expected)
+        self.assertFalse(s.show_candidates)
+        self.assertNotIn('setCommitString', self.service.reply)
+
+    def test_grid_toggle_preserves_selection_and_compact_down_stays_compact(self):
+        self.service.session.prior = 0
+        self.type('u3')
+        self.service.onKeyDown(Event(key=40))
+        s = self.service.session
+        self.assertFalse(s.grid)
+        self.assertLessEqual(len(self.service.reply['setCandidateList']), 5)
+        self.service.onKeyDown(Event(key=40, modifiers=(16,)))
+        for _ in range(7):
+            self.service.onKeyDown(Event(key=9))
+        text, index = s.text, s.selected
+        self.service.onKeyDown(Event(key=40, modifiers=(16,)))
+        self.assertFalse(s.grid)
+        self.assertEqual((s.text, s.selected), (text, index))
+        self.assertLessEqual(len(self.service.reply['setCandidateList']), 5)
+        self.service.onKeyDown(Event(key=40, modifiers=(16,)))
+        self.assertTrue(s.grid)
+        self.assertEqual((s.text, s.selected), (text, index))
+        self.service.onKeyDown(Event(key=34))
+        self.assertEqual(s.selected, 25)
+        self.assertLessEqual(len(self.service.reply['setCandidateList']), 25)
+        self.service.onKeyDown(Event(key=33))
+        self.assertEqual(s.selected, 0)
+        self.service.onKeyDown(Event(key=27))
+        self.assertFalse(s.show_candidates)
+        self.assertTrue(s.keys)
+        self.service.onKeyDown(Event(key=40))
+        self.assertFalse(s.grid)
+        self.assertEqual(self.service.reply['customizeUI']['candPerRow'], 1)
+        self.assertEqual(self.service.reply['setSelKeys'], '12345')
 
     def new_decoder(self, layout):
         probe = tempfile.TemporaryDirectory(dir=self.temp.name)
