@@ -80,3 +80,10 @@ if(MIXED_CHEWING_GRID_UI_EXPERIMENT)
   add_dependencies(testgridnavigation mixedchewing griduitest)
   add_test(NAME experimental-grid-navigation COMMAND testgridnavigation)
 endif()
+
+# Manual audit of first-tone language decisions against the native layout.
+add_executable(firsttoneaudit firsttoneaudit.cpp)
+target_include_directories(firsttoneaudit PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
+target_link_libraries(firsttoneaudit Fcitx5::Core Fcitx5::Config Fcitx5::Module::TestFrontend PkgConfig::Chewing)
+add_dependencies(firsttoneaudit mixedchewing)
+add_test(NAME first-tone-context-decisions COMMAND firsttoneaudit)

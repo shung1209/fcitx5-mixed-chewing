@@ -47,6 +47,26 @@ int main(int argc, char **argv) {
     if (menu.front().text() != before.front().text() || !seen.contains(keys)) return 13;
     if (decoder.candidates(keys, fcitx::DecodeLanguage::Neutral).front().text() != before.front().text()) return 14;
   }
+  // A physical space must complete the entire first-tone syllable, even
+  // if a standard-layout numeric initial was split in the live preview.
+  for (bool hsu : {true, false}) {
+    decoder.layout(hsu);
+    for (const std::string keys : (hsu ? std::vector<std::string>{"en", "jxa", "gk", "cl", "ce", "gw", "vg"}
+                                        : std::vector<std::string>{"5jo", "wu0", "e;", "g/", "vu", "el", "tk"})) {
+      for (bool boundary : {false, true}) {
+        auto completed = decoder.completeFirstTone(keys, fcitx::DecodeLanguage::Neutral, boundary);
+        if (completed.size() != 1 || completed.front().text() != decoder.firstToneText(keys) ||
+            completed.front().segments.back().keys != keys + " ") return 15;
+        const auto prefix = hsu ? "xhf" : "ji3";
+        completed = decoder.completeFirstTone(prefix + keys, fcitx::DecodeLanguage::Neutral, boundary);
+        if (completed.size() != 1 || fcitx::utf8::lengthValidated(completed.front().text()) != 2 ||
+            completed.front().segments.back().keys != keys + " ") return 16;
+      }
+    }
+    for (const std::string keys : {"my", "by", "up", "hello", "desktop", "qzxvblorp", "sensor_19", "G4", "5G", "18"}) {
+      if (!decoder.completeFirstTone(keys, fcitx::DecodeLanguage::English, true).empty()) return 17;
+    }
+  }
   std::vector<std::string> keysToCheck = {"te", "my", "by", "is", "to", "in", "am", "an", "at", "as", "be", "he", "we", "go", "no", "of", "on", "or", "so", "up", "us", "me", "it", "if", "do", "hi", "ok", "bed", "the", "and", "for", "are", "you", "not", "but"};
   for (char a = 'a'; a <= 'z'; ++a) {
     keysToCheck.push_back(std::string(1, a));

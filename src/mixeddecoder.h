@@ -143,8 +143,43 @@ public:
     });
     const bool weakShortForm = lowercase && keys.size() <= 3 &&
         !common_.contains(keys) && !shortWords.contains(keys);
-    return weakShortForm && prior != DecodeLanguage::English &&
-        (!explicitWordBoundary || prior == DecodeLanguage::Chinese);
+    return weakShortForm && prior != DecodeLanguage::English;
+  }
+  // Complete the physical space at the end of a composition. Keep this
+  // decision in the shared core: platform adapters must not rerank Chinese.
+  std::vector<DecodeAnalysis> completeFirstTone(const std::string &keys,
+                                               DecodeLanguage prior,
+                                               bool explicitWordBoundary) {
+    if (keys.empty() || keys.size() >= 128 || keys.back() == ' ') return {};
+    auto choices = decode(keys, prior, explicitWordBoundary);
+    auto chosen = choices.front();
+    auto &parts = chosen.segments;
+    if (parts.empty()) return {};
+    size_t start = parts.size() - 1;
+    const auto &tail = parts.back();
+    if (tail.keys != tail.text || (tail.language != DecodeLanguage::English &&
+        tail.language != DecodeLanguage::Pending && tail.language != DecodeLanguage::Raw)) return {};
+    std::string syllable = tail.keys;
+    // Standard Zhuyin's initial can itself be a digit (5jo = 追).
+    // The live decoder may split that digit from the pending letters.
+    if (!hsu_ && start && tail.language == DecodeLanguage::Pending) {
+      const auto &before = parts[start - 1];
+      if (before.language == DecodeLanguage::English && !before.keys.empty() &&
+          std::all_of(before.keys.begin(), before.keys.end(), digit) &&
+          !inspect(before.keys + syllable + " ", true).empty()) {
+        syllable = before.keys + syllable;
+        --start;
+      }
+    }
+    auto context = prior;
+    if (start) context = parts[start - 1].language;
+    if (context == DecodeLanguage::English && numberLiteral(syllable)) return {};
+    if (!preferFirstTone(syllable, context, start == 0 && explicitWordBoundary)) return {};
+    const auto text = inspect(syllable + " ", true);
+    parts.resize(start);
+    parts.push_back({syllable + " ", text, DecodeLanguage::Chinese});
+    refineChinese(chosen);
+    return {std::move(chosen)};
   }
   bool chineseSequence(std::string_view keys) {
     if (keys.empty() || keys.size() > 32) return false;
