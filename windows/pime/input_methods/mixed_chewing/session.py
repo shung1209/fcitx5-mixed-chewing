@@ -84,7 +84,7 @@ class Session:
         return None
 
     def _apply_overrides(self, choices, editing=False):
-        # Explicit character choices are editing state, never a second ranker.
+        # Confirmed character boundaries are editing state, never a second ranker.
         for choice in choices:
             start = 0
             for part in choice['segments']:
@@ -262,10 +262,18 @@ class Session:
             self.boundary = True
             return ' '
         if self.cursor == len(self.keys) and self.choices and not self.show_candidates:
-            parts = self.choices[self.selected]['segments']
-            tail = parts[-1]
-            prior = parts[-2]['language'] if len(parts) > 1 else self.prior
-            if self.decoder.first_tone(tail['keys'], prior, self.boundary if len(parts) == 1 else False):
-                self.insert(' ')
+            completed = self.decoder.complete_first_tone(self.keys, self.prior, self.boundary)
+            if completed:
+                # The shared C++ core decides the span and native glyph. Keep
+                # its completed syllable editable when more text is typed.
+                self._shift_overrides(self.cursor, 0, 1)
+                self.keys += ' '
+                self.cursor += 1
+                self.choices = self._apply_overrides(completed)
+                self.selected = 0
+                tail = self.choices[0]['segments'][-1]
+                start = len(self.keys) - len(tail['keys'])
+                self.overrides = [item for item in self.overrides if item[0] != start]
+                self.overrides.append((start, len(self.keys), tail['keys'], tail['text']))
                 return None
         return self.commit(space=True)

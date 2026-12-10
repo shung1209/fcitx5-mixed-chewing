@@ -31,6 +31,69 @@ class CoreTests(unittest.TestCase):
         self.decoders.append(decoder)
         return decoder
 
+    def test_first_tone_space_with_sentence_start_and_chinese_context(self):
+        cases = {
+            'hsu': ('en', 'jxa', 'tem', 'gk', 'by', 'my', 'cl', 'ce', 'gw', 'vg'),
+            'default': ('up', '5jo', 'wu0', 'e;', '18', 'a8', 'g/', 'vu', 'el', 'tk'),
+        }
+        for layout, words in cases.items():
+            decoder = self.decoder(layout)
+            for prefix in ('', 'hello ', 'xhf' if layout == 'hsu' else 'ji3',
+                           'e ' if layout == 'hsu' else 'u '):
+                for word in words:
+                    with self.subTest(layout=layout, prefix=prefix, word=word):
+                        session = Session(decoder)
+                        committed = ''
+                        for char in prefix:
+                            if char == ' ':
+                                committed += session.space() or ''
+                            else:
+                                session.insert(char)
+                        before = session.text
+                        for char in word:
+                            session.insert(char)
+                        result = session.space()
+                        english = (prefix in ('', 'hello ') and word in ('up', 'by', 'my')) or (
+                            prefix == 'hello ' and word in ('en', 'gk', 'cl', 'ce', 'gw', 'vg', '18'))
+                        if english:
+                            self.assertEqual(result, word + ' ')
+                            self.assertEqual(session.keys, '')
+                        else:
+                            self.assertIsNone(result)
+                            self.assertEqual(len(session.text), len(before) + 1)
+                            self.assertTrue(all(ord(char) >= 0x3400 for char in session.text))
+                            self.assertEqual(committed, 'hello ' if prefix == 'hello ' else '')
+                            # More typing must not revert the completed tone
+                            # back to an English dictionary abbreviation.
+                            confirmed = session.text
+                            for char in 'hello':
+                                session.insert(char)
+                            self.assertEqual(session.text, confirmed + 'hello')
+
+    def test_first_tone_can_be_reselected_and_raw_keys_are_preserved(self):
+        for layout, keys in (('hsu', 'en'), ('default', '5jo')):
+            decoder = self.decoder(layout)
+            session = Session(decoder)
+            for char in keys:
+                session.insert(char)
+            self.assertIsNone(session.space())
+            session.cycle(1)
+            target = '因' if layout == 'hsu' else '追'
+            index = next(i for i, choice in enumerate(session.choices) if choice['text'] == target)
+            self.assertIsNone(session.choose(index))
+            for char in 'hello':
+                session.insert(char)
+            self.assertEqual(session.text, target + 'hello')
+            self.assertEqual(session.commit(raw=True), keys + ' hello')
+        decoder = self.decoder('hsu')
+        session = Session(decoder)
+        for char in 'en':
+            session.insert(char)
+        session.space()
+        session.erase()  # Removing the physical tone key invalidates its lock.
+        self.assertEqual(session.overrides, [])
+        self.assertEqual(session.keys, 'en')
+
     def test_english_and_identifiers_both_layouts(self):
         for layout in ('hsu', 'default'):
             decoder = self.decoder(layout)

@@ -26,6 +26,8 @@ class Decoder:
             self.lib.mc_decode.restype = ctypes.c_void_p
             self.lib.mc_candidates.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int, ctypes.c_int, ctypes.c_int]
             self.lib.mc_candidates.restype = ctypes.c_void_p
+            self.lib.mc_complete_first_tone.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int, ctypes.c_int]
+            self.lib.mc_complete_first_tone.restype = ctypes.c_void_p
             self.lib.mc_free.argtypes = [ctypes.c_void_p]
             self.lib.mc_free.restype = None
             self.lib.mc_prefer_first_tone.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int, ctypes.c_int]
@@ -58,6 +60,15 @@ class Decoder:
         ptr = self.lib.mc_candidates(self.handle, encoded, prior, boundary, cursor)
         if not ptr:
             raise RuntimeError('Decoder rejected candidate request')
+        try:
+            return json.loads(ctypes.string_at(ptr).decode('utf-8'))
+        finally:
+            self.lib.mc_free(ptr)
+
+    def complete_first_tone(self, keys, prior=0, boundary=False):
+        ptr = self.lib.mc_complete_first_tone(self.handle, keys.encode('ascii'), prior, boundary)
+        if not ptr:
+            raise RuntimeError('Decoder rejected first-tone completion')
         try:
             return json.loads(ctypes.string_at(ptr).decode('utf-8'))
         finally:

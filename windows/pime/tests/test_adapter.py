@@ -128,6 +128,29 @@ class AdapterTests(unittest.TestCase):
         self.service.onKeyDown(Event(32))
         self.assertEqual(self.service.reply['setCommitString'], 'by ')
 
+    def test_first_tone_space_callbacks_preserve_composition_and_candidates(self):
+        for layout, word in (('hsu', 'en'), ('hsu', 'jxa'), ('default', '5jo')):
+            self.service._close()
+            self.service.decoder, self.service._probe_dir = self.new_decoder(layout)
+            self.service.layout = layout
+            for prefix in ('', 'e ' if layout == 'hsu' else 'u '):
+                self.service.session = Session(self.service.decoder)
+                self.service.reply.clear()
+                self.type(prefix + word)
+                self.service.onKeyDown(Event(ord(' ')))
+                text = self.service.reply['setCompositionString']
+                self.assertEqual(len(text), 1 if not prefix else 2)
+                self.assertNotIn('setCommitString', self.service.reply)
+                self.service.onKeyDown(Event(key=40))
+                expected = '因' if word == 'en' else '追'
+                labels = self.service.reply['setCandidateList']
+                all_labels = [c.get('label', c['text']) for c in self.service.session.choices]
+                self.assertIn(expected, all_labels)
+                self.assertTrue(labels)
+                self.service.onKeyDown(Event(key=27))
+                self.type('hello')
+                self.assertEqual(self.service.reply['setCompositionString'], text + 'hello')
+
     def test_homophone_menu_selects_another_character(self):
         for layout, keys in (('hsu', 'ef'), ('default', 'u3')):
             self.service._close()

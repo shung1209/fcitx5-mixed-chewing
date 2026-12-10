@@ -22,6 +22,10 @@ MC_API void mc_destroy(void *handle);
 MC_API char *mc_decode(void *handle, const char *keys, int prior, int boundary);
 MC_API int mc_prefer_first_tone(void *handle, const char *keys, int prior,
                                 int boundary);
+// Apply a physical first-tone space to the composition. An empty JSON
+// array means it should remain an ordinary English word separator.
+MC_API char *mc_complete_first_tone(void *handle, const char *keys, int prior,
+                                    int boundary);
 // Expand the Chinese syllable at the raw-key cursor only when opening
 // selection.
 MC_API char *mc_candidates(void *handle, const char *keys, int prior,

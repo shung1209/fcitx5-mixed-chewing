@@ -97,6 +97,16 @@ char *mc_decode(void *handle, const char *keys, int prior, int boundary) {
     return nullptr;
   }
 }
+char *mc_complete_first_tone(void *handle, const char *keys, int prior,
+                              int boundary) {
+  try {
+    if (!handle || !valid(keys) || prior < 0 || prior > 2) return nullptr;
+    return serialize(static_cast<Core *>(handle)->decoder->completeFirstTone(
+        keys, language(prior), boundary != 0));
+  } catch (...) {
+    return nullptr;
+  }
+}
 int mc_prefer_first_tone(void *handle, const char *keys, int prior,
                          int boundary) {
   try {
