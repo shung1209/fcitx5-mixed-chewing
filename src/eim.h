@@ -296,6 +296,10 @@ private:
   struct NativeMenuChoice { std::string text; int category, index; };
   std::vector<NativeMenuChoice> nativeMenuChoices_;
   size_t nativeMenuIndex_ = 0;
+  bool candidateGrid_ = false;
+  bool candidateGridSupported() const;
+  size_t candidatePageSize() const { return candidateGrid_ ? 25 : 5; }
+  KeyList candidateSelectionKeys() const;
   bool openNativeMenu(InputContext *ic);
   bool handleNativeMenuKey(KeyEvent &event);
   void closeNativeMenu();

@@ -1,0 +1,171 @@
+diff --git a/src/ui/classic/CMakeLists.txt b/src/ui/classic/CMakeLists.txt
+index 98d6bc8..b0a288e 100644
+--- a/src/ui/classic/CMakeLists.txt
++++ b/src/ui/classic/CMakeLists.txt
+@@ -32,16 +32,16 @@ if (ENABLE_DBUS)
+     set(CLASSICUI_LIBS ${CLASSICUI_LIBS} Fcitx5::Module::DBus)
+ endif()
+ 
+-add_fcitx5_addon(classicui
++add_fcitx5_addon(mixedgridui
+     classicui.cpp window.cpp theme.cpp inputwindow.cpp candidatemenu.cpp candidatemenulayout.cpp
+     plasmathemewatchdog.cpp colorhelper.cpp ${CLASSICUI_SRCS}
+     )
+ 
+ if (ENABLE_X11)
+-target_compile_definitions(classicui PRIVATE -DFCITX_XCB_EWMH)
++target_compile_definitions(mixedgridui PRIVATE -DFCITX_XCB_EWMH)
+ endif()
+ 
+-target_link_libraries(classicui
++target_link_libraries(mixedgridui
+     Fcitx5::Core
+     PkgConfig::Cairo PkgConfig::Pango
+     PkgConfig::GdkPixbuf PkgConfig::Rsvg PkgConfig::GioUnix
+@@ -50,12 +50,12 @@ target_link_libraries(classicui
+     ${CLASSICUI_LIBS}
+    )
+ 
+-install(TARGETS classicui DESTINATION "${FCITX_INSTALL_ADDONDIR}")
+-configure_file(classicui.conf.in.in classicui.conf.in @ONLY)
+-fcitx5_translate_desktop_file(${CMAKE_CURRENT_BINARY_DIR}/classicui.conf.in classicui.conf)
+-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/classicui.conf" DESTINATION "${FCITX_INSTALL_PKGDATADIR}/addon"
++install(TARGETS mixedgridui DESTINATION "${FCITX_INSTALL_ADDONDIR}")
++configure_file(classicui.conf.in.in mixedgridui.conf.in @ONLY)
++fcitx5_translate_desktop_file(${CMAKE_CURRENT_BINARY_DIR}/mixedgridui.conf.in mixedgridui.conf)
++install(FILES "${CMAKE_CURRENT_BINARY_DIR}/mixedgridui.conf" DESTINATION "${FCITX_INSTALL_PKGDATADIR}/addon"
+         COMPONENT config)
+ 
+ endif()
+ 
+-fcitx5_export_module(ClassicUI TARGET classicui BUILD_INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}" HEADERS classicui_public.h)
++fcitx5_export_module(ClassicUI TARGET mixedgridui BUILD_INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}" HEADERS classicui_public.h)
+diff --git a/src/ui/classic/classicui.conf.in.in b/src/ui/classic/classicui.conf.in.in
+index 0c79a09..0340298 100644
+--- a/src/ui/classic/classicui.conf.in.in
++++ b/src/ui/classic/classicui.conf.in.in
+@@ -1,7 +1,7 @@
+ [Addon]
+-Name=Classic User Interface
++Name=Mixed Chewing Grid UI (experimental)
+ Type=@FCITX_ADDON_TYPE@
+-Library=libclassicui
++Library=libmixedgridui
+ Category=UI
+ Version=@PROJECT_VERSION@
+ OnDemand=True
+diff --git a/src/ui/classic/classicui.cpp b/src/ui/classic/classicui.cpp
+index a0a2a7f..b36f50d 100644
+--- a/src/ui/classic/classicui.cpp
++++ b/src/ui/classic/classicui.cpp
+@@ -142,7 +142,7 @@ ClassicUI::ClassicUI(Instance *instance) : instance_(instance) {
+         EventType::UIChanged, EventWatcherPhase::Default, [this](Event &) {
+             if (instance_->currentUI() == "kimpanel") {
+                 deferedReloadTheme_->setOneShot();
+-            } else if (instance_->currentUI() == "classicui") {
++            } else if (instance_->currentUI() == "mixedgridui") {
+                 deferedReloadTheme_->setOneShot();
+             }
+         }));
+@@ -151,7 +151,7 @@ ClassicUI::ClassicUI(Instance *instance) : instance_(instance) {
+ ClassicUI::~ClassicUI() {}
+ 
+ void ClassicUI::reloadConfig() {
+-    readAsIni(config_, "conf/classicui.conf");
++    readAsIni(config_, "conf/mixedgridui.conf");
+     reloadTheme();
+ }
+ 
+@@ -539,4 +539,4 @@ bool ClassicUI::showLayoutNameInIcon() const {
+ 
+ } // namespace fcitx::classicui
+ 
+-FCITX_ADDON_FACTORY_V2(classicui, fcitx::classicui::ClassicUIFactory);
++FCITX_ADDON_FACTORY_V2(mixedgridui, fcitx::classicui::ClassicUIFactory);
+diff --git a/src/ui/classic/classicui.h b/src/ui/classic/classicui.h
+index d8a515c..afd1054 100644
+--- a/src/ui/classic/classicui.h
++++ b/src/ui/classic/classicui.h
+@@ -98,7 +98,7 @@ struct ThemeAnnotation : public EnumAnnotation {
+                 !Theme::isSystemThemeName(themes_[i].first)) {
+                 config.setValueByPath(
+                     "SubConfigPath/" + std::to_string(i),
+-                    stringutils::concat("fcitx://config/addon/classicui/theme/",
++                    stringutils::concat("fcitx://config/addon/mixedgridui/theme/",
+                                         themes_[i].first));
+             } else {
+                 config.setValueByPath("SubConfigPath/" + std::to_string(i), "");
+@@ -222,7 +222,7 @@ public:
+     const Configuration *getConfig() const override;
+     void setConfig(const RawConfig &config) override {
+         config_.load(config, true);
+-        safeSaveAsIni(config_, "conf/classicui.conf");
++        safeSaveAsIni(config_, "conf/mixedgridui.conf");
+         reloadTheme();
+     }
+     const Configuration *getSubConfig(const std::string &path) const override;
+diff --git a/src/ui/classic/inputwindow.cpp b/src/ui/classic/inputwindow.cpp
+index 9d5e3d7..e4e2361 100644
+--- a/src/ui/classic/inputwindow.cpp
++++ b/src/ui/classic/inputwindow.cpp
+@@ -5,6 +5,7 @@
+  *
+  */
+ #include "inputwindow.h"
++#include "mixedgridlayout.h"
+ #include <algorithm>
+ #include <cmath>
+ #include <cstddef>
+@@ -448,6 +449,10 @@ std::pair<int, int> InputWindow::update(InputContext *inputContext) {
+         }
+ 
+         layoutHint_ = candidateList->layoutHint();
++        const auto *entry = parent_->instance()->inputMethodEntry(inputContext);
++        const auto *common = dynamic_cast<const CommonCandidateList *>(candidateList.get());
++        mixedGrid_ = entry && entry->uniqueName() == "mixed-chewing" && common &&
++                     common->pageSize() == 25 && layoutHint_ == CandidateLayoutHint::Horizontal;
+         if (auto *pageable = candidateList->toPageable()) {
+             hasPrev_ = pageable->hasPrev();
+             hasNext_ = pageable->hasNext();
+@@ -456,6 +461,7 @@ std::pair<int, int> InputWindow::update(InputContext *inputContext) {
+             hasNext_ = false;
+         }
+     } else {
++        mixedGrid_ = false;
+         nCandidates_ = 0;
+         candidateIndex_ = -1;
+         hasPrev_ = false;
+@@ -954,6 +960,10 @@ void InputWindow::updateYogaLayout() {
+         YGNodeStyleSetHeight(auxDownTextNode_.get(), fontHeight);
+     }
+ 
++    std::vector<YGNodeRef> mixedCells;
++    for (auto &candidate : candidateNodes_) mixedCells.push_back(candidate.self.get());
++    mixedgrid::resetLayout(candidatesNode_.get(), mixedCells);
++
+     // Add candidates node if there are candidates
+     if (nCandidates_ > 0) {
+         // Configure candidates node based on layout hint
+@@ -1035,6 +1045,10 @@ void InputWindow::updateYogaLayout() {
+                               2);
+         }
+     }
++    if (mixedGrid_ && nCandidates_ > 0) {
++        YGNodeStyleSetFlexDirection(lowerNode_.get(), YGFlexDirectionColumn);
++        mixedgrid::fiveColumns(candidatesNode_.get(), mixedCells);
++    }
+     YGNodeStyleSetDisplay(buttonNode_.get(), YGDisplayNone);
+     // Add prev/next button widths if needed
+     if (nCandidates_ && (hasPrev_ || hasNext_)) {
+diff --git a/src/ui/classic/inputwindow.h b/src/ui/classic/inputwindow.h
+index 0310eb8..00c570d 100644
+--- a/src/ui/classic/inputwindow.h
++++ b/src/ui/classic/inputwindow.h
+@@ -159,6 +159,7 @@ protected:
+     bool prevHovered_ = false;
+     bool nextHovered_ = false;
+     int candidateIndex_ = -1;
++    bool mixedGrid_ = false;
+     CandidateLayoutHint layoutHint_ = CandidateLayoutHint::NotSet;
+     int hoverIndex_ = -1;
+ 

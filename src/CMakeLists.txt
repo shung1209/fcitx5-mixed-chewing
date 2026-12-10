@@ -6,3 +6,7 @@ configure_file(mixed-chewing.conf "${CMAKE_CURRENT_BINARY_DIR}/mixed-chewing.con
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/mixed-chewing.conf" DESTINATION "${CMAKE_INSTALL_DATADIR}/fcitx5/inputmethod")
 configure_file(mixedchewing.conf ${CMAKE_CURRENT_BINARY_DIR}/mixedchewing.conf @ONLY)
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/mixedchewing.conf" DESTINATION "${CMAKE_INSTALL_DATADIR}/fcitx5/addon")
+
+if(MIXED_CHEWING_GRID_UI_EXPERIMENT)
+  target_compile_definitions(mixedchewing PRIVATE MIXED_CHEWING_GRID_UI_EXPERIMENT)
+endif()

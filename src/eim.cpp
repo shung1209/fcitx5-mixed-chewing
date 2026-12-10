@@ -5,6 +5,7 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later
  *
  */
+#include "candidategrid.h"
 #include "eim.h"
 #include <array>
 #include <chewing.h>
@@ -68,8 +69,7 @@ bool changesClientText(const Key &key) {
   return sym == 'v' || sym == 'x' || sym == 'z' || sym == 'y';
 }
 
-std::string compactDecodedCandidate(const std::string &text, const std::string &reference) {
-  constexpr size_t width = 24;
+std::string compactDecodedCandidate(const std::string &text, const std::string &reference, size_t width = 24) {
   const auto count = utf8::lengthValidated(text);
   if (count == utf8::INVALID_LENGTH || count <= width) return text;
   size_t common = 0;
@@ -566,7 +566,7 @@ void MixedChewingEngine::doReset(InputContextEvent &event, bool publish) {
   decoderChoices_.clear();
   decoderIndex_ = 0;
   decoderMenuVisible_ = false;
-  nativeMenuChoices_.clear(); nativeMenuIndex_ = 0;
+  nativeMenuChoices_.clear(); nativeMenuIndex_ = 0; candidateGrid_ = false;
   decoderPrior_ = DecodeLanguage::Neutral;
   decoderNative_ = false;
   decoderLiveChinese_ = false;
@@ -803,7 +803,7 @@ void MixedChewingEngine::updateDecoded() {
   }
   decoder_->layout(*config_.Layout == MixedChewingLayout::Hsu);
   decoderIndex_ = 0;
-  decoderMenuVisible_ = false;
+  decoderMenuVisible_ = false; candidateGrid_ = false;
   if (chewing_buffer_Check(context_.get())) decoderPrior_ = DecodeLanguage::Chinese;
   if (decoderKeys_.size() <= 128) decoderChoices_ = decoder_->candidates(decoderKeys_, decoderPrior_, decoderWordBoundary_);
   else decoderChoices_ = {{-1000, {{decoderKeys_, decoderKeys_, DecodeLanguage::Raw}}}};
@@ -847,7 +847,23 @@ std::string MixedChewingEngine::decodedPhoneticPreview() {
   return decoder_->chineseContinuationPreview(decoderKeys_);
 }
 
+bool MixedChewingEngine::candidateGridSupported() const {
+#ifdef MIXED_CHEWING_GRID_UI_EXPERIMENT
+  return instance_->currentUI() == "mixedgridui";
+#else
+  return false;
+#endif
+}
+
+KeyList MixedChewingEngine::candidateSelectionKeys() const {
+  KeyList result;
+  for (unsigned char c : std::string(candidateGrid_ ? "1234567890abcdefghijklmno" : "12345"))
+    result.emplace_back(static_cast<KeySym>(c));
+  return result;
+}
+
 void MixedChewingEngine::closeNativeMenu() {
+  candidateGrid_ = false;
   nativeMenuChoices_.clear();
   nativeMenuIndex_ = 0;
   chewing_cand_close(context_.get());
@@ -911,30 +927,40 @@ bool MixedChewingEngine::handleNativeMenuKey(KeyEvent &event) {
   const auto key = event.key();
   if (nativeMenuChoices_.empty()) {
     if (*config_.ExperimentalMixedDecoder && decoderKeys_.empty() &&
-        (key.check(FcitxKey_Down) || key.check(FcitxKey_Down, KeyState::Shift)) && openNativeMenu(ic)) {
-      event.filterAndAccept(); return true;
+        (key.check(FcitxKey_Down) || key.check(FcitxKey_Down, KeyState::Shift))) {
+      candidateGrid_ = candidateGridSupported() && key.check(FcitxKey_Down, KeyState::Shift);
+      if (openNativeMenu(ic)) { event.filterAndAccept(); return true; }
+      candidateGrid_ = false;
     }
     return false;
   }
-  if (key.check(FcitxKey_Left) || key.check(FcitxKey_Right) ||
+  if (key.check(FcitxKey_Down, KeyState::Shift) && candidateGridSupported()) {
+    candidateGrid_ = !candidateGrid_;
+    updateUI(ic); event.filterAndAccept(); return true;
+  }
+  if (candidateGrid_ && (key.check(FcitxKey_Left) || key.check(FcitxKey_Right))) {
+    nativeMenuIndex_ = moveGridCell(nativeMenuIndex_, nativeMenuChoices_.size(), key.check(FcitxKey_Right) ? 1 : -1, 0);
+  } else if (key.check(FcitxKey_Left) || key.check(FcitxKey_Right) ||
       key.check(FcitxKey_Page_Up) || key.check(FcitxKey_Page_Down)) {
-    const auto page = nativeMenuIndex_ / 5, last = (nativeMenuChoices_.size() - 1) / 5;
+    const auto pageSize = candidatePageSize();
+    const auto page = nativeMenuIndex_ / pageSize, last = (nativeMenuChoices_.size() - 1) / pageSize;
     const bool next = key.check(FcitxKey_Right) || key.check(FcitxKey_Page_Down);
-    nativeMenuIndex_ = (next ? std::min(page + 1, last) : (page ? page - 1 : 0)) * 5;
+    nativeMenuIndex_ = (next ? std::min(page + 1, last) : (page ? page - 1 : 0)) * pageSize;
   } else if (key.check(FcitxKey_Down) || key.check(FcitxKey_Down, KeyState::Shift) ||
              key.check(FcitxKey_Up) || key.check(FcitxKey_Up, KeyState::Shift)) {
     const bool next = key.check(FcitxKey_Down) || key.check(FcitxKey_Down, KeyState::Shift);
-    nativeMenuIndex_ = (nativeMenuIndex_ + (next ? 1 : nativeMenuChoices_.size() - 1)) % nativeMenuChoices_.size();
+    nativeMenuIndex_ = candidateGrid_ ? moveGridCell(nativeMenuIndex_, nativeMenuChoices_.size(), 0, next ? 1 : -1)
+        : (nativeMenuIndex_ + (next ? 1 : nativeMenuChoices_.size() - 1)) % nativeMenuChoices_.size();
   } else if (key.check(FcitxKey_Return) || key.check(FcitxKey_KP_Enter) || key.check(FcitxKey_space)) {
     chooseNativeMenu(ic, nativeMenuIndex_);
     event.filterAndAccept(); return true;
   } else if (key.check(FcitxKey_Escape)) {
     closeNativeMenu();
   } else {
-    const KeyList numbers{Key(FcitxKey_1), Key(FcitxKey_2), Key(FcitxKey_3), Key(FcitxKey_4), Key(FcitxKey_5)};
+    const auto numbers = candidateSelectionKeys();
     const int offset = key.keyListIndex(numbers);
     if (offset >= 0) {
-      const auto index = (nativeMenuIndex_ / 5) * 5 + offset;
+      const auto index = (nativeMenuIndex_ / candidatePageSize()) * candidatePageSize() + offset;
       if (index < nativeMenuChoices_.size()) chooseNativeMenu(ic, index);
       event.filterAndAccept(); return true;
     }
@@ -1199,17 +1225,31 @@ bool MixedChewingEngine::handleDecodedKey(const InputMethodEntry &entry, KeyEven
       updateUI(ic); event.filterAndAccept(); return true;
     }
   }
+  if (!decoderKeys_.empty() && key.check(FcitxKey_Down, KeyState::Shift) && candidateGridSupported()) {
+    if (!decoderMenuVisible_) expandDecodedCandidates();
+    candidateGrid_ = !decoderMenuVisible_ || !candidateGrid_;
+    decoderMenuVisible_ = true;
+    updateUI(ic); event.filterAndAccept(); return true;
+  }
   if (decoderMenuVisible_ && !decoderChoices_.empty()) {
-    if (key.check(FcitxKey_Page_Up) || key.check(FcitxKey_Page_Down) ||
-        key.check(FcitxKey_Left) || key.check(FcitxKey_Right)) {
-      const size_t page = decoderIndex_ / 5, last = (decoderChoices_.size() - 1) / 5;
-      decoderIndex_ = ((key.check(FcitxKey_Page_Down) || key.check(FcitxKey_Right)) ? std::min(page + 1, last) : (page ? page - 1 : 0)) * 5;
+    if (candidateGrid_ && (key.check(FcitxKey_Left) || key.check(FcitxKey_Right) ||
+        key.check(FcitxKey_Up) || key.check(FcitxKey_Down))) {
+      const int horizontal = key.check(FcitxKey_Right) ? 1 : key.check(FcitxKey_Left) ? -1 : 0;
+      const int vertical = key.check(FcitxKey_Down) ? 1 : key.check(FcitxKey_Up) ? -1 : 0;
+      decoderIndex_ = moveGridCell(decoderIndex_, decoderChoices_.size(), horizontal, vertical);
       updateUI(ic); event.filterAndAccept(); return true;
     }
-    const KeyList selectionKeys{Key(FcitxKey_1), Key(FcitxKey_2), Key(FcitxKey_3), Key(FcitxKey_4), Key(FcitxKey_5)};
+    if (key.check(FcitxKey_Page_Up) || key.check(FcitxKey_Page_Down) ||
+        key.check(FcitxKey_Left) || key.check(FcitxKey_Right)) {
+      const size_t pageSize = candidatePageSize();
+      const size_t page = decoderIndex_ / pageSize, last = (decoderChoices_.size() - 1) / pageSize;
+      decoderIndex_ = ((key.check(FcitxKey_Page_Down) || key.check(FcitxKey_Right)) ? std::min(page + 1, last) : (page ? page - 1 : 0)) * pageSize;
+      updateUI(ic); event.filterAndAccept(); return true;
+    }
+    const auto selectionKeys = candidateSelectionKeys();
     const int offset = key.keyListIndex(selectionKeys);
     if (offset >= 0) {
-      const size_t index = (decoderIndex_ / 5) * 5 + offset;
+      const size_t index = (decoderIndex_ / candidatePageSize()) * candidatePageSize() + offset;
       if (index < decoderChoices_.size()) chooseDecoded(ic, index);
       event.filterAndAccept(); return true;
     }
@@ -2140,18 +2180,18 @@ void MixedChewingEngine::updateUI(InputContext *ic) {
       return;
     }
     auto candidates = std::make_unique<CommonCandidateList>();
-    candidates->setLayoutHint(CandidateLayoutHint::Vertical);
-    candidates->setPageSize(5);
-    candidates->setSelectionKey({Key(FcitxKey_1), Key(FcitxKey_2), Key(FcitxKey_3), Key(FcitxKey_4), Key(FcitxKey_5)});
+    candidates->setLayoutHint(candidateGrid_ ? CandidateLayoutHint::Horizontal : CandidateLayoutHint::Vertical);
+    candidates->setPageSize(candidatePageSize());
+    candidates->setSelectionKey(candidateSelectionKeys());
     const auto reference = decoderChoices_.front().text();
     for (size_t i = 0; i < decoderChoices_.size(); ++i) {
       const auto &choice = decoderChoices_[i];
       const bool raw = choice.segments.size() == 1 && choice.segments.front().language == DecodeLanguage::Raw;
-      auto label = compactDecodedCandidate(choice.text(), reference);
+      auto label = compactDecodedCandidate(choice.text(), reference, candidateGrid_ ? 8 : 24);
       candidates->append<DecodedCandidateWord>(this, i, (raw ? "原文：" : "") + label);
     }
-    candidates->setPage(decoderIndex_ / 5);
-    candidates->setCursorIndex(decoderIndex_ % 5);
+    candidates->setPage(decoderIndex_ / candidatePageSize());
+    candidates->setCursorIndex(decoderIndex_ % candidatePageSize());
     ic->inputPanel().setCandidateList(std::move(candidates));
     updatePreedit(ic);
     ic->updateUserInterface(UserInterfaceComponent::InputPanel);
@@ -2175,16 +2215,17 @@ void MixedChewingEngine::updateUI(InputContext *ic) {
   }
   if (!nativeMenuChoices_.empty()) {
     auto menu = std::make_unique<CommonCandidateList>();
-    menu->setLayoutHint(CandidateLayoutHint::Vertical);
-    menu->setPageSize(5);
-    menu->setSelectionKey({Key(FcitxKey_1), Key(FcitxKey_2), Key(FcitxKey_3), Key(FcitxKey_4), Key(FcitxKey_5)});
+    menu->setLayoutHint(candidateGrid_ ? CandidateLayoutHint::Horizontal : CandidateLayoutHint::Vertical);
+    menu->setPageSize(candidatePageSize());
+    menu->setSelectionKey(candidateSelectionKeys());
     for (size_t i = 0; i < nativeMenuChoices_.size(); ++i) {
       const auto &choice = nativeMenuChoices_[i];
       menu->append<NativeMenuCandidateWord>(this, i,
+          candidateGrid_ ? compactDecodedCandidate(choice.text, {}, 8) :
           choice.category < 0 ? compactDecodedCandidate(choice.text, {}) : choice.text);
     }
-    menu->setPage(nativeMenuIndex_ / 5);
-    menu->setCursorIndex(nativeMenuIndex_ % 5);
+    menu->setPage(nativeMenuIndex_ / candidatePageSize());
+    menu->setCursorIndex(nativeMenuIndex_ % candidatePageSize());
     ic->inputPanel().setCandidateList(std::move(menu));
     updatePreedit(ic);
     ic->inputPanel().setAuxDown(Text("←→翻頁　Enter確認"));
