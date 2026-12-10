@@ -35,17 +35,17 @@ jobs:
           $root = '${{ runner.temp }}\pime-build'
           $payload = (Resolve-Path -LiteralPath "$root\mixed-chewing-pime-x86-preview.zip").ProviderPath
           $installer = (Resolve-Path -LiteralPath "$PWD\windows\pime\install_pime.py").ProviderPath
-          $output = Join-Path $root 'mixed-chewing-pime-v0.1.0-preview.3-setup.exe'
+          $output = Join-Path $root 'mixed-chewing-pime-v0.1.0-preview.4-setup.exe'
           & $compiler /INPUTCHARSET UTF8 "/DPAYLOAD=$payload" "/DINSTALLER_PY=$installer" "/DOUTPUT=$output" windows/pime/installer.nsi
           if ($LASTEXITCODE -ne 0) { throw 'Setup build failed' }
       - name: Test setup first install and upgrade
         shell: pwsh
-        run: ./windows/pime/Test-Setup.ps1 -Setup "${{ runner.temp }}/pime-build/mixed-chewing-pime-v0.1.0-preview.3-setup.exe" -WorkDirectory "${{ runner.temp }}/pime-build"
+        run: ./windows/pime/Test-Setup.ps1 -Setup "${{ runner.temp }}/pime-build/mixed-chewing-pime-v0.1.0-preview.4-setup.exe" -WorkDirectory "${{ runner.temp }}/pime-build"
       - name: Write checksums
         shell: pwsh
         run: |
           $root = '${{ runner.temp }}/pime-build'
-          $files = @('mixed-chewing-pime-x86-preview.zip', 'mixed-chewing-pime-v0.1.0-preview.3-setup.exe')
+          $files = @('mixed-chewing-pime-x86-preview.zip', 'mixed-chewing-pime-v0.1.0-preview.4-setup.exe')
           $lines = foreach ($name in $files) { ((Get-FileHash (Join-Path $root $name) -Algorithm SHA256).Hash.ToLower()) + '  ' + $name }
           [IO.File]::WriteAllLines((Join-Path $root 'SHA256SUMS.txt'), $lines, (New-Object Text.UTF8Encoding($false)))
       - uses: actions/upload-artifact@v4
@@ -53,7 +53,7 @@ jobs:
           name: mixed-chewing-pime-x86-preview
           path: |
             ${{ runner.temp }}/pime-build/mixed-chewing-pime-x86-preview.zip
-            ${{ runner.temp }}/pime-build/mixed-chewing-pime-v0.1.0-preview.3-setup.exe
+            ${{ runner.temp }}/pime-build/mixed-chewing-pime-v0.1.0-preview.4-setup.exe
             ${{ runner.temp }}/pime-build/SHA256SUMS.txt
           if-no-files-found: error
   publish-preview:
@@ -72,12 +72,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
-          gh release create pime-v0.1.0-preview.3
+          gh release create pime-v0.1.0-preview.4
           --repo "$GITHUB_REPOSITORY"
           --target "$GITHUB_SHA"
           --prerelease
-          --title "PIME 混合酷音 v0.1.0 Preview 3"
-          --notes-file windows/pime/releases/pime-v0.1.0-preview.3.md
-          release-assets/mixed-chewing-pime-v0.1.0-preview.3-setup.exe
+          --title "PIME 混合酷音 v0.1.0 Preview 4"
+          --notes-file windows/pime/releases/pime-v0.1.0-preview.4.md
+          release-assets/mixed-chewing-pime-v0.1.0-preview.4-setup.exe
           release-assets/mixed-chewing-pime-x86-preview.zip
           release-assets/SHA256SUMS.txt

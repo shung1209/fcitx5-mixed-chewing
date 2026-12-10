@@ -59,9 +59,12 @@ class Session:
         for index, part in enumerate(current['segments']):
             end = start + len(part['keys'])
             active = start <= self.cursor < end or (self.cursor == len(self.keys) and end >= self.cursor)
-            if active and part['language'] == 2 and len(part['text']) == 1:
-                local = self.decoder.candidates(part['keys'], 2, False, 0)
+            if active and ((part['language'] == 2 and len(part['text']) == 1) or
+                           (part['language'] in (1, 3, 5) and part['keys'] == part['text'])):
+                local = self.decoder.candidates(part['keys'],
+                                                2 if part['language'] == 2 else 1, False, 0)
                 result = [deepcopy(current)]
+                result[0]['label'] = part['text']
                 for replacement in local:
                     # Keep both sides of the edited character exactly as shown.
                     alternative = deepcopy(current)
@@ -71,6 +74,7 @@ class Session:
                         replacement['segments'][-1]['keys'] = replacement['segments'][-1]['keys'][:-1]
                     alternative['segments'][index:index + 1] = replacement['segments']
                     alternative['text'] = ''.join(item['text'] for item in alternative['segments'])
+                    alternative['label'] = replacement['text']
                     result.append(alternative)
                 unique = {}
                 for item in result:

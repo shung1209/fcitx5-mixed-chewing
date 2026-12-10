@@ -296,6 +296,39 @@ class AdapterTests(unittest.TestCase):
         self.service.onKeyDown(Event(ord('1')))
         self.assertEqual(self.service.reply['setCommitString'], word)
 
+    def test_candidate_labels_only_show_the_edited_character(self):
+        self.service.session.prior = 0
+        self.type('u3u3')
+        s = self.service.session
+        prefix = s.text[:1]
+        for modifiers in ((), (16,)):
+            s.show_candidates = False
+            self.service.onKeyDown(Event(key=40, modifiers=modifiers))
+            self.assertTrue(all(c['text'].startswith(prefix) for c in s.choices))
+            self.assertTrue(all(c['label'] == c['text'][len(prefix):] for c in s.choices))
+            self.assertIn('椅', [c['label'] for c in s.choices])
+            self.assertTrue(all(len(label) == 1 or label == 'u3'
+                                for label in self.service.reply['setCandidateList']))
+
+    def test_literal_target_menu_keeps_both_surrounding_characters(self):
+        s = self.service.session
+        # A rendered composition with the caret inside an English segment.
+        # Local alternatives still come from the production C++ decoder.
+        s.keys = 'u3aidu3'
+        s.cursor = 3
+        s.choices = [{'text': '以aid以', 'segments': [
+            {'keys': 'u3', 'text': '以', 'language': 2},
+            {'keys': 'aid', 'text': 'aid', 'language': 1},
+            {'keys': 'u3', 'text': '以', 'language': 2}]}]
+        for modifiers in ((), (16,)):
+            s.show_candidates = False
+            self.service.onKeyDown(Event(key=40, modifiers=modifiers))
+            self.assertEqual(s.text, '以aid以')
+            self.assertIn('aid', self.service.reply['setCandidateList'])
+            for choice in s.choices:
+                self.assertEqual(choice['text'], '以' + choice['label'] + '以')
+            self.assertTrue(all('以' not in label for label in self.service.reply['setCandidateList']))
+
     def new_decoder(self, layout):
         probe = tempfile.TemporaryDirectory(dir=self.temp.name)
         decoder = Decoder(LIBRARY, os.environ.get('MC_TEST_DICT', ''), str(Path(probe.name) / 'probe'), layout)

@@ -1,12 +1,12 @@
 # Windows／PIME 混合酷音測試版
 
-版本 **v0.1.0 Preview 3**，開發分支 `feature/pime-extension`。Windows x86 DLL 已在 GitHub Actions 編譯並通過核心／接口測試；**2026-12-08 使用者回報 WinBoat 已安裝、可輸入，持續測試中**。維持獨立分支，以 Windows 預先發行版提供測試；尚未合併 Linux 開發分支。
+版本 **v0.1.0 Preview 4**，開發分支 `feature/pime-extension`。Windows x86 DLL 已在 GitHub Actions 編譯並通過核心／接口測試；**2026-12-08 使用者回報 WinBoat 已安裝、可輸入，持續測試中**。維持獨立分支，以 Windows 預先發行版提供測試；尚未合併 Linux 開發分支。
 
 本模組與原版 PIME 新酷音使用不同的 GUID、模組目錄及 DLL。共用 Linux 版的 `src/mixeddecoder.h` 與內建英文字典，Python 僅負責 PIME 接口與組字狀態。
 
 ## 建議：EXE 安裝／更新
 
-從 [PIME 預先發行頁面](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.3) 下載 `mixed-chewing-pime-v0.1.0-preview.3-setup.exe`，雙擊並選擇既有 PIME 安裝資料夾即可。不需要桌面 ZIP、共享目錄或手動執行 PowerShell。安裝程式需要管理員權限，因為會寫入 Program Files 並註冊新輸入法。
+從 [PIME 預先發行頁面](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.4) 下載 `mixed-chewing-pime-v0.1.0-preview.4-setup.exe`，雙擊並選擇既有 PIME 安裝資料夾即可。不需要桌面 ZIP、共享目錄或手動執行 PowerShell。安裝程式需要管理員權限，因為會寫入 Program Files 並註冊新輸入法。
 
 本包需要先安裝 PIME，並非 PIME 本體安裝程式。原版新酷音與個人布局設定保留。EXE 支援更新先前的混合酷音原型，會把舊模組保存在 PIME 的 `MixedChewingBackups`；若檔案被占用而無法移動，會停止，請先關閉使用 PIME 的應用程式。新模組放置失敗時會嘗試恢復舊模組；註冊失敗時會顯示錯誤並保留檔案供排查。
 
@@ -44,15 +44,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-Preview.ps1 -Archi
 | Enter | 候選開啟時確認中文字並保留組字；關閉時送出整段 |
 | Ctrl+Enter | 原始按鍵送出 |
 | Ctrl+Shift+Space | 空組字時切換許氏／標準注音，顯示提示並記住選擇 |
-| ←／→ | 清單關閉時逐字移動組字游標；開啟時上一頁／下一頁 |
+| ←／→ | 清單關閉時逐字移動；直排開啟時翻頁，網格開啟時移格 |
 | Home／End | 移到整段組字開頭／結尾 |
 | Backspace／Delete | 編輯原始按鍵，重新判斷 |
-| ↓／Shift+↓／↑／Tab | 首次顯示不重複的中英候選，再按循環選擇 |
-| 1–5 | 選取當頁候選；中文字保留組字，最後 Enter 送出 |
-| Page Up／Page Down | 候選開啟時翻頁，每頁最多 5 筆 |
+| ↓／↑／Tab | 開啟一般候選；清單內循環選擇 |
+| Shift+↓ | 切換直排五筆與五欄 25 筆，保留選取 |
+| 1–5／1–9、0、a–o | 一般／網格模式的當頁選字鍵；中文字保留組字，最後 Enter 送出 |
+| Page Up／Page Down | 候選開啟時翻頁，一般 5 筆、網格 25 筆 |
 | Esc | 關閉候選；候選未開啟時取消組字 |
 
-候選平時隱藏，每頁最多 5 筆，避免拉成整條長清單與超過數字標籤範圍。組字上限為 128 個按鍵；達上限會提示先送出。Preview 3 新增：開清單時會取得游標所在中文音節的同音單字，例如許氏 `ef`／標準注音 `u3` 可選「以、已、乙、椅、蟻」等，英文原文也保留。←／→ 移動組字游標後可重新開清單選前面的字。整句與詞組長度選擇尚未提供。此功能已包含在 Preview 3 安裝檔，舊 Preview 2 不會自動更新。PIME 按鍵與 Linux 版不同，不可直接套用 Linux 操作表。
+候選平時隱藏，一般每頁最多 5 筆，網格每頁最多 25 筆，避免拉成整條長清單與超過數字標籤範圍。組字上限為 128 個按鍵；達上限會提示先送出。Preview 3 新增：開清單時會取得游標所在中文音節的同音單字，例如許氏 `ef`／標準注音 `u3` 可選「以、已、乙、椅、蟻」等，英文原文也保留。←／→ 移動組字游標後可重新開清單選前面的字。整句與詞組長度選擇尚未提供。此功能已包含在 Preview 3 安裝檔，舊 Preview 2 不會自動更新。PIME 按鍵與 Linux 版不同，不可直接套用 Linux 操作表。
 
 ## 許氏／標準注音
 
@@ -108,10 +109,12 @@ ctest --test-dir /tmp/mixed-chewing-pime-build --output-on-failure
 明確選好的字只保留在這次組字中，不是個人詞庫學習；更動該字注音或取消組字會清除對應選擇。
 此功能已包含於 Preview 3，可從上方 PIME 預先發行頁面下載 EXE 更新。
 
-### 5×5 候選測試（尚未發布）
+### 5×5 與改選標籤（Preview 4）
 
 - ↓ 開原本的直排 5 筆；Shift+↓ 開五欄、最多 25 筆，再按切回直排，保留目前選取。
 - 網格模式：←／→ 左右移格，↑／↓ 上下移列；Page Up／Page Down 翻 25 筆，Tab 依序移動，Enter 確認。
 - 標籤依序為 `1234567890abcdefghijklmno`，可直接選當頁 25 格；只在網格清單開啟時攔截這些選字鍵。
 - 最後一頁不足 25 筆時不補空白候選；長候選顯示最多 8 字加省略號的摘要，選取仍使用完整內容；實際字寬與外觀待 Windows／WinBoat 測試。
-- Esc 關清單保留組字；下一次普通 ↓ 仍開直排模式。原 Preview 3 Release 尚無本功能。
+- Esc 關清單保留組字；下一次普通 ↓ 仍開直排模式。Preview 4 安裝檔已包含此功能；舊版需更新。
+
+候選清單只顯示目前要改的字詞，例如組字「我是天aid」時顯示「才／aid／財」，前後文字保留在組字區；選取仍套用完整組字內容。清單一般與網格模式皆適用。

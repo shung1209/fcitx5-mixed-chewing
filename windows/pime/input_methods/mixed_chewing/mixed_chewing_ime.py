@@ -125,8 +125,9 @@ class MixedChewingTextService(TextService):
         self.setCompositionCursor(len(text[:cursor].encode('utf-16-le')) // 2)
         self.customizeUI(candPerRow=5 if s and s.grid else 1, candUseCursor=True)
         self.setSelKeys(s.selection_keys if s else '12345')
-        self.setCandidateList([self._grid_label(c['text'], s.choices[0]['text']) if s.grid else c['text']
-                               for c in s.choices[s.page_start:s.page_start + s.PAGE_SIZE]]
+        labels = [c.get('label', c['text']) for c in s.choices] if s else []
+        self.setCandidateList([self._grid_label(label, labels[0]) if s.grid else label
+                               for label in labels[s.page_start:s.page_start + s.PAGE_SIZE]]
                               if s and s.show_candidates else [])
         self.setCandidateCursor(s.selected % s.PAGE_SIZE if s else 0)
         self.setShowCandidates(bool(s and s.show_candidates))
