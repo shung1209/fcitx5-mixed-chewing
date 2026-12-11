@@ -137,6 +137,19 @@ int main(int argc, char **argv) {
     if (!decoder.firstToneText(initial).empty()) return 36;
   for (const std::string syllable : {"g", "n", "h"})
     if (decoder.firstToneText(syllable).empty()) return 37;
+  decoder.layout(false);
+  for (size_t id = 0; id < 6000; ++id) {
+    size_t value = id; std::string sequence;
+    for (int position = 0; position < 7; ++position) {
+      sequence += std::array<std::string, 4>{"ji3", "su3", "vu4", "hk4"}[value % 4]; value /= 4;
+    }
+    if (!decoder.chineseSequence(sequence)) return 38;
+    if (decoder.cachedProbeEntries() > 4096) {
+      std::cerr << "Probe cache exceeded its bound: " << decoder.cachedProbeEntries(); return 39;
+    }
+  }
+  decoder.layout(true);
+  if (decoder.cachedProbeEntries() || decoder.cachedPhraseEntries()) return 40;
   std::vector<std::string> keysToCheck = {"te", "my", "by", "is", "to", "in", "am", "an", "at", "as", "be", "he", "we", "go", "no", "of", "on", "or", "so", "up", "us", "me", "it", "if", "do", "hi", "ok", "bed", "the", "and", "for", "are", "you", "not", "but"};
   for (char a = 'a'; a <= 'z'; ++a) {
     keysToCheck.push_back(std::string(1, a));

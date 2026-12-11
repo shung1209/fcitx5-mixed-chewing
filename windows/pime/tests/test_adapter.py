@@ -46,7 +46,7 @@ class Event:
         self.charCode = char
         # Windows VK codes for punctuation are OEM_* values, not ASCII.
         # In particular '.' must not masquerade as VK_DELETE (46).
-        punctuation = {';': 186, '=': 187, ',': 188, '-': 189, '.': 190,
+        punctuation = {'@': 50, ';': 186, '=': 187, ',': 188, '-': 189, '.': 190,
                        '/': 191, '`': 192, '[': 219, chr(92): 220, ']': 221, "'": 222}
         char_key = punctuation.get(chr(char), char - 32 if 97 <= char <= 122 else char)
         self.keyCode = key or char_key
@@ -232,6 +232,65 @@ class AdapterTests(unittest.TestCase):
             self.type('day')
             self.service.onKeyDown(Event(key=13))
             self.assertEqual(self.service.reply['setCommitString'], 'day')
+
+    def test_bare_at_passthrough_cannot_be_committed_again_on_enter(self):
+        for layout in ('hsu', 'default'):
+            self.service._close()
+            self.service.decoder, self.service._probe_dir = self.new_decoder(layout)
+            self.service.layout = layout
+            self.service.session = Session(self.service.decoder)
+            for repeat in range(100):
+                self.service.session.reset()
+                self.service.reply.clear()
+                event = Event(ord('@'), key=50, modifiers=(16,))
+                for check in range(3):
+                    self.assertFalse(self.service.filterKeyDown(event))
+                    self.assertEqual(self.service.session.keys, '')
+                self.assertFalse(self.service.onKeyDown(event))
+                self.assertNotIn('setCommitString', self.service.reply)
+                self.assertNotIn('setCompositionString', self.service.reply)
+                self.service.reply.clear()
+                self.service.onKeyUp(event)
+                self.service.onKeyDown(Event(key=13))
+                self.service.onCompositionTerminated(False)
+                self.assertNotIn('setCommitString', self.service.reply)
+                self.assertNotIn('setCompositionString', self.service.reply)
+                self.type('Discarded')
+                self.service.onCompositionTerminated(True)
+                self.service.reply.clear()
+                self.assertFalse(self.service.onKeyDown(event))
+                self.assertEqual(self.service.session.keys, '')
+                self.type('User@example.com')
+                self.service.reply.clear()
+                self.service.onKeyDown(Event(key=13))
+                self.assertEqual(self.service.reply['setCommitString'], 'User@example.com')
+                self.service.onCompositionTerminated(False)
+                self.assertNotIn('setCommitString', self.service.reply)
+                self.assertEqual(self.service.session.keys, '')
+
+    def test_repeated_commits_and_termination_do_not_replay_old_text(self):
+        for layout in ('hsu', 'default'):
+            self.service._close()
+            self.service.decoder, self.service._probe_dir = self.new_decoder(layout)
+            self.service.layout = layout
+            self.service.session = Session(self.service.decoder)
+            commits = []
+            for repeat in range(50):
+                for word in ('desktop', 'a', '2024', '284kg', 'Stephen', 'python3'):
+                    self.type(word)
+                    self.service.reply.clear()
+                    self.service.onKeyDown(Event(32))
+                    commits.append(self.service.reply.get('setCommitString'))
+                    self.assertEqual(commits[-1], word + ' ')
+                    self.service.onCompositionTerminated(False)
+                    self.assertNotIn('setCommitString', self.service.reply)
+                    self.assertNotIn('setCompositionString', self.service.reply)
+                    self.service.reply.clear()
+                    self.service.onKeyUp(Event(32))
+                    self.service.onKeyDown(Event(key=13))
+                    self.assertNotIn('setCommitString', self.service.reply)
+                    self.assertEqual(self.service.session.keys, '')
+            self.assertEqual(len(commits), 300)
 
     def test_external_navigation_clears_context_and_passes_through(self):
         for event in (Event(key=37), Event(key=8), Event(key=9), Event(key=13),

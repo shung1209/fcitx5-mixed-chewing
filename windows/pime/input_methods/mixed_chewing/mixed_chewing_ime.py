@@ -146,6 +146,10 @@ class MixedChewingTextService(TextService):
             return False
         if any(event.isKeyDown(code) for code in (18, 91, 92)):
             return False
+        # A bare mention trigger belongs to the application, not TSF preedit.
+        # Keep @ inside an active composition (e.g. an email) unchanged.
+        if event.charCode == ord('@') and not self.session.keys:
+            return False
         if event.keyCode == SPACE and event.isKeyDown(17) and event.isKeyDown(16):
             return True
         if self._context_boundary_event(event):
@@ -164,7 +168,7 @@ class MixedChewingTextService(TextService):
         s = self.session
         if self._context_boundary_event(event):
             s.reset()
-            self._publish()
+            # There was no composition; avoid a redundant TSF update.
             return False
         key = event.keyCode
         if key == SPACE and event.isKeyDown(17) and event.isKeyDown(16):
@@ -234,7 +238,7 @@ class MixedChewingTextService(TextService):
         super().onCompositionTerminated(forced)
         if self.session and (forced or self.session.keys):
             self.session.reset()
-        self._publish()
+            self._publish()
 
     def onKeyboardStatusChanged(self, opened):
         self.keyboardOpen = opened

@@ -134,6 +134,9 @@ public:
     }
     return language;
   }
+  // Content-free counters for long-session health/regression checks.
+  size_t cachedProbeEntries() const { return cache_.size(); }
+  size_t cachedPhraseEntries() const { return phraseCache_.size(); }
   void observeCommit(std::string_view text) { sentenceContext_.observe(text); }
   void clearSentenceContext() { sentenceContext_.clear(); }
   static bool protectedShortEnglish(std::string_view keys) {
@@ -246,6 +249,7 @@ public:
       for (size_t end = start + 1; end <= std::min(keys.size(), start + 5); ++end)
         if (!inspect(std::string(keys.substr(start, end-start)), true).empty()) reached[end] = true;
     const bool valid = reached.back();
+    if (cache_.size() >= 4096) cache_.clear();
     cache_[cacheKey] = valid ? "1" : "";
     return valid;
   }
