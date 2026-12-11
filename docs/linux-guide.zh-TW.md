@@ -1,6 +1,6 @@
 # Linux 使用與進階設定
 
-適用 v0.2.35、`mixed-chewing` 分支。快速安裝與常用按鍵請先看 [README](../README.md)。Windows 的按鍵與功能請看 [PIME 說明](https://github.com/shung1209/fcitx5-mixed-chewing/blob/feature/pime-extension/windows/pime/README.md)。
+適用v0.2.36，一般／5×5共用完整安裝包。快速安裝與常用按鍵請先看 [README](../README.md)。Windows 的按鍵與功能請看 [PIME 說明](https://github.com/shung1209/fcitx5-mixed-chewing/blob/feature/pime-extension/windows/pime/README.md)。
 
 ## 選擇輸入模式
 

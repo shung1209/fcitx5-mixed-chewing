@@ -105,3 +105,5 @@ target_include_directories(testcommitlifecycle PRIVATE ../src ${CMAKE_CURRENT_BI
 target_link_libraries(testcommitlifecycle Fcitx5::Core Fcitx5::Config Fcitx5::Module::TestFrontend PkgConfig::Chewing)
 add_dependencies(testcommitlifecycle mixedchewing)
 add_test(NAME commit-lifecycle-stress COMMAND testcommitlifecycle)
+
+add_test(NAME linux-unified-installer COMMAND python3 ${PROJECT_SOURCE_DIR}/tools/test_linux_bundle.py)

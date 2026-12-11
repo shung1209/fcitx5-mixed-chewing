@@ -4,44 +4,27 @@
 
 | 平台 | 最新預先發行版 | 程式分支／說明 |
 | --- | --- | --- |
-| Linux／Fcitx 5 | [v0.2.35：一般版及 5×5 試裝包](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/v0.2.35) | `mixed-chewing`；下方安裝步驟 |
-| Windows／PIME | [v0.1.0 Preview 11：EXE](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.11) | 獨立 `feature/pime-extension`；[Windows 安裝與操作](https://github.com/shung1209/fcitx5-mixed-chewing/blob/feature/pime-extension/windows/pime/README.md) |
+| Linux／Fcitx 5 | [v0.2.36：一般／5×5 完整包](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/v0.2.36) | `mixed-chewing`；下方安裝步驟 |
+| Windows／PIME | [v0.1.0 Preview 12：EXE](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.12) | 獨立 `feature/pime-extension`；[Windows 安裝與操作](https://github.com/shung1209/fcitx5-mixed-chewing/blob/feature/pime-extension/windows/pime/README.md) |
 
-Linux v0.2.35 的修正已合併至 `mixed-chewing`。PIME 共用解碼核心及內建詞表，維持獨立分支；兩平台的按鍵、設定與已移植功能不完全相同。
+Linux v0.2.36 的修正已合併至 `mixed-chewing`。PIME 共用解碼核心及內建詞表，維持獨立分支；兩平台的按鍵、設定與已移植功能不完全相同。
 
 ## Linux 安裝或更新
 
 需要已安裝 Fcitx 5。預編譯檔針對 Linux x86_64 建置，套件內的 `BUILD-INFO.txt` 列出實際來源與相依版本；不相容的環境請從原始碼建置。
 
-先完成目前組字，再從 [Release](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/v0.2.35) 下載對應套件。首次安裝先完成一般版；已有混合酷音者依目前候選框更新。安裝會保留設定及個人詞庫，不會自行重啟輸入法。
+v0.2.36 起改為單一完整安裝包：引擎、一般候選與 5×5 顯示元件一起安裝，不必先裝一般版。不再需要分別下載一般版與網格試裝包。
 
-### 一般候選框
-
-下載 `fcitx5-mixed-chewing-v0.2.35-linux-x86_64.tar.gz`，在下載目錄執行：
+解壓完整包後，在包內執行：
 
 ```bash
-tar -xzf fcitx5-mixed-chewing-v0.2.35-linux-x86_64.tar.gz
-cd fcitx5-mixed-chewing-v0.2.35-linux-x86_64
 sudo bash install.sh
-fcitx5 -rd
-```
-
-### 5×5 候選框
-
-**需先安裝一般版混合酷音**，並使用 Fcitx 5.1.25 以上的相容環境。已有 5×5 者可直接用此包更新，不必再裝一般包。
-
-下載 `fcitx5-mixed-chewing-v0.2.35-grid-trial-linux-x86_64.tar.gz`，在下載目錄執行：
-
-```bash
-tar -xzf fcitx5-mixed-chewing-v0.2.35-grid-trial-linux-x86_64.tar.gz
-cd fcitx5-mixed-chewing-v0.2.35-grid-trial-linux-x86_64
-sudo bash install-grid.sh
 fcitx5 -rd --ui=mixedgridui
 ```
 
-5×5 使用獨立顯示元件，需手動啟用，不改自動啟動設定。按 **↓** 開一般候選，再以 **Shift+↓** 切換 5×5；方向鍵移動，PageUp／PageDown 翻頁，Enter 確認。
+需要 Fcitx 5.1.25 以上的相容環境。**↓** 開一般候選，**Shift+↓** 切換 5×5；方向鍵移動、PageUp／PageDown 翻頁、Enter 確認。若只使用一般顯示，可執行 `fcitx5 -rd`，不必換套件。
 
-若要從 5×5 切回一般套件，先在 5×5 包內執行 `sudo bash restore-grid.sh`，再安裝一般版並執行 `fcitx5 -rd`。還原器回到首次試裝前的備份；若要回到某個舊網格版本，請重新安裝該版套件。[安裝與還原細節](experiments/grid-ui/TRIAL.zh-TW.md)
+安裝保留設定、詞庫與自動啟動設定，不會自行重啟。首次安裝、一般版升級與舊網格版升級都使用同一個 `install.sh`。`sudo bash uninstall.sh` 還原完整包首次安裝前的檔案；舊網格備份仍保留。安裝器若發現受管理檔案被外部修改，會停止覆寫，請先確認修改來源。
 
 ### 從原始碼建置
 
@@ -57,7 +40,7 @@ sudo cmake --install build
 fcitx5 -rd
 ```
 
-這是一般版建置；5×5 顯示元件的建置方式見 [實驗說明](experiments/grid-ui/README.md)。不建置測試可加 `-DBUILD_TESTING=OFF`。
+引擎預設支援兩種候選顯示；完整包還需建置顯示元件，方式見 [實驗說明](experiments/grid-ui/README.md)。不建置測試可加 `-DBUILD_TESTING=OFF`。
 
 ## 選擇鍵盤與模式
 
@@ -102,9 +85,9 @@ Linux 可在設定開啟「**自動學習我的用詞**」（預設關閉）：�
 
 ## 驗證、詞庫與來源
 
-Linux 17 組回歸及 PIME 核心／接口 6 組通過；Windows CI 驗證 DLL、首次安裝與升級，Linux 發布流程另驗證 5×5、安裝與還原。Linux 另有雙布局 100 輪、1,800 次 commit 的狀態測試。自動通過不等於所有桌面應用程式已驗收，也不是日常準確率保證。
+Linux 19 組回歸及 PIME 核心／接口 6 組通過；Windows CI 驗證 DLL、首次安裝與升級，Linux 發布流程另驗證 5×5、安裝與還原。Linux 另有雙布局 100 輪、1,800 次 commit 的狀態測試。自動通過不等於所有桌面應用程式已驗收，也不是日常準確率保證。
 
-- [CHANGELOG](CHANGELOG.md)／[v0.2.35 說明](release-notes/v0.2.35.md)
+- [CHANGELOG](CHANGELOG.md)／[v0.2.36 說明](release-notes/v0.2.36.md)
 - [標準詞庫來源、授權及更新](data/standard-dictionary/README.md)／[電力詞表](data/POWER-SOURCES.md)
 - [語料來源](test/corpora/SOURCES.md)／[歷史測試數據](docs/historical-validation.md)
 

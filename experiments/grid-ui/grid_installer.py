@@ -167,12 +167,12 @@ def restore(root):
     shutil.rmtree(folder)
 
 
-def install(root, bundle):
+def install(root, bundle, require_baseline=True):
     manifest = validate_bundle(bundle)
     if root == Path('/'):
         runtime_check(bundle)
     baseline = target(root, FILES[0])
-    if not baseline.is_file():
+    if require_baseline and not baseline.is_file():
         raise RuntimeError('請先安裝可正常使用的一般版混合酷音，再試裝網格版。')
     folder = target(root, STATE)
     if folder.is_symlink():

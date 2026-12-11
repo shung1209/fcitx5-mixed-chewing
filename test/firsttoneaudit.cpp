@@ -62,8 +62,8 @@ int main() {
     for (bool mixed : {true}) {
       config.setValueByPath("ExperimentalMixedDecoder", mixed ? "True" : "False");
       for (const auto &[layout, nativeLayout, samples] : {
-          std::tuple{ "Default Keyboard", "KB_DEFAULT", std::vector<std::string>{"up", "5jo", "wu0", "e;", "18", "a8", "g/", "vu", "el", "tk"}},
-          std::tuple{ "Hsu's Keyboard", "KB_HSU", std::vector<std::string>{"en", "jxa", "tem", "gk", "by", "my", "cl", "ce", "gw", "vg"}}}) {
+          std::tuple{ "Default Keyboard", "KB_DEFAULT", std::vector<std::string>{"up", "5jo", "wu0", "e;", "18", "a8", "g/", "vu", "el", "tk", "0", "9", "o"}},
+          std::tuple{ "Hsu's Keyboard", "KB_HSU", std::vector<std::string>{"en", "jxa", "tem", "gk", "by", "my", "cl", "ce", "gw", "vg", "m"}}}) {
         reset(); config.setValueByPath("Layout", layout); engine->setConfig(config);
         chewing_set_KBType(oracle.get(), chewing_KBStr2Num(nativeLayout));
         for (const auto &keys : samples) {
@@ -80,8 +80,8 @@ int main() {
             type(keys); key("space");
             std::string committed;
             for (const auto &text : actualCommits) committed += text;
-            const bool english = (prior < 2 && (keys == "up" || keys == "by" || keys == "my")) ||
-                (prior == 1 && (keys == "en" || keys == "gk" || keys == "cl" || keys == "ce" || keys == "gw" || keys == "vg" || keys == "18"));
+            const bool english = (prior < 2 && (keys == "up" || keys == "by" || keys == "my" || keys == "0" || keys == "9")) ||
+                (prior == 1 && (keys == "en" || keys == "gk" || keys == "cl" || keys == "ce" || keys == "gw" || keys == "vg" || keys == "18" || keys == "m" || keys == "o"));
             if (english) {
               FCITX_ASSERT(ic->inputPanel().preedit().empty()) << layout << keys << prior;
               FCITX_ASSERT(committed == (prior == 1 ? "hello " : "") + keys + " ") << committed;
@@ -97,7 +97,7 @@ int main() {
       }
     }
 
-    std::cout << "80 first-tone language decisions passed without Tab" << std::endl;
+    std::cout << "96 first-tone language decisions passed without Tab" << std::endl;
     instance.exit();
   });
   instance.exec();
