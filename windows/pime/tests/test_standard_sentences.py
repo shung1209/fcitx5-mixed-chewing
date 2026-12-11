@@ -62,6 +62,48 @@ class StandardSentenceTests(unittest.TestCase):
         (Path(LIBRARY).resolve().parent / 'standard-sentences-results.json').write_text(
             json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 
+    def test_rain_digit_only_syllable_after_chinese(self):
+        with tempfile.TemporaryDirectory() as folder:
+            decoder = Decoder(LIBRARY, '', str(Path(folder) / 'probe.sqlite3'), 'default')
+            try:
+                for repeat in range(20):
+                    for keys in ('m3cp3284', 'm3cp3284 '):
+                        session = Session(decoder)
+                        output = ''
+                        for char in keys:
+                            if char == ' ':
+                                output += session.space() or ''
+                            else:
+                                session.insert(char)
+                        output += session.commit()
+                        self.assertTrue(output.strip().endswith('很大'), output)
+                        self.assertNotIn('284', output)
+                self.assertEqual(decoder.decode('284', 1, True)[0]['text'], '284')
+            finally:
+                decoder.close()
+
+    def test_numbers_units_and_labels_after_language_boundaries(self):
+        with tempfile.TemporaryDirectory() as folder:
+            decoder = Decoder(LIBRARY, '', str(Path(folder) / 'numeric.sqlite3'), 'default')
+            try:
+                for prefix in ('', 'm3cp3', 'hello\n', 'm3cp3\n', 'hello '):
+                    for literal in ('2024', '2026', '284kg', '204g', 'v284', 'A284',
+                                    '3.14', '28.4', '28%', '2026-12-11', '12:34'):
+                        with self.subTest(prefix=prefix, literal=literal):
+                            session = Session(decoder)
+                            output = ''
+                            for key in prefix + literal:
+                                if key == '\n':
+                                    output += session.commit()
+                                elif key == ' ':
+                                    output += session.space() or ''
+                                else:
+                                    session.insert(key)
+                            output += session.commit()
+                            self.assertTrue(output.endswith(literal), output)
+            finally:
+                decoder.close()
+
     def test_original_key_order_remains_available_for_raw_commit(self):
         with tempfile.TemporaryDirectory() as folder:
             decoder = Decoder(LIBRARY, '', str(Path(folder) / 'probe.sqlite3'), 'default')

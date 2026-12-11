@@ -1,6 +1,6 @@
 # 混合酷音 Mixed Chewing
 
-此分支目前提供 **Preview 8 標準注音順序容錯修正**，請見 [Windows 安裝與測試](windows/pime/README.md)。下表為先前已發布版本。
+此分支目前提供 **Preview 9 標準注音順序容錯修正**，請見 [Windows 安裝與測試](windows/pime/README.md)。下表為先前已發布版本。
 
 以 [fcitx5-chewing](https://github.com/fcitx/fcitx5-chewing) 為基礎的混合注音輸入法，支援**許氏與標準注音**，提供實驗性的中英文自動切段，減少切換輸入語言。Linux 版使用 Fcitx 5；Windows 版以獨立 PIME 擴充進行測試，兩者皆與原版新酷音並存。
 
