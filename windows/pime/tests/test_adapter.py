@@ -214,6 +214,25 @@ class AdapterTests(unittest.TestCase):
             self.type(weak + ' ')
             self.assertEqual(self.service.reply['setCommitString'], weak + ' ')
 
+    def test_article_preview_and_phrase_after_live_chinese(self):
+        for layout, chinese_keys in (('hsu', 'xhfxhf'), ('default', 'ji3ji3')):
+            self.service._close()
+            self.service.decoder, self.service._probe_dir = self.new_decoder(layout)
+            self.service.layout = layout
+            self.service.session = Session(self.service.decoder)
+            self.type(chinese_keys)
+            self.type('a')
+            self.assertEqual(self.service.reply['setCompositionString'], '我我a')
+            self.service.onKeyDown(Event(32))
+            self.assertEqual(self.service.reply['setCommitString'], '我我a ')
+            self.service.onCompositionTerminated(False)
+            self.type('raining ')
+            self.assertEqual(self.service.reply['setCommitString'], 'raining ')
+            self.service.onCompositionTerminated(False)
+            self.type('day')
+            self.service.onKeyDown(Event(key=13))
+            self.assertEqual(self.service.reply['setCommitString'], 'day')
+
     def test_external_navigation_clears_context_and_passes_through(self):
         for event in (Event(key=37), Event(key=8), Event(key=9), Event(key=13),
                       Event(key=36), Event(key=34), Event(key=86, modifiers=(17,)),

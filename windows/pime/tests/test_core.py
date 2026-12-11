@@ -31,6 +31,59 @@ class CoreTests(unittest.TestCase):
         self.decoders.append(decoder)
         return decoder
 
+    def test_short_english_preview_and_article_after_chinese(self):
+        for layout, chinese_keys, control in (('hsu', 'xhfxhf', 'en'), ('default', 'ji3ji3', 'a8')):
+            decoder = self.decoder(layout)
+            for context in ('', '測試', '測試 ', 'hello ', '今天準備開會 meeting，'):
+                for word in ('a', 'i', 'I', 'A', 'am', 'an', 'is', 'in'):
+                    with self.subTest(layout=layout, context=context, word=word):
+                        session = Session(decoder)
+                        decoder.observe_commit(context)
+                        session.prior = decoder.committed_language(context)
+                        for key in word:
+                            session.insert(key)
+                        self.assertEqual(session.text, word)
+                for ending in (' ', '\n'):
+                    session = Session(decoder)
+                    decoder.observe_commit(context)
+                    session.prior = decoder.committed_language(context)
+                    session.insert('a')
+                    self.assertEqual(session.space() if ending == ' ' else session.commit(), 'a' + (' ' if ending == ' ' else ''))
+                session = Session(decoder)
+                decoder.observe_commit(context)
+                session.prior = decoder.committed_language(context)
+                output = ''
+                for key in 'a raining day':
+                    if key == ' ':
+                        output += session.space() or ''
+                    else:
+                        session.insert(key)
+                output += session.commit()
+                self.assertEqual(output, 'a raining day')
+            for phrase in ('this is a raining day', 'I am testing'):
+                session = Session(decoder)
+                decoder.observe_commit('測試')
+                session.prior = 2
+                output = ''
+                for key in phrase:
+                    if key == ' ':
+                        output += session.space() or ''
+                    else:
+                        session.insert(key)
+                output += session.commit()
+                self.assertEqual(output, phrase)
+            session = Session(decoder)
+            for key in chinese_keys + 'a':
+                session.insert(key)
+            self.assertEqual(session.text, '我我a')
+            self.assertEqual(session.space(), '我我a ')
+            session = Session(decoder)
+            for key in chinese_keys + control:
+                session.insert(key)
+            self.assertIsNone(session.space())
+            self.assertEqual(len(session.text), 3)
+            self.assertTrue(all(ord(c) >= 0x3400 for c in session.text))
+
     def test_bounded_mixed_sentence_recovery(self):
         for layout, weak, common in (('hsu', 'ck', 'by'), ('default', 'gp', 'up')):
             decoder = self.decoder(layout)
