@@ -160,7 +160,8 @@ int main(int argc, char **argv) {
   // Exhaust all one-to-three-key inputs. The oracle accepts only sequences
   // that grow one pending syllable without ignored/replaced keys, then asks
   // native libchewing for an actual one-character Han candidate on Space.
-  auto *oracle = chewing_new2(nullptr, (std::filesystem::path(argv[1]) / "space-oracle.dat").c_str(), nullptr, nullptr);
+  const auto oracleFile = (std::filesystem::path(argv[1]) / "space-oracle.dat").string();
+  auto *oracle = chewing_new2(nullptr, oracleFile.c_str(), nullptr, nullptr);
   if (!oracle) return 44;
   size_t sequences = 0, validSyllables = 0;
   for (bool hsu : {true, false}) {
