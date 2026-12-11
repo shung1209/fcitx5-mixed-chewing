@@ -1,19 +1,24 @@
-# fcitx5-chewing
+# 混合酷音 Mixed Chewing
 
-Chewing Wrapper for Fcitx.
+支援**許氏與標準注音**的中英文混合輸入法，以 fcitx5-chewing 與 libchewing 為基礎，可與原版新酷音並存。
 
-This provides libchewing input method support for fcitx5. Released
-under LGPL-2.1+.
+| 平台 | 最新預先發行版 | 安裝、操作與原始碼 |
+| --- | --- | --- |
+| Linux／Fcitx 5 | [v0.2.35：一般版與 5×5 試裝包](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/v0.2.35) | [mixed-chewing 使用說明](https://github.com/shung1209/fcitx5-mixed-chewing/blob/mixed-chewing/README.md) |
+| Windows／PIME | [v0.1.0 Preview 11：EXE](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.11) | [Windows 安裝與按鍵](https://github.com/shung1209/fcitx5-mixed-chewing/blob/feature/pime-extension/windows/pime/README.md) |
 
-[![Jenkins Build](https://img.shields.io/jenkins/build?jobUrl=https%3A%2F%2Fjenkins.fcitx-im.org%2Fjob%2Ffcitx5-chewing%2F)](https://jenkins.fcitx-im.org/job/fcitx5-chewing/)
+## 選擇對應平台
 
-[![Coverity Scan Status](https://img.shields.io/coverity/scan/14558.svg)](https://scan.coverity.com/projects/fcitx-fcitx5-chewing)
+- **Linux**：程式主分支為 `mixed-chewing`，已整合 v0.2.35。首次先安裝一般版，5×5 再加裝 `grid-trial`；兩種套件的指令不同，請依 Linux 文件操作。
+- **Windows**：先安裝 PIME，再執行 EXE。`feature/pime-extension` 獨立維護，共用 C++ 解碼及內建詞表，不合併進 Linux；快捷鍵與可用設定請看 Windows 文件。
+- 此 **master 保留上游原版程式**，作為來源基準與專案入口。直接建置 master 不會取得混合酷音，請使用上方平台分支或下載 Release。
 
-## 混合酷音測試版
+## 目前版本與限制
 
-此儲存庫另提供中英文混合輸入的測試版：
+v0.2.35／Preview 11 包含有限的混合句子前文、短英文預覽、快取上限與空組字 `@` 直通修正。仍可能中英與同音誤判，不保證所有應用程式或每個單字都正確。
 
-- [Linux v0.2.31：一般安裝包與可還原的 5×5 試裝包](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/v0.2.31)
-- [Windows／PIME Preview 7：EXE 安裝檔](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.7)
+LINE 的 `@` 修正仍需實機確認；Linux 突然出現大量舊內容尚未重現；許氏 `Srujan` 的既有誤判尚未解決。最新狀態與功能差異以各平台說明為準。
 
-Linux 發布來源為 `feature/committed-language-context`，Windows 維持獨立 `feature/pime-extension`。此 master 的原版程式保留，尚未合併上述平台分支。舊 Release 已移除，歷史原始碼仍保留於 Git 標籤。
+[版本紀錄](https://github.com/shung1209/fcitx5-mixed-chewing/blob/mixed-chewing/CHANGELOG.md) · [Linux 使用指南](https://github.com/shung1209/fcitx5-mixed-chewing/blob/mixed-chewing/docs/linux-guide.zh-TW.md) · [檢查與未解問題](https://github.com/shung1209/fcitx5-mixed-chewing/blob/mixed-chewing/docs/cache-and-commit-audit.md)
+
+上游來源為 [fcitx5-chewing](https://github.com/fcitx/fcitx5-chewing)。程式與各詞表／測試的授權請見 [平台分支的授權說明](https://github.com/shung1209/fcitx5-mixed-chewing/blob/mixed-chewing/README.md)。
