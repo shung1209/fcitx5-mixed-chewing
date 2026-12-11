@@ -2124,7 +2124,9 @@ void MixedChewingEngine::updatePreeditImpl(InputContext *ic) {
   }
   if (!decoderKeys_.empty() && !decoderChoices_.empty()) {
     auto suffix = decoderChoices_[decoderIndex_].text();
-    if (auto phonetic = decodedPhoneticPreview(); !phonetic.empty()) suffix = phonetic;
+    if (!MixedDecoder::preferLiteralPreview(decoderKeys_)) {
+      if (auto phonetic = decodedPhoneticPreview(); !phonetic.empty()) suffix = phonetic;
+    }
     Text preedit(decoderFrozenPrefix_ + safeMixedChewing_buffer_String(context_.get()) + suffix, TextFormatFlag::Underline);
     preedit.setCursor(preedit.toString().size());
     if (ic->capabilityFlags().test(CapabilityFlag::Preedit)) ic->inputPanel().setClientPreedit(preedit);

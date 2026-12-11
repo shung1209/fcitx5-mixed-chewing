@@ -124,6 +124,19 @@ int main(int argc, char **argv) {
     if (decoder.preferFirstTone(weak, fcitx::DecodeLanguage::English, true)) return 33;
   }
   decoder.clearSentenceContext();
+  for (bool hsu : {true, false}) {
+    decoder.layout(hsu);
+    for (const std::string word : {"a", "i", "am", "an", "is", "in"})
+      if (!decoder.preferLiteralPreview(word)) {
+        std::cerr << "English preview rewritten: " << hsu << " " << word; return 34;
+      }
+    if (decoder.chineseContinuationPreview(hsu ? "en" : "a8").empty()) return 35;
+  }
+  decoder.layout(false);
+  for (const std::string initial : {"1", "q", "a", "z", "2", "w", "s", "x", "e", "d", "c", "r", "f", "v"})
+    if (!decoder.firstToneText(initial).empty()) return 36;
+  for (const std::string syllable : {"g", "n", "h"})
+    if (decoder.firstToneText(syllable).empty()) return 37;
   std::vector<std::string> keysToCheck = {"te", "my", "by", "is", "to", "in", "am", "an", "at", "as", "be", "he", "we", "go", "no", "of", "on", "or", "so", "up", "us", "me", "it", "if", "do", "hi", "ok", "bed", "the", "and", "for", "are", "you", "not", "but"};
   for (char a = 'a'; a <= 'z'; ++a) {
     keysToCheck.push_back(std::string(1, a));

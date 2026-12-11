@@ -129,7 +129,12 @@ class NativeProbe:
                 previous_phonemes = phonemes
         if complete:
             if lib.chewing_buffer_Len(ctx) == 1 and not lib.chewing_bopomofo_Check(ctx):
-                return self._string('buffer_String')
+                text = self._string('buffer_String')
+                c = ord(text[0]) if text else 0
+                if (0x3400 <= c <= 0x4dbf or 0x4e00 <= c <= 0x9fff
+                        or 0xf900 <= c <= 0xfaff or 0x20000 <= c <= 0x323af):
+                    return text
+                return None
         elif not lib.chewing_buffer_Len(ctx) and lib.chewing_bopomofo_Check(ctx):
             return self._string('bopomofo_String')
         return None
