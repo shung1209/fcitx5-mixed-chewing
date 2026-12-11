@@ -86,6 +86,16 @@ int main() {
         type(ambiguous);
         frontend->call<ITestFrontend::pushCommitExpectation>(ambiguous + " "); key("space"); empty();
       };
+      if (hsu) {
+        for (const std::string prefix : {"", "我"}) {
+          reset(); if (!prefix.empty()) commitText(prefix); type("m"); key("space");
+          FCITX_ASSERT(ic->inputPanel().preedit().toString() == "安") << ic->inputPanel().preedit().toString();
+          frontend->call<ITestFrontend::pushCommitExpectation>("安"); key("Return"); empty();
+        }
+        reset(); type("xhfxhf"); type("m"); key("space");
+        FCITX_ASSERT(ic->inputPanel().preedit().toString() == "我我安") << ic->inputPanel().preedit().toString();
+        frontend->call<ITestFrontend::pushCommitExpectation>("我我安"); key("Return"); empty();
+      }
       const std::string weak = hsu ? "ck" : "gp";
       auto weakChineseNext = [&]() {
         type(weak); key("space");

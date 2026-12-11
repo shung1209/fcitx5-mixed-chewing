@@ -150,6 +150,13 @@ int main(int argc, char **argv) {
   }
   decoder.layout(true);
   if (decoder.cachedProbeEntries() || decoder.cachedPhraseEntries()) return 40;
+  decoder.layout(true);
+  if (decoder.firstToneText("m") != "安") return 41;
+  for (auto prior : {fcitx::DecodeLanguage::Neutral, fcitx::DecodeLanguage::Chinese}) {
+    const auto complete = decoder.completeFirstTone("m", prior, true);
+    if (complete.size() != 1 || complete[0].text() != "安" || complete[0].segments.back().keys != "m ") return 42;
+  }
+  if (!decoder.completeFirstTone("m", fcitx::DecodeLanguage::English, true).empty()) return 43;
   std::vector<std::string> keysToCheck = {"te", "my", "by", "is", "to", "in", "am", "an", "at", "as", "be", "he", "we", "go", "no", "of", "on", "or", "so", "up", "us", "me", "it", "if", "do", "hi", "ok", "bed", "the", "and", "for", "are", "you", "not", "but"};
   for (char a = 'a'; a <= 'z'; ++a) {
     keysToCheck.push_back(std::string(1, a));
