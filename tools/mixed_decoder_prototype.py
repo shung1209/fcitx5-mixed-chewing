@@ -71,6 +71,8 @@ class NativeProbe:
             signatures['chewing_' + name] = ([C.c_void_p], C.c_void_p)
         for name in ('handle_Down', 'cand_Enumerate', 'cand_hasNext', 'cand_close'):
             signatures['chewing_' + name] = ([C.c_void_p], C.c_int)
+        signatures['chewing_get_phoneSeq'] = ([C.c_void_p], C.POINTER(C.c_ushort))
+        signatures['chewing_phone_to_bopomofo'] = ([C.c_ushort, C.c_char_p, C.c_ushort], C.c_int)
         signatures['chewing_cand_String'] = ([C.c_void_p], C.c_void_p)
         signatures['chewing_cand_choose_by_index'] = ([C.c_void_p, C.c_int], C.c_int)
         for name, (args, result) in signatures.items():
@@ -135,7 +137,17 @@ class NativeProbe:
             if lib.chewing_buffer_Len(ctx) == 1 and not lib.chewing_bopomofo_Check(ctx):
                 text = self._string('buffer_String')
                 c = ord(text[0]) if text else 0
-                if self.layout == 'hsu' and 0x3105 <= c <= 0x312f:
+                if 0x3105 <= c <= 0x312f:
+                    phones = lib.chewing_get_phoneSeq(ctx)
+                    try:
+                        reading = C.create_string_buffer(64)
+                        if not phones or lib.chewing_phone_to_bopomofo(phones[0], reading, 64) < 0:
+                            return ''
+                        sound = reading.value.decode('utf-8')
+                        if len(sound) == 1 and 0x3105 <= ord(sound) <= 0x3112:
+                            return ''
+                    finally:
+                        lib.chewing_free(phones)
                     lib.chewing_handle_Down(ctx)
                     lib.chewing_cand_Enumerate(ctx)
                     index = 0

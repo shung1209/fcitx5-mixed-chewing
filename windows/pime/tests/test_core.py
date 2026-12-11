@@ -113,6 +113,35 @@ class CoreTests(unittest.TestCase):
                 session.insert(key)
             self.assertEqual(session.space(), common + ' ')
 
+    def test_standard_an_space_keeps_chinese_and_numeric_context(self):
+        decoder = self.decoder('default')
+        for prefix in ('ji3', 'u '):
+            session = Session(decoder)
+            for key in prefix:
+                if key == ' ':
+                    session.space()
+                else:
+                    session.insert(key)
+            before = session.text
+            session.insert('0')
+            self.assertIsNone(session.space())
+            self.assertEqual(session.text, before + '安')
+        for keys, expected in (('9', '挨'), ('o', '欸')):
+            session = Session(decoder)
+            for key in 'ji3':
+                session.insert(key)
+            before = session.text
+            session.insert(keys)
+            self.assertIsNone(session.space())
+            self.assertEqual(session.text, before + expected)
+        for context in ('', 'hello '):
+            for literal in ('0', '9'):
+                session = Session(decoder)
+                decoder.observe_commit(context)
+                session.prior = decoder.committed_language(context)
+                session.insert(literal)
+                self.assertEqual(session.space(), literal + ' ')
+
     def test_hsu_m_native_final_fallback(self):
         decoder = self.decoder('hsu')
         for prefix in ('', 'xhfxhf'):
