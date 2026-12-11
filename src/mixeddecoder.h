@@ -250,6 +250,15 @@ public:
         [](char c) { return c >= 'A' && c <= 'Z'; });
     return uppercaseUnit || units.contains(suffix) || (suffix.size() >= 3 && lexicon_.isListedWord(suffix));
   }
+  static bool explicitNumericLiteral(std::string_view raw) {
+    const auto unit = raw.find_first_not_of("0123456789");
+    if (unit == std::string_view::npos) return !raw.empty();
+    if (unit == 0) return false;
+    const std::string suffix(raw.substr(unit));
+    static const std::set<std::string> units = {"p", "K", "G", "m", "km", "cm", "mm", "kg", "g", "L", "ml", "s", "ms", "h", "Hz", "V", "A", "W", "Wh", "kW", "kWh", "MW", "MWh", "kV", "mA", "GB", "MB", "TB"};
+    return units.contains(suffix) || (suffix.size() <= 4 &&
+        std::all_of(suffix.begin(), suffix.end(), [](char c) { return c >= 'A' && c <= 'Z'; }));
+  }
   bool structuredIdentifier(std::string_view raw) {
     if (raw.empty() || !alpha(raw.front()) || !std::any_of(raw.begin(), raw.end(), digit)) return false;
     auto separator = raw.find_first_of("_.");
@@ -437,7 +446,16 @@ public:
           edges.push_back({end, {raw, raw, DecodeLanguage::English}, score,
                            wholeWordAfterSeparator ? 0 : completionBonus});
         }
-        const bool identifier = structuredIdentifier(raw) &&
+        // Uppercase labels and v-prefixed versions with at least two digits
+        // carry explicit identifier evidence. Do not extend this to g4 etc.
+        const auto labelDigit = raw.find_first_of("0123456789");
+        const bool numericLabel = !hsu_ && labelDigit != std::string::npos &&
+            labelDigit > 0 && raw.size() - labelDigit >= 2 &&
+            std::all_of(raw.begin() + labelDigit, raw.end(), digit) &&
+            (raw.substr(0, labelDigit) == "v" ||
+             std::all_of(raw.begin(), raw.begin() + labelDigit,
+                         [](char c) { return c >= 'A' && c <= 'Z'; }));
+        const bool identifier = (structuredIdentifier(raw) || numericLabel) &&
             (hsu_ || !chineseSequence(raw));
         if (numberLiteral(raw) || identifier) {
           const bool splitsSyllables = end >= syllableEnd && end < nextSyllableEnd;
@@ -445,8 +463,19 @@ public:
               prior != DecodeLanguage::English && !explicitWordBoundary);
           const bool resolution = raw.size() >= 4 && raw.back() == 'p' &&
               std::all_of(raw.begin(), raw.end()-1, digit);
+          // Protect a complete longer number or measurement from partial
+          // phonetic parses. A validated pair of Chinese syllables still wins
+          // over an apparent unit (204su3), and a single 284 stays ambiguous.
+          const auto unitStart = raw.find_first_not_of("0123456789");
+          const bool consumesChineseTail = !hsu_ && unitStart != std::string::npos &&
+              unitStart > 0 && end < keys.size() &&
+              chineseSequence(keys.substr(start + unitStart));
+          const bool literalEvidence = !hsu_ && !splitsSyllables && !consumesChineseTail &&
+              raw.size() >= 4 && explicitNumericLiteral(raw) && !chineseSequence(raw) &&
+              (end == keys.size() || !digit(keys[end]));
           const double score = identifier ? 4 * raw.size() + 8 :
-              ambiguous ? .2 * raw.size() - 1 : 2.5 * raw.size() + 4 + (resolution ? 1 : 0);
+              ambiguous ? .2 * raw.size() - 1 :
+              (literalEvidence ? 4. : 2.5) * raw.size() + 4 + (resolution ? 1 : 0);
           edges.push_back({end, {raw, raw, DecodeLanguage::English}, score});
         }
         if (raw.size() <= 5) {
@@ -518,7 +547,17 @@ public:
                 }
             }
             auto next = analysis;
-            next.score += edge.score + continuity - crossingPenalty;
+            // Physical spaces complete first-tone syllables, so the editor
+            // may decode a digit-only next syllable with boundary=true.
+            // Use the actual path language, rather than that space alone,
+            // to disambiguate a fully validated standard syllable (284/大).
+            double edgeScore = edge.score;
+            if (!hsu_ && previousLanguage == DecodeLanguage::Chinese &&
+                edge.segment.language == DecodeLanguage::English &&
+                std::all_of(edge.segment.keys.begin(), edge.segment.keys.end(), digit) &&
+                !inspect(edge.segment.keys, true).empty())
+              edgeScore = .2 * edge.segment.keys.size() - 1;
+            next.score += edgeScore + continuity - crossingPenalty;
             if (previousLanguage != DecodeLanguage::Chinese)
               next.score += edge.englishCompletionBonus;
             next.segments.push_back(edge.segment);

@@ -114,6 +114,28 @@ int main() {
         else { priorResults[identity] = output; std::cout << sentence.id << " prior=" << prior << " " << output << std::endl; }
       }
     }
+    for (int repeat = 0; repeat < 20; ++repeat) {
+      reset(); actualCommits.clear();
+      type("m3cp3284");
+      FCITX_ASSERT(ic->inputPanel().preedit().toString().ends_with("很大")) << ic->inputPanel().preedit().toString();
+      key("Return");
+      std::string output; for (const auto &part : actualCommits) output += part;
+      FCITX_ASSERT(output.ends_with("很大")) << output;
+      reset(); actualCommits.clear();
+      type("m3cp3284 "); key("Return");
+      output.clear(); for (const auto &part : actualCommits) output += part;
+      FCITX_ASSERT(output.find("284") == std::string::npos) << output;
+    }
+    for (const std::string prefix : {"", "m3cp3", "hello\n", "m3cp3\n", "hello "}) {
+      for (const std::string literal : {"2024", "2026", "284kg", "204g", "v284", "A284",
+                                       "3.14", "28.4", "28%", "2026-12-11", "12:34"}) {
+        reset(); actualCommits.clear();
+        for (char c : prefix + literal) { if (c == '\n') key("Return"); else type(std::string(1,c)); }
+        key("Return");
+        std::string output; for (const auto &part : actualCommits) output += part;
+        FCITX_ASSERT(output.ends_with(literal)) << literal << " -> " << output;
+      }
+    }
     std::cout << "160 repeated standard-layout sentence cases preserved only the intended English names" << std::endl;
     instance.exit();
   });

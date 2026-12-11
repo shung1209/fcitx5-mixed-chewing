@@ -79,6 +79,30 @@ int main(int argc, char **argv) {
     if (fcitx::utf8::lengthValidated(decoder.decode(keys, fcitx::DecodeLanguage::Neutral)[0].text()) != 1) return 19;
   for (const std::string name : {"Stephen", "Srujan", "Stephen;", "Srujan."})
     if (!decoder.completeFirstTone(name, fcitx::DecodeLanguage::English, true).empty()) return 20;
+  // Digit-only standard syllables follow the language of the actual prefix,
+  // including a first-tone lock decoded as a separate tail by the editor.
+  for (const std::string keys : {"284", "m3cp3284"}) {
+    auto choices = decoder.decode(keys, fcitx::DecodeLanguage::Chinese, true);
+    decoder.refineChinese(choices.front());
+    if (choices.front().text().find("284") != std::string::npos) {
+      std::cerr << "Chinese numeric syllable: " << keys << " -> " << choices.front().text(); return 21;
+    }
+  }
+  if (decoder.decode("284", fcitx::DecodeLanguage::English, true).front().text() != "284") return 22;
+  for (const std::string literal : {"2024", "2026", "284kg", "204g", "v284", "A284",
+                                    "3.14", "28.4", "28%", "2026-12-11", "12:34"}) {
+    for (auto prior : {fcitx::DecodeLanguage::Neutral, fcitx::DecodeLanguage::English, fcitx::DecodeLanguage::Chinese})
+      for (bool boundary : {false, true}) {
+        const auto output = decoder.decode(literal, prior, boundary).front().text();
+        if (output != literal) { std::cerr << "Literal split: " << literal << " -> " << output; return 23; }
+      }
+  }
+  if (decoder.decode("204su3", fcitx::DecodeLanguage::Chinese, true).front().text().find("204") != std::string::npos) return 24;
+  for (const std::string number : {"2024", "2027", "48MP", "284kg"}) {
+    auto result = decoder.decode(number + "su3", fcitx::DecodeLanguage::Chinese, true).front();
+    decoder.refineChinese(result);
+    if (result.text() != number + "你") { std::cerr << "Unit absorbed Chinese initial: " << result.text(); return 25; }
+  }
   std::vector<std::string> keysToCheck = {"te", "my", "by", "is", "to", "in", "am", "an", "at", "as", "be", "he", "we", "go", "no", "of", "on", "or", "so", "up", "us", "me", "it", "if", "do", "hi", "ok", "bed", "the", "and", "for", "are", "you", "not", "but"};
   for (char a = 'a'; a <= 'z'; ++a) {
     keysToCheck.push_back(std::string(1, a));

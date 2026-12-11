@@ -178,6 +178,16 @@ class Decoder:
                         reached[end] = True
         return reached[-1]
 
+    def explicit_numeric_literal(self, raw):
+        unit = next((i for i, c in enumerate(raw) if not c.isdigit()), len(raw))
+        if unit == len(raw):
+            return bool(raw)
+        if unit == 0:
+            return False
+        suffix = raw[unit:]
+        units = {'p', 'K', 'G', 'm', 'km', 'cm', 'mm', 'kg', 'g', 'L', 'ml', 's', 'ms', 'h', 'Hz', 'V', 'A', 'W', 'Wh', 'kW', 'kWh', 'MW', 'MWh', 'kV', 'mA', 'GB', 'MB', 'TB'}
+        return suffix in units or (len(suffix) <= 4 and all('A' <= c <= 'Z' for c in suffix))
+
     def number_literal(self, raw):
         import re
         match = re.fullmatch(r"[+-]?[0-9]+(?:[.,:/-][0-9]+)*(?:%)?([A-Za-z]+)?", raw)
@@ -295,14 +305,24 @@ class Decoder:
                         score += bonus
                         bonus = 0
                     edges.append((end, Segment(raw, 'english', raw), score, bonus))
-                identifier = self.structured_identifier(raw) and (
+                label_digit = next((i for i, c in enumerate(raw) if c.isdigit()), -1)
+                numeric_label = (self.probe.layout == 'standard' and label_digit > 0
+                    and len(raw) - label_digit >= 2 and raw[label_digit:].isdigit()
+                    and (raw[:label_digit] == 'v' or all('A' <= c <= 'Z' for c in raw[:label_digit])))
+                identifier = (self.structured_identifier(raw) or numeric_label) and (
                     self.probe.layout == 'hsu' or not self.chinese_sequence(raw))
                 if self.number_literal(raw) or identifier:
                     splits_syllables = syllable_end <= end < next_syllable_end
                     ambiguous = splits_syllables or (self.probe.layout == 'standard'
                         and (standard_shape(raw) or self.probe.inspect(raw)) and prior != 'english' and not explicit_word_boundary)
                     resolution = len(raw) >= 4 and raw.endswith('p') and raw[:-1].isdigit()
-                    literal_score = 4 * len(raw) + 8 if identifier else .2 * len(raw) - 1 if ambiguous else 2.5 * len(raw) + 4 + (1 if resolution else 0)
+                    unit_start = next((i for i, c in enumerate(raw) if not c.isdigit()), -1)
+                    consumes_chinese_tail = (self.probe.layout == 'standard' and unit_start > 0
+                        and end < len(keys) and self.chinese_sequence(keys[start + unit_start:]))
+                    literal_evidence = (self.probe.layout == 'standard' and not splits_syllables and not consumes_chinese_tail
+                        and len(raw) >= 4 and self.explicit_numeric_literal(raw) and not self.chinese_sequence(raw)
+                        and (end == len(keys) or not keys[end].isdigit()))
+                    literal_score = 4 * len(raw) + 8 if identifier else .2 * len(raw) - 1 if ambiguous else (4 if literal_evidence else 2.5) * len(raw) + 4 + (1 if resolution else 0)
                     edges.append((end, Segment(raw, 'english', raw), literal_score, 0))
                 if end - start <= 5:
                     text = self.probe.inspect(raw)
@@ -341,7 +361,12 @@ class Decoder:
                                    and self.chinese_sequence(keys[start + split:])
                                    for split in range(1, len(segment.keys))):
                                 crossing_penalty = 8
-                        total = analysis.score + (score + continuity) - crossing_penalty
+                        edge_score = score
+                        if (self.probe.layout == 'standard' and previous_language == 'chinese'
+                                and segment.language == 'english' and segment.keys.isascii()
+                                and segment.keys.isdigit() and self.probe.inspect(segment.keys)):
+                            edge_score = .2 * len(segment.keys) - 1
+                        total = analysis.score + (edge_score + continuity) - crossing_penalty
                         if previous_language != 'chinese':
                             total += bonus
                         push(end, Analysis(total,
