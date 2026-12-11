@@ -22,6 +22,10 @@ class Decoder:
             self.lib.mc_create.restype = ctypes.c_void_p
             self.lib.mc_destroy.argtypes = [ctypes.c_void_p]
             self.lib.mc_destroy.restype = None
+            self.lib.mc_context_observe.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+            self.lib.mc_context_observe.restype = ctypes.c_int
+            self.lib.mc_context_reset.argtypes = [ctypes.c_void_p]
+            self.lib.mc_context_reset.restype = None
             self.lib.mc_decode.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int, ctypes.c_int]
             self.lib.mc_decode.restype = ctypes.c_void_p
             self.lib.mc_candidates.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int, ctypes.c_int, ctypes.c_int]
@@ -90,6 +94,13 @@ class Decoder:
             return json.loads(ctypes.string_at(ptr).decode('utf-8'))[0]
         finally:
             self.lib.mc_free(ptr)
+
+    def observe_commit(self, text):
+        if self.lib.mc_context_observe(self.handle, text.encode('utf-8')) != 0:
+            raise RuntimeError('Cannot update mixed sentence context')
+
+    def reset_context(self):
+        self.lib.mc_context_reset(self.handle)
 
     def committed_language(self, text, previous=0):
         return self.lib.mc_committed_language(text.encode('utf-8'), previous)

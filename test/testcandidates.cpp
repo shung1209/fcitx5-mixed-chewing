@@ -103,6 +103,27 @@ int main(int argc, char **argv) {
     decoder.refineChinese(result);
     if (result.text() != number + "你") { std::cerr << "Unit absorbed Chinese initial: " << result.text(); return 25; }
   }
+  for (bool hsu : {true, false}) {
+    decoder.layout(hsu);
+    const std::string weak = hsu ? "ck" : "gp";
+    const std::string common = hsu ? "by" : "up";
+    decoder.clearSentenceContext();
+    if (decoder.preferFirstTone(weak, fcitx::DecodeLanguage::English, true)) return 26;
+    decoder.observeCommit("今天準備開會 meeting ");
+    if (!decoder.preferFirstTone(weak, fcitx::DecodeLanguage::English, true)) return 27;
+    if (decoder.preferFirstTone(common, fcitx::DecodeLanguage::English, true)) return 28;
+    decoder.observeCommit("review the report ");
+    if (decoder.preferFirstTone(weak, fcitx::DecodeLanguage::English, true)) return 29;
+    decoder.observeCommit("，");
+    if (!decoder.preferFirstTone(common, fcitx::DecodeLanguage::English, true)) return 30;
+    for (const std::string word : {"Stephen", "Srujan", "2024", "284kg", "v284", "A284"})
+      if (decoder.preferFirstTone(word, fcitx::DecodeLanguage::English, true)) return 31;
+    decoder.clearSentenceContext();
+    if (decoder.preferFirstTone(weak, fcitx::DecodeLanguage::English, true)) return 32;
+    decoder.observeCommit("今天準備開會 meeting\n");
+    if (decoder.preferFirstTone(weak, fcitx::DecodeLanguage::English, true)) return 33;
+  }
+  decoder.clearSentenceContext();
   std::vector<std::string> keysToCheck = {"te", "my", "by", "is", "to", "in", "am", "an", "at", "as", "be", "he", "we", "go", "no", "of", "on", "or", "so", "up", "us", "me", "it", "if", "do", "hi", "ok", "bed", "the", "and", "for", "are", "you", "not", "but"};
   for (char a = 'a'; a <= 'z'; ++a) {
     keysToCheck.push_back(std::string(1, a));

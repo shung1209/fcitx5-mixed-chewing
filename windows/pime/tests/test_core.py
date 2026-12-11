@@ -31,6 +31,35 @@ class CoreTests(unittest.TestCase):
         self.decoders.append(decoder)
         return decoder
 
+    def test_bounded_mixed_sentence_recovery(self):
+        for layout, weak, common in (('hsu', 'ck', 'by'), ('default', 'gp', 'up')):
+            decoder = self.decoder(layout)
+            session = Session(decoder)
+            decoder.observe_commit('今天準備開會')
+            session.prior = 2
+            for key in 'meeting':
+                session.insert(key)
+            self.assertEqual(session.space(), 'meeting ')
+            for key in weak:
+                session.insert(key)
+            self.assertIsNone(session.space())
+            self.assertTrue(all(ord(c) >= 0x3400 for c in session.text))
+            session.reset()
+            decoder.observe_commit('今天準備開會 review the report ')
+            session.prior = 1
+            for key in common:
+                session.insert(key)
+            self.assertEqual(session.space(), common + ' ')
+            decoder.observe_commit('，')
+            for key in common:
+                session.insert(key)
+            self.assertIsNone(session.space())
+            session.reset()
+            session.prior = 1
+            for key in common:
+                session.insert(key)
+            self.assertEqual(session.space(), common + ' ')
+
     def test_first_tone_space_with_sentence_start_and_chinese_context(self):
         cases = {
             'hsu': ('en', 'jxa', 'tem', 'gk', 'by', 'my', 'cl', 'ce', 'gw', 'vg'),

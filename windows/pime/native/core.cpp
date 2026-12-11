@@ -86,6 +86,16 @@ void *mc_create(const char *dict, const char *probe, int layout) {
   }
 }
 void mc_destroy(void *handle) { delete static_cast<Core *>(handle); }
+int mc_context_observe(void *handle, const char *text) {
+  try {
+    if (!handle || !text) return -1;
+    static_cast<Core *>(handle)->decoder->observeCommit(text);
+    return 0;
+  } catch (...) { return -1; }
+}
+void mc_context_reset(void *handle) {
+  if (handle) static_cast<Core *>(handle)->decoder->clearSentenceContext();
+}
 char *mc_decode(void *handle, const char *keys, int prior, int boundary) {
   try {
     if (!handle || !valid(keys) || prior < 0 || prior > 2)

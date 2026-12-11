@@ -17,6 +17,9 @@ MC_API int mc_abi_version(void);
 MC_API void *mc_create(const char *dict_dir, const char *probe_file,
                        int layout);
 MC_API void mc_destroy(void *handle);
+// Additive ABI 1 context API: actual committed UTF-8 only; no surrounding text.
+MC_API int mc_context_observe(void *handle, const char *text);
+MC_API void mc_context_reset(void *handle);
 // prior: 0 neutral, 1 English, 2 Chinese; boundary: explicit word boundary.
 // Returns owned UTF-8 JSON; mc_free must release it. NULL means failure.
 MC_API char *mc_decode(void *handle, const char *keys, int prior, int boundary);

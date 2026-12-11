@@ -14,7 +14,9 @@ class Session:
         self.decoder = decoder
         self.reset()
 
-    def reset(self):
+    def reset(self, preserve_context=False):
+        if not preserve_context:
+            self.decoder.reset_context()
         self.grid = False
         self.keys = ''
         self.cursor = 0
@@ -270,7 +272,8 @@ class Session:
         text = self.keys if raw else self.text
         # Use actual output, including raw commits and mixed/punctuated tails.
         language = self.decoder.committed_language(text, self.prior)
-        self.reset()
+        self.reset(preserve_context=True)
+        self.decoder.observe_commit(text + (' ' if space else ''))
         self.prior = language
         self.boundary = space
         return text + (' ' if space else '')
@@ -280,10 +283,12 @@ class Session:
             committed = self.choose(self.selected)
             if committed is not None:
                 self.boundary = True
+                self.decoder.observe_commit(' ')
                 return committed + ' '
             return None
         if not self.keys:
             self.boundary = True
+            self.decoder.observe_commit(' ')
             return ' '
         if self.cursor == len(self.keys) and self.choices and not self.show_candidates:
             completed = self._complete_first_tone()

@@ -193,6 +193,27 @@ class AdapterTests(unittest.TestCase):
             self.service.onKeyDown(Event(ord(' ')))
             self.assertEqual(self.service.reply['setCommitString'], ambiguous + ' ')
 
+    def test_mixed_sentence_context_survives_normal_end_but_not_forced_end(self):
+        for layout, chinese_keys, weak in (('hsu', 'xhf', 'ck'), ('default', 'ji3', 'gp')):
+            self.service._close()
+            self.service.decoder, self.service._probe_dir = self.new_decoder(layout)
+            self.service.layout = layout
+            self.service.session = Session(self.service.decoder)
+            self.type(chinese_keys * 4)
+            self.service.onKeyDown(Event(key=13))
+            self.assertEqual(self.service.reply['setCommitString'], '我我我我')
+            self.service.onCompositionTerminated(False)
+            self.type('meeting ')
+            self.assertEqual(self.service.reply['setCommitString'], 'meeting ')
+            self.service.onCompositionTerminated(False)
+            self.type(weak + ' ')
+            self.assertTrue(all(ord(c) >= 0x3400 for c in self.service.session.text))
+            self.assertEqual(len(self.service.session.text), 1)
+            self.service.onCompositionTerminated(True)
+            self.type('hello ')
+            self.type(weak + ' ')
+            self.assertEqual(self.service.reply['setCommitString'], weak + ' ')
+
     def test_external_navigation_clears_context_and_passes_through(self):
         for event in (Event(key=37), Event(key=8), Event(key=9), Event(key=13),
                       Event(key=36), Event(key=34), Event(key=86, modifiers=(17,)),

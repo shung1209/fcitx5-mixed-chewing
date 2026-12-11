@@ -7,3 +7,5 @@ EXPORTS
     mc_decode
     mc_prefer_first_tone
     mc_free
+    mc_context_observe
+    mc_context_reset
