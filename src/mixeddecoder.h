@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 #pragma once
 #include "englishlexicon.h"
+#include "sentencecontext.h"
 #include <algorithm>
 #include <array>
 #include <chewing.h>
@@ -133,6 +134,16 @@ public:
     }
     return language;
   }
+  void observeCommit(std::string_view text) { sentenceContext_.observe(text); }
+  void clearSentenceContext() { sentenceContext_.clear(); }
+  bool recoverChinese(const std::string &keys) {
+    if (!sentenceContext_.recoverable() || keys.empty() || keys.size() > 3 ||
+        !std::all_of(keys.begin(), keys.end(), [](char c) { return c >= 'a' && c <= 'z'; }) ||
+        inspect(keys + " ", true).empty()) return false;
+    if (sentenceContext_.afterChineseComma()) return true;
+    static const std::set<std::string> shortWords = {"a", "i", "am", "an", "as", "at", "be", "by", "do", "go", "he", "hi", "if", "in", "is", "it", "me", "my", "no", "of", "oh", "on", "or", "so", "to", "up", "us", "we", "ok", "id", "tv", "uk", "un", "ad"};
+    return !common_.contains(keys) && !shortWords.contains(keys);
+  }
   std::string completedChineseKeys(const std::string &keys) {
     if (!inspect(keys, true).empty()) return keys;
     if (!inspect(keys + " ", true).empty()) return keys + " ";
@@ -149,6 +160,7 @@ public:
   bool preferFirstTone(const std::string &keys, DecodeLanguage prior,
                        bool explicitWordBoundary = false) {
     if (keys.empty() || inspect(keys + " ", true).empty()) return false;
+    if (recoverChinese(keys)) return true;
     // The same physical keys may be a listed word or a Chinese syllable.
     // Only uninterrupted Chinese composition favors the latter on a tie.
     if (!listedEnglishWord(keys)) return true;
@@ -325,6 +337,7 @@ public:
   std::vector<DecodeAnalysis> decode(const std::string &keys,
                                      DecodeLanguage prior,
                                      bool explicitWordBoundary = false) {
+    if (recoverChinese(keys)) prior = DecodeLanguage::Chinese;
     if (keys.size() > 128)
       return {{-1000, {{keys, keys, DecodeLanguage::Raw}}}};
     using Bucket = std::vector<DecodeAnalysis>;
@@ -675,6 +688,7 @@ public:
   }
 
 private:
+  SentenceContext sentenceContext_;
   bool listedEnglishWord(const std::string &word) const {
     return (word.size() > 1 || word == "a" || word == "I") &&
            lexicon_.isListedWord(word);

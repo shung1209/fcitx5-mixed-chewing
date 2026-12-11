@@ -410,6 +410,12 @@ MixedChewingEngine::MixedChewingEngine(Instance *instance)
         auto &commit = static_cast<CommitStringEvent &>(event);
         auto *ic = commit.inputContext();
         if (ic_.isNull() || ic_.get() != ic || instance_->inputMethod(ic) != "mixed-chewing") return;
+        if (directInputContext(ic) || !*config_.ExperimentalMixedDecoder) {
+          if (decoder_) decoder_->clearSentenceContext();
+          return;
+        }
+        ensureDecoder();
+        decoder_->observeCommit(commit.text());
         committedPrior_ = MixedDecoder::committedLanguage(commit.text(), committedPrior_);
         decoderPrior_ = committedPrior_;
         const bool separated = !commit.text().empty() &&
@@ -437,6 +443,7 @@ MixedChewingEngine::MixedChewingEngine(Instance *instance)
             key.check(FcitxKey_Delete) || key.check(FcitxKey_Tab) ||
             key.check(FcitxKey_Return) || key.check(FcitxKey_KP_Enter))) || key.check(FcitxKey_Escape)) {
           committedPrior_ = decoderPrior_ = DecodeLanguage::Neutral;
+          if (decoder_) decoder_->clearSentenceContext();
           decoderChineseBoundary_ = false; decoderEnglishStrong_ = false;
           englishContext_.clear();
         }
@@ -451,6 +458,7 @@ MixedChewingEngine::MixedChewingEngine(Instance *instance)
             updateUI(keyEvent.inputContext());
           }
           committedPrior_ = decoderPrior_ = DecodeLanguage::Neutral;
+          if (decoder_) decoder_->clearSentenceContext();
           decoderWordBoundary_ = false; decoderChineseBoundary_ = false;
           englishContext_.clear();
         }
@@ -578,6 +586,7 @@ void MixedChewingEngine::reset(const InputMethodEntry & /*entry*/,
                                InputContextEvent &event) {
   englishContext_.clear();
   committedPrior_ = DecodeLanguage::Neutral;
+  if (decoder_) decoder_->clearSentenceContext();
   doReset(event);
 }
 
@@ -635,6 +644,7 @@ void MixedChewingEngine::activate(const InputMethodEntry & /*entry*/,
   }
   if (ic_.isNull() || ic_.get() != ic) {
     committedPrior_ = DecodeLanguage::Neutral;
+    if (decoder_) decoder_->clearSentenceContext();
     englishContext_.clear();
   }
   ic_ = ic->watch();
@@ -650,6 +660,7 @@ void MixedChewingEngine::deactivate(const InputMethodEntry &entry,
   terminalChineseContext_ = {};
   englishContext_.clear();
   committedPrior_ = decoderPrior_ = DecodeLanguage::Neutral;
+  if (decoder_) decoder_->clearSentenceContext();
 }
 
 bool MixedChewingEngine::handleCandidateKeyEvent(
@@ -827,12 +838,16 @@ bool MixedChewingEngine::openDecodedChinese(const InputMethodEntry &entry, Input
   return true;
 }
 
-void MixedChewingEngine::updateDecoded() {
+void MixedChewingEngine::ensureDecoder() {
   if (!decoder_) {
     decoder_ = std::make_unique<MixedDecoder>(getChewingContext("decoder-probe.dat"), englishLexicon_);
     decoder_->personalPhrases(personalDictionary_.terms(), *config_.UsePersonalDictionary);
   }
   decoder_->layout(*config_.Layout == MixedChewingLayout::Hsu);
+}
+
+void MixedChewingEngine::updateDecoded() {
+  ensureDecoder();
   decoderIndex_ = 0;
   decoderMenuVisible_ = false; candidateGrid_ = false;
   if (chewing_buffer_Check(context_.get())) decoderPrior_ = DecodeLanguage::Chinese;
@@ -1381,6 +1396,7 @@ bool MixedChewingEngine::handleDecodedKey(const InputMethodEntry &entry, KeyEven
     // right-edge guard so navigation cannot accidentally end composition.
     if (literal) {
       commitDecoded(ic); committedPrior_ = decoderPrior_ = DecodeLanguage::Neutral;
+      if (decoder_) decoder_->clearSentenceContext();
       return false;
     }
     event.filterAndAccept(); return true;
@@ -1395,7 +1411,9 @@ bool MixedChewingEngine::handleDecodedKey(const InputMethodEntry &entry, KeyEven
       replaying_ = true; keyEvent(entry, move); replaying_ = false;
       updateUI(ic); event.filterAndAccept(); return true;
     }
-    commitDecoded(ic); committedPrior_ = decoderPrior_ = DecodeLanguage::Neutral; return false;
+    commitDecoded(ic); committedPrior_ = decoderPrior_ = DecodeLanguage::Neutral;
+    if (decoder_) decoder_->clearSentenceContext();
+    return false;
   }
   if (!decoderKeys_.empty() && key.check(FcitxKey_Delete)) { event.filterAndAccept(); return true; }
   if (key.isSimple() && key.sym() >= 0x20 && key.sym() <= 0x7e) {

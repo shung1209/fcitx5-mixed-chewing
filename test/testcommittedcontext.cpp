@@ -85,6 +85,21 @@ int main() {
         type(ambiguous);
         frontend->call<ITestFrontend::pushCommitExpectation>(ambiguous + " "); key("space"); empty();
       };
+      const std::string weak = hsu ? "ck" : "gp";
+      auto weakChineseNext = [&]() {
+        type(weak); key("space");
+        const auto shown = ic->inputPanel().preedit().toString();
+        FCITX_ASSERT(utf8::lengthValidated(shown) == 1 && static_cast<unsigned char>(shown.front()) >= 128) << shown;
+        frontend->call<ITestFrontend::pushCommitExpectation>(shown); key("Return"); empty();
+      };
+      reset(); commitText("今天準備開會"); type("meeting");
+      frontend->call<ITestFrontend::pushCommitExpectation>("meeting "); key("space"); empty();
+      weakChineseNext();
+      reset(); commitText("今天準備開會 review the report，"); chineseNext();
+      reset(); commitText("今天準備開會 review the report "); englishNext();
+      reset(); commitText("今天準備開會 meeting ");
+      type("Stephen"); frontend->call<ITestFrontend::pushCommitExpectation>("Stephen "); key("space"); empty();
+      reset(); commitText("今天準備開會 meeting，"); key("Left"); englishNext();
       // Real Enter confirms Chinese, removes preedit, and keeps its evidence.
       reset(); type(hsu ? "xhf" : "ji3");
       frontend->call<ITestFrontend::pushCommitExpectation>("我"); key("Return"); empty();
