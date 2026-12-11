@@ -1921,6 +1921,12 @@ void MixedChewingEngine::keyEvent(const InputMethodEntry &entry,
     doReset(keyEvent);
     return;
   }
+  // Let applications handle mention triggers directly when no composition
+  // exists. A bare @ must not become both client text and IME preedit.
+  if (!replaying_ && *config_.ExperimentalMixedDecoder && keyEvent.key().isSimple() &&
+      keyEvent.key().sym() == '@' && decoderKeys_.empty() && decoderFrozenPrefix_.empty() &&
+      english_.empty() && punctuationPrefix_.empty() && pendingPunctuation_.empty() &&
+      !chewing_buffer_Check(ctx) && !chewing_bopomofo_Check(ctx)) return;
   if (!replaying_) {
     if (*config_.ExperimentalMixedDecoder && !decoderKeys_.empty() &&
         keyEvent.key().check(FcitxKey_F12, KeyStates(KeyState::Ctrl) | KeyState::Shift)) {
