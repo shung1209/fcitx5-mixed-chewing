@@ -1,10 +1,12 @@
 # 混合酷音 Mixed Chewing
 
+本分支已整合 **v0.2.33 標準注音與數字切段修正**；見 [版本說明](release-notes/v0.2.33.md)。
+
 Linux／Fcitx 5 的獨立注音輸入法，以 [fcitx5-chewing](https://github.com/fcitx/fcitx5-chewing) 為基礎，支援**許氏與標準注音**。可與原版新酷音並存，另提供實驗性的中英文自動切段，減少切換輸入語言。
 
-目前版本：**v0.2.31 測試版**；發布來源：`feature/committed-language-context`。本版加入 Enter 送出後的中英文前文判斷；保留一般五筆清單及可還原 5×5 試裝包。版本紀錄見 [CHANGELOG](https://github.com/shung1209/fcitx5-mixed-chewing/blob/v0.2.31/CHANGELOG.md)。
+目前版本：**v0.2.33 測試版**；Linux 開發主分支：`mixed-chewing`。本版包含 Enter 後中英文前文判斷、標準注音順序容錯，以及年份、數字單位與英數標籤的切段修正。保留一般五筆清單及可還原 5×5 試裝包。版本紀錄見 [CHANGELOG](CHANGELOG.md)。
 
-[下載 Linux 安裝包](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/v0.2.31)。Windows 請使用獨立的 [PIME 測試版](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.7)；PIME 分支不合併回 Linux。
+[下載 Linux 安裝包](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/v0.2.33)。Windows 請使用獨立的 [PIME 測試版](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.9)；PIME 分支不合併回 Linux。
 
 一聲判斷：無英文前文時，只有大型字典收錄的低優先短詞，若也是合法注音音節，按空白可優先完成中文（例如許氏 `gk` →「剛」）。日常詞表及常用短詞受保護；獨立 `my` 保留英文，在連續中文組字中則可完成「ㄇㄚ」。英文前文、大寫起首與 Ctrl＋Enter 仍可保留英文。這是詞表分層規則，並非統計語料詞頻模型。
 
@@ -15,7 +17,7 @@ Linux／Fcitx 5 的獨立注音輸入法，以 [fcitx5-chewing](https://github.c
 需要 C++20、CMake、pkg-config、Fcitx5 Core ≥ 5.1.13、Fcitx5 Config 與 libchewing ≥ 0.13.1 的開發檔。測試另需 Fcitx5 TestFrontend 與 Python 3。
 
 ```bash
-git clone --branch v0.2.31 https://github.com/shung1209/fcitx5-mixed-chewing.git
+git clone --branch v0.2.33 https://github.com/shung1209/fcitx5-mixed-chewing.git
 cd fcitx5-mixed-chewing
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
 cmake --build build -j2
@@ -192,7 +194,7 @@ python3 tools/update_standard_dictionary.py --check
 python3 tools/build_story_vocabulary.py
 ```
 
-目前 12 組自動測試涵蓋原生中文、兩種鍵位、英文詞形、故事全文、混合文章、候選、編輯、終端機防護與標點。新增操作另測雙向反轉與原文保留、上下文可信度、跨中文標點選字、偏好確認／取消／清除／重新載入，以及終端機防護。
+目前 16 組自動測試涵蓋原生中文、兩種鍵位、英文詞形、故事全文、混合文章、候選、編輯、終端機防護與標點。新增操作另測雙向反轉與原文保留、上下文可信度、跨中文標點選字、偏好確認／取消／清除／重新載入，以及終端機防護。
 
 故事也用於建立詞庫，因此通過代表已知語料的輸入完整性。使用者文章中的 96 次英文在兩鍵位均能依序保留，**不代表整篇中文或未見文章都正確**。自動測試透過 Fcitx 測試介面執行，實際 Wayland 應用程式仍需試打。
 
@@ -233,7 +235,7 @@ Git 歷史保留自上游 5.1.13，基準提交 `60096e8ef49df21de6c155d7a0785a5
 
 為避免畫面反覆跳動，沿用新酷音自己的詞組範圍與組字長度，不在每個英文字母後重建整段中文，也不強行鎖死未選定字。手動選定內容的保護沿用原生選詞行為，仍需實際測試長句。自動更新改善的是選詞時機，不保證同音字永遠符合原意。
 
-本機更新 v0.2.31 時，請在包含安裝包的目錄執行 `sudo bash install.sh`，再執行 `fcitx5 -rd`。勾選實驗模式才使用自有混輸候選介面；上方 clone 指令固定取得本次發布的 tag。
+本機更新 v0.2.33 時，請在包含安裝包的目錄執行 `sudo bash install.sh`，再執行 `fcitx5 -rd`。勾選實驗模式才使用自有混輸候選介面；上方 clone 指令固定取得本次發布的 tag。
 
 許氏短英文邊界保護：前面已有中文、剩餘按鍵可完整解成中文且不是英文前綴時，降低跨入下一音節的短英文解讀分數。例如「有沒有」不再變成「有made偶」。完整英文與空格分隔的 made 保留；其他中英同鍵歧義仍可能需要反轉或選字。
 
@@ -254,4 +256,4 @@ Git 歷史保留自上游 5.1.13，基準提交 `60096e8ef49df21de6c155d7a0785a5
 
 ### Linux 5×5 候選實驗
 
-`experiment/linux-candidate-grid` 分支提供 Shift+↓ 網格原型，預設建置關閉，僅在明確啟用實驗建置且使用獨立 `mixedgridui` 顯示元件時生效；標準 UI 不會收到 25 筆橫排候選。此分支尚未合併或發布，沒有安裝或啟用任何系統元件。建置、離線預覽及實測限制見 [實驗說明](experiments/grid-ui/README.md)。
+`experiment/linux-candidate-grid` 分支提供 Shift+↓ 網格原型，預設建置關閉，僅在明確啟用實驗建置且使用獨立 `mixedgridui` 顯示元件時生效；標準 UI 不會收到 25 筆橫排候選。5×5 原型已整合至 `mixed-chewing`，並提供獨立的 grid-trial 發行包；安裝與啟用仍由使用者自行選擇。建置、離線預覽及實測限制見 [實驗說明](experiments/grid-ui/README.md)。

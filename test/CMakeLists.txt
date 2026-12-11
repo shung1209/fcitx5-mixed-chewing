@@ -80,3 +80,22 @@ if(MIXED_CHEWING_GRID_UI_EXPERIMENT)
   add_dependencies(testgridnavigation mixedchewing griduitest)
   add_test(NAME experimental-grid-navigation COMMAND testgridnavigation)
 endif()
+
+# Manual audit of first-tone language decisions against the native layout.
+add_executable(firsttoneaudit firsttoneaudit.cpp)
+target_include_directories(firsttoneaudit PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
+target_link_libraries(firsttoneaudit Fcitx5::Core Fcitx5::Config Fcitx5::Module::TestFrontend PkgConfig::Chewing)
+add_dependencies(firsttoneaudit mixedchewing)
+add_test(NAME first-tone-context-decisions COMMAND firsttoneaudit)
+
+add_executable(testcommittedcontext testcommittedcontext.cpp)
+target_include_directories(testcommittedcontext PRIVATE ../src ${CMAKE_CURRENT_BINARY_DIR})
+target_link_libraries(testcommittedcontext Fcitx5::Core Fcitx5::Config Fcitx5::Module::TestFrontend PkgConfig::Chewing)
+add_dependencies(testcommittedcontext mixedchewing)
+add_test(NAME committed-language-context COMMAND testcommittedcontext)
+
+add_executable(teststandardusersentences teststandardusersentences.cpp)
+target_include_directories(teststandardusersentences PRIVATE ../src ${CMAKE_CURRENT_BINARY_DIR})
+target_link_libraries(teststandardusersentences Fcitx5::Core Fcitx5::Config Fcitx5::Module::TestFrontend PkgConfig::Chewing)
+add_dependencies(teststandardusersentences mixedchewing)
+add_test(NAME standard-user-sentences COMMAND teststandardusersentences)

@@ -112,6 +112,27 @@ public:
       start = end;
     }
   }
+  // Classify actual committed text, not the key spelling or candidate tag.
+  // Numbers, punctuation and emoji do not replace the last script evidence.
+  static DecodeLanguage committedLanguage(std::string_view text,
+                                          DecodeLanguage previous = DecodeLanguage::Neutral) {
+    if (utf8::lengthValidated(text) == utf8::INVALID_LENGTH) return DecodeLanguage::Neutral;
+    auto language = previous;
+    for (auto it = text.begin(); it != text.end();) {
+      const auto c = utf8::getChar(it, text.end());
+      it += utf8::ncharByteLength(it, 1);
+      if (c == '\n' || c == '\r') language = DecodeLanguage::Neutral;
+      else if ((c >= 0x3400 && c <= 0x4dbf) || (c >= 0x4e00 && c <= 0x9fff) ||
+               (c >= 0xf900 && c <= 0xfaff) || (c >= 0x20000 && c <= 0x323af) ||
+               (c >= 0x3105 && c <= 0x312f) || (c >= 0x31a0 && c <= 0x31bf))
+        language = DecodeLanguage::Chinese;
+      else if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+               (c >= 0xff21 && c <= 0xff3a) || (c >= 0xff41 && c <= 0xff5a) ||
+               (c >= 0xc0 && c <= 0x24f && c != 0xd7 && c != 0xf7))
+        language = DecodeLanguage::English;
+    }
+    return language;
+  }
   std::string completedChineseKeys(const std::string &keys) {
     if (!inspect(keys, true).empty()) return keys;
     if (!inspect(keys + " ", true).empty()) return keys + " ";
@@ -143,8 +164,59 @@ public:
     });
     const bool weakShortForm = lowercase && keys.size() <= 3 &&
         !common_.contains(keys) && !shortWords.contains(keys);
-    return weakShortForm && prior != DecodeLanguage::English &&
-        (!explicitWordBoundary || prior == DecodeLanguage::Chinese);
+    return weakShortForm && prior != DecodeLanguage::English;
+  }
+  // Complete the physical space at the end of a composition. Keep this
+  // decision in the shared core: platform adapters must not rerank Chinese.
+  std::vector<DecodeAnalysis> completeFirstTone(const std::string &keys,
+                                               DecodeLanguage prior,
+                                               bool explicitWordBoundary) {
+    if (keys.empty() || keys.size() >= 128 || keys.back() == ' ') return {};
+    auto choices = decode(keys, prior, explicitWordBoundary);
+    auto chosen = choices.front();
+    auto &parts = chosen.segments;
+    if (parts.empty()) return {};
+    size_t start = parts.size() - 1;
+    std::string syllable;
+    if (!hsu_) {
+      // A valid standard syllable can span a Latin/digit fragment and a
+      // punctuation final (wu/ = 聽). Recover whole segment boundaries;
+      // never take letters out of an intact English word or name.
+      bool found = false;
+      std::string joined;
+      for (size_t begin = parts.size(); begin > 0;) {
+        --begin;
+        const auto &part = parts[begin];
+        if (part.keys != part.text || joined.size() + part.keys.size() > 3) break;
+        const bool literal = part.language == DecodeLanguage::English ||
+            part.language == DecodeLanguage::Pending || part.language == DecodeLanguage::Raw;
+        const bool phoneticFinal = part.language == DecodeLanguage::Separator &&
+            part.keys.size() == 1 && std::string_view(",.;/-").find(part.keys[0]) != std::string_view::npos;
+        if (!literal && !phoneticFinal) break;
+        joined = part.keys + joined;
+        if (std::any_of(joined.begin(), joined.end(), [](char c) { return alpha(c) || digit(c); }) &&
+            !inspect(joined + " ", true).empty()) {
+          syllable = joined;
+          start = begin;
+          found = true;
+        }
+      }
+      if (!found) return {};
+    } else {
+      const auto &tail = parts.back();
+      if (tail.keys != tail.text || (tail.language != DecodeLanguage::English &&
+          tail.language != DecodeLanguage::Pending && tail.language != DecodeLanguage::Raw)) return {};
+      syllable = tail.keys;
+    }
+    auto context = prior;
+    if (start) context = parts[start - 1].language;
+    if (context == DecodeLanguage::English && numberLiteral(syllable)) return {};
+    if (!preferFirstTone(syllable, context, start == 0 && explicitWordBoundary)) return {};
+    const auto text = inspect(syllable + " ", true);
+    parts.resize(start);
+    parts.push_back({syllable + " ", text, DecodeLanguage::Chinese});
+    refineChinese(chosen);
+    return {std::move(chosen)};
   }
   bool chineseSequence(std::string_view keys) {
     if (keys.empty() || keys.size() > 32) return false;
@@ -177,6 +249,15 @@ public:
     const bool uppercaseUnit = suffix.size() <= 4 && std::all_of(suffix.begin(), suffix.end(),
         [](char c) { return c >= 'A' && c <= 'Z'; });
     return uppercaseUnit || units.contains(suffix) || (suffix.size() >= 3 && lexicon_.isListedWord(suffix));
+  }
+  static bool explicitNumericLiteral(std::string_view raw) {
+    const auto unit = raw.find_first_not_of("0123456789");
+    if (unit == std::string_view::npos) return !raw.empty();
+    if (unit == 0) return false;
+    const std::string suffix(raw.substr(unit));
+    static const std::set<std::string> units = {"p", "K", "G", "m", "km", "cm", "mm", "kg", "g", "L", "ml", "s", "ms", "h", "Hz", "V", "A", "W", "Wh", "kW", "kWh", "MW", "MWh", "kV", "mA", "GB", "MB", "TB"};
+    return units.contains(suffix) || (suffix.size() <= 4 &&
+        std::all_of(suffix.begin(), suffix.end(), [](char c) { return c >= 'A' && c <= 'Z'; }));
   }
   bool structuredIdentifier(std::string_view raw) {
     if (raw.empty() || !alpha(raw.front()) || !std::any_of(raw.begin(), raw.end(), digit)) return false;
@@ -221,7 +302,7 @@ public:
         (i + 1 == keys.size() || (!alpha(keys[i + 1]) && !digit(keys[i + 1])));
   }
   static bool shape(std::string_view keys) {
-    int previous = -1;
+    unsigned seen = 0;
     if (keys.empty())
       return false;
     for (char c : keys) {
@@ -234,9 +315,10 @@ public:
       else if (std::string_view("8ik,9ol.0p;/-").find(c) !=
                std::string_view::npos)
         category = 2;
-      if (category <= previous)
-        return false;
-      previous = category;
+      // Native standard Zhuyin accepts different key orders, provided no
+      // phoneme slot is overwritten. Repeated slots remain invalid evidence.
+      if (category < 0 || (seen & (1u << category))) return false;
+      seen |= 1u << category;
     }
     return true;
   }
@@ -364,7 +446,16 @@ public:
           edges.push_back({end, {raw, raw, DecodeLanguage::English}, score,
                            wholeWordAfterSeparator ? 0 : completionBonus});
         }
-        const bool identifier = structuredIdentifier(raw) &&
+        // Uppercase labels and v-prefixed versions with at least two digits
+        // carry explicit identifier evidence. Do not extend this to g4 etc.
+        const auto labelDigit = raw.find_first_of("0123456789");
+        const bool numericLabel = !hsu_ && labelDigit != std::string::npos &&
+            labelDigit > 0 && raw.size() - labelDigit >= 2 &&
+            std::all_of(raw.begin() + labelDigit, raw.end(), digit) &&
+            (raw.substr(0, labelDigit) == "v" ||
+             std::all_of(raw.begin(), raw.begin() + labelDigit,
+                         [](char c) { return c >= 'A' && c <= 'Z'; }));
+        const bool identifier = (structuredIdentifier(raw) || numericLabel) &&
             (hsu_ || !chineseSequence(raw));
         if (numberLiteral(raw) || identifier) {
           const bool splitsSyllables = end >= syllableEnd && end < nextSyllableEnd;
@@ -372,8 +463,19 @@ public:
               prior != DecodeLanguage::English && !explicitWordBoundary);
           const bool resolution = raw.size() >= 4 && raw.back() == 'p' &&
               std::all_of(raw.begin(), raw.end()-1, digit);
+          // Protect a complete longer number or measurement from partial
+          // phonetic parses. A validated pair of Chinese syllables still wins
+          // over an apparent unit (204su3), and a single 284 stays ambiguous.
+          const auto unitStart = raw.find_first_not_of("0123456789");
+          const bool consumesChineseTail = !hsu_ && unitStart != std::string::npos &&
+              unitStart > 0 && end < keys.size() &&
+              chineseSequence(keys.substr(start + unitStart));
+          const bool literalEvidence = !hsu_ && !splitsSyllables && !consumesChineseTail &&
+              raw.size() >= 4 && explicitNumericLiteral(raw) && !chineseSequence(raw) &&
+              (end == keys.size() || !digit(keys[end]));
           const double score = identifier ? 4 * raw.size() + 8 :
-              ambiguous ? .2 * raw.size() - 1 : 2.5 * raw.size() + 4 + (resolution ? 1 : 0);
+              ambiguous ? .2 * raw.size() - 1 :
+              (literalEvidence ? 4. : 2.5) * raw.size() + 4 + (resolution ? 1 : 0);
           edges.push_back({end, {raw, raw, DecodeLanguage::English}, score});
         }
         if (raw.size() <= 5) {
@@ -445,7 +547,17 @@ public:
                 }
             }
             auto next = analysis;
-            next.score += edge.score + continuity - crossingPenalty;
+            // Physical spaces complete first-tone syllables, so the editor
+            // may decode a digit-only next syllable with boundary=true.
+            // Use the actual path language, rather than that space alone,
+            // to disambiguate a fully validated standard syllable (284/大).
+            double edgeScore = edge.score;
+            if (!hsu_ && previousLanguage == DecodeLanguage::Chinese &&
+                edge.segment.language == DecodeLanguage::English &&
+                std::all_of(edge.segment.keys.begin(), edge.segment.keys.end(), digit) &&
+                !inspect(edge.segment.keys, true).empty())
+              edgeScore = .2 * edge.segment.keys.size() - 1;
+            next.score += edgeScore + continuity - crossingPenalty;
             if (previousLanguage != DecodeLanguage::Chinese)
               next.score += edge.englishCompletionBonus;
             next.segments.push_back(edge.segment);
@@ -606,7 +718,7 @@ private:
           return {};
         if (i + 1 < keys.size() && chewing_buffer_Len(ctx))
           return {};
-        if (hsu_ && (!complete || i + 1 < keys.size())) {
+        if (!complete || i + 1 < keys.size()) {
           auto size = nativeString(false).size();
           if (size <= previousSize)
             return {};

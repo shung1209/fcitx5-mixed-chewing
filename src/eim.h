@@ -314,6 +314,7 @@ private:
   size_t decoderIndex_ = 0;
   bool decoderMenuVisible_ = false;
   DecodeLanguage decoderPrior_ = DecodeLanguage::Neutral;
+  DecodeLanguage committedPrior_ = DecodeLanguage::Neutral;
   bool decoderNative_ = false;
   bool decoderLiveChinese_ = false;
   bool decoderEnglishStrong_ = false;
@@ -341,6 +342,7 @@ private:
   UniqueCPtr<ChewingContext, chewing_delete> context_;
   TrackableObjectReference<InputContext> ic_;
   std::unique_ptr<HandlerTableEntry<EventHandler>> contextKeyWatcher_;
+  std::unique_ptr<HandlerTableEntry<EventHandler>> committedTextWatcher_;
 };
 
 class MixedChewingEngineFactory : public AddonFactory {

@@ -1,7 +1,7 @@
 name: Linux release
 on:
   push:
-    branches: [mixed-chewing]
+    branches: [mixed-chewing, fix/first-tone-yin-zhui, feature/committed-language-context, fix/standard-user-sentences]
 permissions:
   contents: read
 jobs:
@@ -33,7 +33,7 @@ jobs:
           ctest --test-dir build-layout --output-on-failure | tee -a test-results-grid.txt
           python3 experiments/grid-ui/test_installer.py 2>&1 | tee -a test-results-grid.txt
           experiments/grid-ui/build-renderer.sh "$PWD/renderer-work"
-          bundle=fcitx5-mixed-chewing-v0.2.29-grid-trial-linux-x86_64
+          bundle=fcitx5-mixed-chewing-v0.2.33-grid-trial-linux-x86_64
           experiments/grid-ui/package-trial.sh "$PWD/build-grid" "$PWD/renderer-work/build" "$PWD/release/$bundle"
           DESTDIR="$PWD/grid-install-check" cmake --install build
           cp grid-install-check/usr/lib/fcitx5/libmixedchewing.so original-engine.so
@@ -49,7 +49,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bundle=fcitx5-mixed-chewing-v0.2.29-linux-x86_64
+          bundle=fcitx5-mixed-chewing-v0.2.33-linux-x86_64
           mkdir -p "release/$bundle/package"
           DESTDIR="$PWD/release/$bundle/package" cmake --install build
           cp install.sh uninstall.sh README.md README.txt CHANGELOG.md "release/$bundle/"
@@ -68,10 +68,10 @@ jobs:
           sha256sum *.tar.gz > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: linux-v0.2.29
+          name: linux-v0.2.33
           path: |
-            release/fcitx5-mixed-chewing-v0.2.29-linux-x86_64.tar.gz
-            release/fcitx5-mixed-chewing-v0.2.29-grid-trial-linux-x86_64.tar.gz
+            release/fcitx5-mixed-chewing-v0.2.33-linux-x86_64.tar.gz
+            release/fcitx5-mixed-chewing-v0.2.33-grid-trial-linux-x86_64.tar.gz
             release/test-results-grid.txt
             release/SHA256SUMS.txt
             release/test-results-linux.txt
@@ -85,20 +85,35 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: linux-v0.2.29
+          name: linux-v0.2.33
           path: release-assets
       - name: Publish requested Linux prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
-          gh release create v0.2.29
+          gh release create v0.2.33
           --repo "$GITHUB_REPOSITORY"
           --target "$GITHUB_SHA"
           --prerelease
-          --title "Linux 混合酷音 v0.2.29"
-          --notes-file release-notes/v0.2.29.md
-          release-assets/fcitx5-mixed-chewing-v0.2.29-linux-x86_64.tar.gz
+          --title "Linux 混合酷音 v0.2.33"
+          --notes-file release-notes/v0.2.33.md
+          release-assets/fcitx5-mixed-chewing-v0.2.33-linux-x86_64.tar.gz
           release-assets/SHA256SUMS.txt
           release-assets/test-results-linux.txt
-          release-assets/fcitx5-mixed-chewing-v0.2.29-grid-trial-linux-x86_64.tar.gz
+          release-assets/fcitx5-mixed-chewing-v0.2.33-grid-trial-linux-x86_64.tar.gz
           release-assets/test-results-grid.txt
+  cleanup-old-releases:
+    needs: publish
+    if: contains(github.event.head_commit.message, '[cleanup-old-releases]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test scoped cleanup guards
+        run: python3 tools/test_cleanup_releases.py
+      - name: Remove the explicitly requested old Releases after both new builds publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/cleanup_releases.py --plan release-cleanup/2026-12-10.json --linux-sha "$GITHUB_SHA"
