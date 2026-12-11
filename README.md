@@ -4,16 +4,16 @@
 
 | 平台 | 最新預先發行版 | 程式分支／說明 |
 | --- | --- | --- |
-| Linux／Fcitx 5 | [v0.2.35：一般版及 5×5 試裝包](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/v0.2.35) | `mixed-chewing`；下方安裝步驟 |
-| Windows／PIME | [v0.1.0 Preview 11：EXE](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.11) | 獨立 `feature/pime-extension`；[Windows 安裝與操作](https://github.com/shung1209/fcitx5-mixed-chewing/blob/feature/pime-extension/windows/pime/README.md) |
+| Linux／Fcitx 5 | [v0.2.36：一般／5×5 完整包](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/v0.2.36) | `mixed-chewing`；下方安裝步驟 |
+| Windows／PIME | [v0.1.0 Preview 12：EXE](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.12) | 獨立 `feature/pime-extension`；[Windows 安裝與操作](https://github.com/shung1209/fcitx5-mixed-chewing/blob/feature/pime-extension/windows/pime/README.md) |
 
-Linux v0.2.35 的修正已合併至 `mixed-chewing`。PIME 共用解碼核心及內建詞表，維持獨立分支；兩平台的按鍵、設定與已移植功能不完全相同。
+Linux v0.2.36 的修正已合併至 `mixed-chewing`。PIME 共用解碼核心及內建詞表，維持獨立分支；兩平台的按鍵、設定與已移植功能不完全相同。
 
 ## Linux 安裝或更新
 
 需要已安裝 Fcitx 5。預編譯檔針對 Linux x86_64 建置，套件內的 `BUILD-INFO.txt` 列出實際來源與相依版本；不相容的環境請從原始碼建置。
 
-本分支改為單一完整安裝包：引擎、一般候選與 5×5 顯示元件一起安裝，不必先裝一般版。公開 v0.2.35 仍是舊的分包版本；以下適用本分支產生的完整包。
+v0.2.36 起改為單一完整安裝包：引擎、一般候選與 5×5 顯示元件一起安裝，不必先裝一般版。不再需要分別下載一般版與網格試裝包。
 
 解壓完整包後，在包內執行：
 
@@ -85,9 +85,9 @@ Linux 可在設定開啟「**自動學習我的用詞**」（預設關閉）：�
 
 ## 驗證、詞庫與來源
 
-Linux 17 組回歸及 PIME 核心／接口 6 組通過；Windows CI 驗證 DLL、首次安裝與升級，Linux 發布流程另驗證 5×5、安裝與還原。Linux 另有雙布局 100 輪、1,800 次 commit 的狀態測試。自動通過不等於所有桌面應用程式已驗收，也不是日常準確率保證。
+Linux 19 組回歸及 PIME 核心／接口 6 組通過；Windows CI 驗證 DLL、首次安裝與升級，Linux 發布流程另驗證 5×5、安裝與還原。Linux 另有雙布局 100 輪、1,800 次 commit 的狀態測試。自動通過不等於所有桌面應用程式已驗收，也不是日常準確率保證。
 
-- [CHANGELOG](CHANGELOG.md)／[v0.2.35 說明](release-notes/v0.2.35.md)
+- [CHANGELOG](CHANGELOG.md)／[v0.2.36 說明](release-notes/v0.2.36.md)
 - [標準詞庫來源、授權及更新](data/standard-dictionary/README.md)／[電力詞表](data/POWER-SOURCES.md)
 - [語料來源](test/corpora/SOURCES.md)／[歷史測試數據](docs/historical-validation.md)
 
