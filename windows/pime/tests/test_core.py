@@ -113,6 +113,26 @@ class CoreTests(unittest.TestCase):
                 session.insert(key)
             self.assertEqual(session.space(), common + ' ')
 
+    def test_hsu_m_native_final_fallback(self):
+        decoder = self.decoder('hsu')
+        for prefix in ('', 'xhfxhf'):
+            session = Session(decoder)
+            for key in prefix:
+                session.insert(key)
+            before = session.text
+            session.insert('m')
+            self.assertIsNone(session.space())
+            self.assertEqual(session.text, before + '安')
+            for key in 'cen':
+                session.insert(key)
+            self.assertIsNone(session.space())
+            self.assertEqual(session.text, before + '安心')
+        session = Session(decoder)
+        decoder.observe_commit('hello ')
+        session.prior = decoder.committed_language('hello ')
+        session.insert('m')
+        self.assertEqual(session.space(), 'm ')
+
     def test_first_tone_space_with_sentence_start_and_chinese_context(self):
         cases = {
             'hsu': ('en', 'jxa', 'tem', 'gk', 'by', 'my', 'cl', 'ce', 'gw', 'vg'),

@@ -69,6 +69,10 @@ class NativeProbe:
             signatures['chewing_' + name] = ([C.c_void_p], C.c_int)
         for name in ('buffer_String', 'bopomofo_String'):
             signatures['chewing_' + name] = ([C.c_void_p], C.c_void_p)
+        for name in ('handle_Down', 'cand_Enumerate', 'cand_hasNext', 'cand_close'):
+            signatures['chewing_' + name] = ([C.c_void_p], C.c_int)
+        signatures['chewing_cand_String'] = ([C.c_void_p], C.c_void_p)
+        signatures['chewing_cand_choose_by_index'] = ([C.c_void_p, C.c_int], C.c_int)
         for name, (args, result) in signatures.items():
             function = getattr(self.lib, name)
             function.argtypes, function.restype = args, result
@@ -131,6 +135,24 @@ class NativeProbe:
             if lib.chewing_buffer_Len(ctx) == 1 and not lib.chewing_bopomofo_Check(ctx):
                 text = self._string('buffer_String')
                 c = ord(text[0]) if text else 0
+                if self.layout == 'hsu' and 0x3105 <= c <= 0x312f:
+                    lib.chewing_handle_Down(ctx)
+                    lib.chewing_cand_Enumerate(ctx)
+                    index = 0
+                    while lib.chewing_cand_hasNext(ctx):
+                        ptr = lib.chewing_cand_String(ctx)
+                        try:
+                            candidate = C.string_at(ptr).decode('utf-8') if ptr else ''
+                        finally:
+                            lib.chewing_free(ptr)
+                        code = ord(candidate[0]) if len(candidate) == 1 else 0
+                        if 0x3400 <= code <= 0x9fff or 0xf900 <= code <= 0xfaff or 0x20000 <= code <= 0x323af:
+                            lib.chewing_cand_choose_by_index(ctx, index)
+                            text = self._string('buffer_String')
+                            break
+                        index += 1
+                    lib.chewing_cand_close(ctx)
+                    c = ord(text[0]) if text else 0
                 if (0x3400 <= c <= 0x4dbf or 0x4e00 <= c <= 0x9fff
                         or 0xf900 <= c <= 0xfaff or 0x20000 <= c <= 0x323af):
                     return text

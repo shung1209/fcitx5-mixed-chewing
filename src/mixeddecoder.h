@@ -71,6 +71,47 @@ public:
     personalTerms_ = terms; personalEnabled_ = enabled;
     cache_.clear(); phraseCache_.clear();
   }
+  static bool isHan(char32_t c) {
+    return (c >= 0x3400 && c <= 0x4dbf) || (c >= 0x4e00 && c <= 0x9fff) ||
+           (c >= 0xf900 && c <= 0xfaff) || (c >= 0x20000 && c <= 0x323af);
+  }
+  // Hsu may return a literal initial while its stored syllable is already
+  // a valid final (m -> ㄢ). Select a native Han alternative, never invent it.
+  static bool repairHsuFallback(ChewingContext *ctx, size_t index) {
+    auto *raw = chewing_buffer_String(ctx);
+    const std::string buffer = raw ? raw : ""; chewing_free(raw);
+    if (index >= utf8::lengthValidated(buffer)) return false;
+    const auto at = buffer.begin() + utf8::ncharByteLength(buffer.begin(), index);
+    const auto c = utf8::getChar(at, buffer.end());
+    if (c < 0x3105 || c > 0x312f) return false;
+    const int cursor = chewing_cursor_Current(ctx);
+    const int rearward = chewing_get_phraseChoiceRearward(ctx);
+    const int shift = chewing_get_autoShiftCur(ctx);
+    auto move = [&](int position) {
+      for (int n = 0; n < 256 && chewing_cursor_Current(ctx) != position; ++n) {
+        if (chewing_cursor_Current(ctx) > position) chewing_handle_Left(ctx); else chewing_handle_Right(ctx);
+      }
+    };
+    move(static_cast<int>(index));
+    chewing_set_phraseChoiceRearward(ctx, 0); chewing_set_autoShiftCur(ctx, 0);
+    chewing_handle_Down(ctx);
+    bool selected = false;
+    for (int category = 0; category < 128 && !selected; ++category) {
+      chewing_cand_Enumerate(ctx);
+      for (int i = 0; chewing_cand_hasNext(ctx); ++i) {
+        const auto *word = chewing_cand_String_static(ctx);
+        const std::string text = word ? word : "";
+        if (utf8::lengthValidated(text) == 1 && isHan(utf8::getChar(text.begin(), text.end()))) {
+          selected = chewing_cand_choose_by_index(ctx, i) == 0; break;
+        }
+      }
+      if (selected || !chewing_cand_list_has_next(ctx)) break;
+      chewing_cand_list_next(ctx);
+    }
+    chewing_cand_close(ctx); chewing_set_phraseChoiceRearward(ctx, rearward);
+    chewing_set_autoShiftCur(ctx, shift); move(cursor);
+    return selected;
+  }
   void refineChinese(DecodeAnalysis &analysis) {
     for (size_t start = 0; start < analysis.segments.size();) {
       if (analysis.segments[start].language != DecodeLanguage::Chinese) { ++start; continue; }
@@ -90,7 +131,11 @@ public:
           chewing_Reset(ctx);
           for (size_t i = chunk; i < std::min(end, chunk + window) && valid; ++i) {
             for (unsigned char c : analysis.segments[i].keys) {
-              if (c == ' ') chewing_handle_Space(ctx); else chewing_handle_Default(ctx, c);
+              if (c == ' ') {
+                chewing_handle_Space(ctx);
+                if (hsu_ && chewing_buffer_Len(ctx) && !chewing_commit_Check(ctx))
+                  repairHsuFallback(ctx, chewing_buffer_Len(ctx) - 1);
+              } else chewing_handle_Default(ctx, c);
               if (chewing_keystroke_CheckIgnore(ctx) || chewing_commit_Check(ctx)) { valid = false; break; }
             }
           }
@@ -174,6 +219,7 @@ public:
     // The English article is useful in either layout. Hsu also maps a to
     // syllabic ㄘ; that Chinese reading remains in explicit candidates.
     if (keys == "a" || keys.empty() || inspect(keys + " ", true).empty()) return false;
+    if (hsu_ && keys == "m" && prior == DecodeLanguage::English && explicitWordBoundary && !recoverChinese(keys)) return false;
     if (recoverChinese(keys)) return true;
     // The same physical keys may be a listed word or a Chinese syllable.
     // Only uninterrupted Chinese composition favors the latter on a tie.
@@ -751,7 +797,9 @@ private:
         }
       }
       if (complete && chewing_buffer_Len(ctx) == 1 && !chewing_bopomofo_Check(ctx)) {
-        const auto text = nativeString(true);
+        auto text = nativeString(true);
+        if (hsu_ && !text.empty() && !isHan(utf8::getChar(text.begin(), text.end())) && repairHsuFallback(ctx, 0))
+          text = nativeString(true);
         const auto c = text.empty() ? 0 : utf8::getChar(text.begin(), text.end());
         // libchewing may flush an incomplete initial such as a/ㄇ as a
         // literal Bopomofo symbol on space. It is not a decoded Han syllable.
