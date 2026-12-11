@@ -1,0 +1,35 @@
+name: Clean merged branches
+on:
+  push:
+    branches: [mixed-chewing]
+permissions:
+  contents: read
+jobs:
+  cleanup:
+    if: contains(github.event.head_commit.message, '[cleanup-merged-branches]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Delete only the reviewed, unchanged, merged branches
+        shell: python
+        run: |
+          import subprocess
+          plan = {'experiment/linux-candidate-grid': 'ac71a06618ebcc47a6254b94e7278d428d35e811', 'feature/committed-language-context': '5c9d54c171a813b7070b3f2f718580718d50f32d', 'feature/sentence-language-context': 'a30def62c96f0cd6560bb3bc006bea94ea68b526', 'feature/unified-linux-package': '082508fcc25b5c0a48577436d5c0b052169cb6ab', 'fix/candidate-menu-integration': 'dfc51ee56aaa207c799e0989935eade5c225ac4e', 'fix/first-tone-candidates': 'cabc803691aab790afd71d0b72e2d3ff91168a42', 'fix/first-tone-yin-zhui': 'c41688410611db521d8ab07d207b9500996a18fc', 'fix/standard-user-sentences': '346e775aafab3bd9614a6f99921a5e0ce8ddb146'}
+          protected = {'master', 'main', 'mixed-chewing', 'feature/pime-extension'}
+          for branch, expected in plan.items():
+              if branch in protected:
+                  raise RuntimeError('Protected branch in cleanup plan: ' + branch)
+              current = subprocess.check_output(['git', 'ls-remote', '--heads', 'origin', 'refs/heads/' + branch], text=True).strip()
+              if not current:
+                  print('Already absent:', branch)
+                  continue
+              if current.split()[0] != expected:
+                  raise RuntimeError('Branch changed since review: ' + branch)
+              subprocess.run(['git', 'merge-base', '--is-ancestor', expected, 'HEAD'], check=True)
+              subprocess.run(['git', 'push', '--force-with-lease=refs/heads/' + branch + ':' + expected,
+                              'origin', ':refs/heads/' + branch], check=True)
+              print('Deleted merged branch:', branch)
