@@ -13,35 +13,18 @@ Linux v0.2.35 的修正已合併至 `mixed-chewing`。PIME 共用解碼核心及
 
 需要已安裝 Fcitx 5。預編譯檔針對 Linux x86_64 建置，套件內的 `BUILD-INFO.txt` 列出實際來源與相依版本；不相容的環境請從原始碼建置。
 
-先完成目前組字，再從 [Release](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/v0.2.35) 下載對應套件。首次安裝先完成一般版；已有混合酷音者依目前候選框更新。安裝會保留設定及個人詞庫，不會自行重啟輸入法。
+本分支改為單一完整安裝包：引擎、一般候選與 5×5 顯示元件一起安裝，不必先裝一般版。公開 v0.2.35 仍是舊的分包版本；以下適用本分支產生的完整包。
 
-### 一般候選框
-
-下載 `fcitx5-mixed-chewing-v0.2.35-linux-x86_64.tar.gz`，在下載目錄執行：
+解壓完整包後，在包內執行：
 
 ```bash
-tar -xzf fcitx5-mixed-chewing-v0.2.35-linux-x86_64.tar.gz
-cd fcitx5-mixed-chewing-v0.2.35-linux-x86_64
 sudo bash install.sh
-fcitx5 -rd
-```
-
-### 5×5 候選框
-
-**需先安裝一般版混合酷音**，並使用 Fcitx 5.1.25 以上的相容環境。已有 5×5 者可直接用此包更新，不必再裝一般包。
-
-下載 `fcitx5-mixed-chewing-v0.2.35-grid-trial-linux-x86_64.tar.gz`，在下載目錄執行：
-
-```bash
-tar -xzf fcitx5-mixed-chewing-v0.2.35-grid-trial-linux-x86_64.tar.gz
-cd fcitx5-mixed-chewing-v0.2.35-grid-trial-linux-x86_64
-sudo bash install-grid.sh
 fcitx5 -rd --ui=mixedgridui
 ```
 
-5×5 使用獨立顯示元件，需手動啟用，不改自動啟動設定。按 **↓** 開一般候選，再以 **Shift+↓** 切換 5×5；方向鍵移動，PageUp／PageDown 翻頁，Enter 確認。
+需要 Fcitx 5.1.25 以上的相容環境。**↓** 開一般候選，**Shift+↓** 切換 5×5；方向鍵移動、PageUp／PageDown 翻頁、Enter 確認。若只使用一般顯示，可執行 `fcitx5 -rd`，不必換套件。
 
-若要從 5×5 切回一般套件，先在 5×5 包內執行 `sudo bash restore-grid.sh`，再安裝一般版並執行 `fcitx5 -rd`。還原器回到首次試裝前的備份；若要回到某個舊網格版本，請重新安裝該版套件。[安裝與還原細節](experiments/grid-ui/TRIAL.zh-TW.md)
+安裝保留設定、詞庫與自動啟動設定，不會自行重啟。首次安裝、一般版升級與舊網格版升級都使用同一個 `install.sh`。`sudo bash uninstall.sh` 還原完整包首次安裝前的檔案；舊網格備份仍保留。安裝器若發現受管理檔案被外部修改，會停止覆寫，請先確認修改來源。
 
 ### 從原始碼建置
 
@@ -57,7 +40,7 @@ sudo cmake --install build
 fcitx5 -rd
 ```
 
-這是一般版建置；5×5 顯示元件的建置方式見 [實驗說明](experiments/grid-ui/README.md)。不建置測試可加 `-DBUILD_TESTING=OFF`。
+引擎預設支援兩種候選顯示；完整包還需建置顯示元件，方式見 [實驗說明](experiments/grid-ui/README.md)。不建置測試可加 `-DBUILD_TESTING=OFF`。
 
 ## 選擇鍵盤與模式
 

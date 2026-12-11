@@ -8,12 +8,12 @@ Windows獨立分支：feature/pime-extension，不合併Linux。
 Linux一般套件：
 解壓一般版後，sudo bash install.sh，再 fcitx5 -rd。
 
-Linux 5×5套件（首次須先安裝一般版，需Fcitx 5.1.25以上）：
-解壓grid-trial版後，sudo bash install-grid.sh，
-再 fcitx5 -rd --ui=mixedgridui。
-↓開一般候選，Shift+↓切換5×5。
-從5×5切回一般版前，先restore-grid.sh還原，再安裝一般版。
-還原是回到首次試裝前備份，不一定是上一個網格版本。
+本分支完整Linux包已包含一般候選及5×5，不需先裝一般版。
+解壓後 sudo bash install.sh，再 fcitx5 -rd --ui=mixedgridui。
+↓開一般候選，Shift+↓切換5×5；需Fcitx 5.1.25以上。
+只用一般顯示：fcitx5 -rd，無須換包。
+移除並還原首次安裝前檔案：sudo bash uninstall.sh。
+公開v0.2.35仍為舊分包，以上適用本分支完整包。
 
 先完成目前組字。設定與詞庫保留，安裝器不會自行重啟。
 在Fcitx設定新增「混合酷音」：Hsu's Keyboard為許氏，Default Keyboard為標準注音。
