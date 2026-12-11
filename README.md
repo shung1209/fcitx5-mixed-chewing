@@ -1,15 +1,15 @@
 # 混合酷音 Mixed Chewing
 
-此分支目前提供 **Preview 9 標準注音順序容錯修正**，請見 [Windows 安裝與測試](windows/pime/README.md)。下表為先前已發布版本。
+此分支目前提供 **Preview 11 混合句子前文、英文預覽與@相容修正**，請見 [Windows 安裝與測試](windows/pime/README.md)。下表列出本次發布版本。
 
 以 [fcitx5-chewing](https://github.com/fcitx/fcitx5-chewing) 為基礎的混合注音輸入法，支援**許氏與標準注音**，提供實驗性的中英文自動切段，減少切換輸入語言。Linux 版使用 Fcitx 5；Windows 版以獨立 PIME 擴充進行測試，兩者皆與原版新酷音並存。
 
 | 平台 | 版本與分支 | 狀態與說明 |
 | --- | --- | --- |
-| Linux／Fcitx 5 | v0.2.31；`feature/committed-language-context` | [Linux 發布與安裝](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/v0.2.31) |
-| Windows／PIME | v0.1.0 Preview 7；`feature/pime-extension` | [安裝與設定](windows/pime/README.md)、[測試與已知限制](windows/pime/TESTING.md) |
+| Linux／Fcitx 5 | v0.2.35；`feature/sentence-language-context` | [Linux 發布與安裝](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/v0.2.35) |
+| Windows／PIME | v0.1.0 Preview 11；`feature/pime-extension` | [安裝與設定](windows/pime/README.md)、[測試與已知限制](windows/pime/TESTING.md) |
 
-Windows x86 建置與核心測試已通過；2026-12-08 使用者回報已在 WinBoat 安裝並可輸入，持續測試中。PIME 版尚未與 Linux 功能對等，未合併進 `mixed-chewing`，以 [PIME 預先發行版](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.7) 提供 EXE 安裝檔，尚非正式穩定版。**以下操作與設定皆為 Linux 版**；Windows 請閱讀上方獨立文件。
+Windows x86 建置與核心測試已通過；2026-12-08 使用者回報已在 WinBoat 安裝並可輸入，持續測試中。PIME 版尚未與 Linux 功能對等，未合併進 `mixed-chewing`，以 [PIME 預先發行版](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.11) 提供 EXE 安裝檔，尚非正式穩定版。**以下操作與設定皆為 Linux 版**；Windows 請閱讀上方獨立文件。
 
 一聲判斷：無英文前文時，只有大型字典收錄的低優先短詞，若也是合法注音音節，按空白可優先完成中文（例如許氏 `gk` →「剛」）。日常詞表及常用短詞受保護；獨立 `my` 保留英文，在連續中文組字中則可完成「ㄇㄚ」。英文前文、大寫起首與 Ctrl＋Enter 仍可保留英文。這是詞表分層規則，並非統計語料詞頻模型。
 

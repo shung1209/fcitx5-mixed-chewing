@@ -13,7 +13,7 @@ Unicode true
 !ifndef OUTPUT
   !error "OUTPUT must name the setup EXE"
 !endif
-Name "混合酷音 PIME 0.1.0 Preview 11 符號與快取修正測試"
+Name "混合酷音 PIME 0.1.0 Preview 11"
 OutFile "${OUTPUT}"
 InstallDir "$PROGRAMFILES32\PIME"
 RequestExecutionLevel admin
