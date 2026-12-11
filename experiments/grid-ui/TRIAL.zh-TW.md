@@ -1,8 +1,8 @@
 # Linux 5×5 候選試裝
 
-這是實驗分支，尚未完成實際 KDE Wayland 視窗驗證。需要原本已安裝混合酷音，以及 Fcitx 5.1.25 以上、x86_64 系統。
+5×5 已整合於 Linux 主分支，仍以實驗性顯示元件提供。需先安裝一般版混合酷音，以及 Fcitx 5.1.25 以上的相容 x86_64 環境。視窗位置、縮放與滑鼠互動仍需桌面實測。
 
-先在專案內準備 `grid-package`（目前工作目錄已備妥）：
+Release 的 `grid-trial` 包已附 `grid-package`，解壓後可直接使用下方安裝步驟。只有從原始碼自行建置時，才需要先準備：
 
 ```bash
 python3 experiments/grid-ui/make_package.py --engine-build /path/to/engine-build --ui-build /path/to/ui-build --output grid-package

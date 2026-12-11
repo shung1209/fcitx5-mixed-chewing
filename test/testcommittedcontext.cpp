@@ -65,7 +65,8 @@ int main() {
     auto reset=[&](){InputContextEvent e(ic,EventType::InputContextReset);engine->reset(*instance.inputMethodEntry(ic),e);};
     RawConfig config;
     config.setValueByPath("ExperimentalMixedDecoder", "True");
-    auto empty = [&]() { FCITX_ASSERT(ic->inputPanel().preedit().empty()); };
+    std::string stage;
+    auto empty = [&]() { FCITX_ASSERT(ic->inputPanel().preedit().empty()) << stage << " " << ic->inputPanel().preedit().toString(); };
     auto commitText = [&](const std::string &text) {
       frontend->call<ITestFrontend::pushCommitExpectation>(text);
       ic->commitString(text);
@@ -85,6 +86,45 @@ int main() {
         type(ambiguous);
         frontend->call<ITestFrontend::pushCommitExpectation>(ambiguous + " "); key("space"); empty();
       };
+      const std::string weak = hsu ? "ck" : "gp";
+      auto weakChineseNext = [&]() {
+        type(weak); key("space");
+        const auto shown = ic->inputPanel().preedit().toString();
+        FCITX_ASSERT(utf8::lengthValidated(shown) == 1 && static_cast<unsigned char>(shown.front()) >= 128) << shown;
+        frontend->call<ITestFrontend::pushCommitExpectation>(shown); key("Return"); empty();
+      };
+      reset(); commitText("今天準備開會"); type("meeting");
+      frontend->call<ITestFrontend::pushCommitExpectation>("meeting "); key("space"); empty();
+      weakChineseNext();
+      reset(); commitText("今天準備開會 review the report，"); chineseNext();
+      reset(); commitText("今天準備開會 review the report "); englishNext();
+      reset(); commitText("今天準備開會 meeting ");
+      type("Stephen"); frontend->call<ITestFrontend::pushCommitExpectation>("Stephen "); key("space"); empty();
+      reset(); commitText("今天準備開會 meeting，"); key("Left"); englishNext();
+      for (const std::string prefix : {"", "測試", "測試 ", "hello ", "今天準備開會 meeting，"}) {
+        for (const std::string word : {"a", "i", "I", "A", "am", "an", "is", "in"}) {
+          reset(); if (!prefix.empty()) commitText(prefix); type(word);
+          FCITX_ASSERT(ic->inputPanel().preedit().toString() == word) << hsu << prefix << word << ic->inputPanel().preedit().toString();
+        }
+        reset(); if (!prefix.empty()) commitText(prefix); type("a");
+        frontend->call<ITestFrontend::pushCommitExpectation>("a"); key("Return");
+        FCITX_ASSERT(ic->inputPanel().preedit().empty()) << hsu << prefix << " -> " << ic->inputPanel().preedit().toString();
+      }
+      stage = "article committed";
+      reset(); commitText("測試"); type("a");
+      frontend->call<ITestFrontend::pushCommitExpectation>("a "); key("space"); empty();
+      stage = "raining"; type("raining"); frontend->call<ITestFrontend::pushCommitExpectation>("raining "); key("space"); empty();
+      stage = "day"; type("day"); frontend->call<ITestFrontend::pushCommitExpectation>("day"); key("Return"); empty();
+      stage = "article live"; reset();
+      type(hsu ? "xhfxhf" : "ji3ji3"); type("a");
+      FCITX_ASSERT(ic->inputPanel().preedit().toString() == "我我a") << ic->inputPanel().preedit().toString();
+      frontend->call<ITestFrontend::pushCommitExpectation>("我我a "); key("space"); empty();
+      stage = "Chinese control"; reset(); type(hsu ? "xhfxhf" : "ji3ji3"); type(hsu ? "en" : "a8");
+      FCITX_ASSERT(ic->inputPanel().preedit().toString() == (hsu ? "我我ㄧㄣ" : "我我a8")) << ic->inputPanel().preedit().toString();
+      key("space");
+      const auto chineseControl = ic->inputPanel().preedit().toString();
+      FCITX_ASSERT(utf8::lengthValidated(chineseControl) == 3) << chineseControl;
+      frontend->call<ITestFrontend::pushCommitExpectation>(chineseControl); key("Return"); empty();
       // Real Enter confirms Chinese, removes preedit, and keeps its evidence.
       reset(); type(hsu ? "xhf" : "ji3");
       frontend->call<ITestFrontend::pushCommitExpectation>("我"); key("Return"); empty();

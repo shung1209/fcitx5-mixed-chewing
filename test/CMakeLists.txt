@@ -99,3 +99,9 @@ target_include_directories(teststandardusersentences PRIVATE ../src ${CMAKE_CURR
 target_link_libraries(teststandardusersentences Fcitx5::Core Fcitx5::Config Fcitx5::Module::TestFrontend PkgConfig::Chewing)
 add_dependencies(teststandardusersentences mixedchewing)
 add_test(NAME standard-user-sentences COMMAND teststandardusersentences)
+
+add_executable(testcommitlifecycle testcommitlifecycle.cpp)
+target_include_directories(testcommitlifecycle PRIVATE ../src ${CMAKE_CURRENT_BINARY_DIR})
+target_link_libraries(testcommitlifecycle Fcitx5::Core Fcitx5::Config Fcitx5::Module::TestFrontend PkgConfig::Chewing)
+add_dependencies(testcommitlifecycle mixedchewing)
+add_test(NAME commit-lifecycle-stress COMMAND testcommitlifecycle)

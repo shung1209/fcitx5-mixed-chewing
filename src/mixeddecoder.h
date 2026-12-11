@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 #pragma once
 #include "englishlexicon.h"
+#include "sentencecontext.h"
 #include <algorithm>
 #include <array>
 #include <chewing.h>
@@ -133,11 +134,33 @@ public:
     }
     return language;
   }
+  // Content-free counters for long-session health/regression checks.
+  size_t cachedProbeEntries() const { return cache_.size(); }
+  size_t cachedPhraseEntries() const { return phraseCache_.size(); }
+  void observeCommit(std::string_view text) { sentenceContext_.observe(text); }
+  void clearSentenceContext() { sentenceContext_.clear(); }
+  static bool protectedShortEnglish(std::string_view keys) {
+    static const std::set<std::string_view> words = {
+        "a", "i", "am", "an", "as", "at", "be", "by", "do", "go", "he",
+        "hi", "if", "in", "is", "it", "me", "my", "no", "of", "oh", "on",
+        "or", "ox", "so", "to", "up", "us", "we", "ok", "id", "tv", "uk", "un", "ad"};
+    return words.contains(keys);
+  }
+  bool recoverChinese(const std::string &keys) {
+    if (!sentenceContext_.recoverable() || keys.empty() || keys.size() > 3 ||
+        !std::all_of(keys.begin(), keys.end(), [](char c) { return c >= 'a' && c <= 'z'; }) ||
+        inspect(keys + " ", true).empty()) return false;
+    if (sentenceContext_.afterChineseComma()) return true;
+    return !common_.contains(keys) && !protectedShortEnglish(keys);
+  }
   std::string completedChineseKeys(const std::string &keys) {
     if (!inspect(keys, true).empty()) return keys;
     if (!inspect(keys + " ", true).empty()) return keys + " ";
     return {};
   }
+  // Display policy only: never use this to decide whether phonetic keys
+  // can continue, open Chinese candidates, or move the editing caret.
+  static bool preferLiteralPreview(std::string_view keys) { return protectedShortEnglish(keys); }
   std::string chineseContinuationPreview(const std::string &keys) {
     if (keys.empty() || common_.contains(keys)) return {};
     return inspect(keys, false);
@@ -148,22 +171,21 @@ public:
   }
   bool preferFirstTone(const std::string &keys, DecodeLanguage prior,
                        bool explicitWordBoundary = false) {
-    if (keys.empty() || inspect(keys + " ", true).empty()) return false;
+    // The English article is useful in either layout. Hsu also maps a to
+    // syllabic ㄘ; that Chinese reading remains in explicit candidates.
+    if (keys == "a" || keys.empty() || inspect(keys + " ", true).empty()) return false;
+    if (recoverChinese(keys)) return true;
     // The same physical keys may be a listed word or a Chinese syllable.
     // Only uninterrupted Chinese composition favors the latter on a tie.
     if (!listedEnglishWord(keys)) return true;
     if (prior == DecodeLanguage::Chinese && !explicitWordBoundary) return true;
     // Daily vocabulary excludes one/two-letter function words, so protect
     // those separately. Dictionary-only short forms are weak evidence.
-    static const std::set<std::string> shortWords = {
-        "a", "i", "am", "an", "as", "at", "be", "by", "do", "go", "he",
-        "hi", "if", "in", "is", "it", "me", "my", "no", "of", "oh", "on",
-        "or", "ox", "so", "to", "up", "us", "we", "ok", "id", "tv", "uk", "un", "ad"};
     const bool lowercase = std::all_of(keys.begin(), keys.end(), [](char c) {
       return c >= 'a' && c <= 'z';
     });
     const bool weakShortForm = lowercase && keys.size() <= 3 &&
-        !common_.contains(keys) && !shortWords.contains(keys);
+        !common_.contains(keys) && !protectedShortEnglish(keys);
     return weakShortForm && prior != DecodeLanguage::English;
   }
   // Complete the physical space at the end of a composition. Keep this
@@ -227,6 +249,7 @@ public:
       for (size_t end = start + 1; end <= std::min(keys.size(), start + 5); ++end)
         if (!inspect(std::string(keys.substr(start, end-start)), true).empty()) reached[end] = true;
     const bool valid = reached.back();
+    if (cache_.size() >= 4096) cache_.clear();
     cache_[cacheKey] = valid ? "1" : "";
     return valid;
   }
@@ -325,6 +348,7 @@ public:
   std::vector<DecodeAnalysis> decode(const std::string &keys,
                                      DecodeLanguage prior,
                                      bool explicitWordBoundary = false) {
+    if (recoverChinese(keys)) prior = DecodeLanguage::Chinese;
     if (keys.size() > 128)
       return {{-1000, {{keys, keys, DecodeLanguage::Raw}}}};
     using Bucket = std::vector<DecodeAnalysis>;
@@ -675,6 +699,7 @@ public:
   }
 
 private:
+  SentenceContext sentenceContext_;
   bool listedEnglishWord(const std::string &word) const {
     return (word.size() > 1 || word == "a" || word == "I") &&
            lexicon_.isListedWord(word);
@@ -725,9 +750,15 @@ private:
           previousSize = size;
         }
       }
-      if (complete && chewing_buffer_Len(ctx) == 1 &&
-          !chewing_bopomofo_Check(ctx))
-        return nativeString(true);
+      if (complete && chewing_buffer_Len(ctx) == 1 && !chewing_bopomofo_Check(ctx)) {
+        const auto text = nativeString(true);
+        const auto c = text.empty() ? 0 : utf8::getChar(text.begin(), text.end());
+        // libchewing may flush an incomplete initial such as a/ㄇ as a
+        // literal Bopomofo symbol on space. It is not a decoded Han syllable.
+        if ((c >= 0x3400 && c <= 0x4dbf) || (c >= 0x4e00 && c <= 0x9fff) ||
+            (c >= 0xf900 && c <= 0xfaff) || (c >= 0x20000 && c <= 0x323af)) return text;
+        return {};
+      }
       if (!complete && !chewing_buffer_Len(ctx) && chewing_bopomofo_Check(ctx))
         return nativeString(false);
       return {};

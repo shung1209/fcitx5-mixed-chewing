@@ -290,6 +290,7 @@ private:
   bool directInputContext(InputContext *ic) const;
   TrackableObjectReference<InputContext> terminalChineseContext_;
   bool handleDecodedKey(const InputMethodEntry &entry, KeyEvent &event);
+  void ensureDecoder();
   void updateDecoded();
   void expandDecodedCandidates();
   bool retainDecodedChinese(InputContext *ic, const DecodeAnalysis &chosen);

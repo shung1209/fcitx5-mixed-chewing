@@ -1,40 +1,38 @@
-混合酷音 Mixed Chewing v0.2.28
-測試分支：fix/candidate-menu-integration
+混合酷音 Mixed Chewing
+Linux v0.2.35 / Windows PIME Preview 11
 
-Linux / Fcitx 5 獨立輸入法，支援許氏與標準注音，可與原版新酷音並存。
-完整安裝、操作、詞表與限制請見 README.md；版本歷史見 CHANGELOG.md。
+Linux主分支：mixed-chewing
+Windows獨立分支：feature/pime-extension，不合併Linux。
+下載：https://github.com/shung1209/fcitx5-mixed-chewing/releases
 
-模式：
-- 預設原生注音，不需 Tab 指定中文。
-- 勾選「實驗：自動判斷中英切段」才啟用混輸，仍可能誤判。
+Linux一般套件：
+解壓一般版後，sudo bash install.sh，再 fcitx5 -rd。
 
-Astra 協助優化：
-- 保護標準注音完整音節及跨音節標點鍵，避免被版本號或縮寫搶走。
-- 英文確認空白時保留完整詞尾，並辨別真正的中文一聲。
-- 以詞庫驗證許氏英文過去式，支援數字後短大寫技術規格。
+Linux 5×5套件（首次須先安裝一般版，需Fcitx 5.1.25以上）：
+解壓grid-trial版後，sudo bash install-grid.sh，
+再 fcitx5 -rd --ui=mixedgridui。
+↓開一般候選，Shift+↓切換5×5。
+從5×5切回一般版前，先restore-grid.sh還原，再安裝一般版。
+還原是回到首次試裝前備份，不一定是上一個網格版本。
 
-中英數修正：
-- 數字開頭有獨立解讀路徑，保留日期、時間、小數、百分比與常見識別字。
-- 標準注音數字仍可能與音節撞鍵；英文前文提高數字優先，Ctrl+Enter 可送原文。
+先完成目前組字。設定與詞庫保留，安裝器不會自行重啟。
+在Fcitx設定新增「混合酷音」：Hsu's Keyboard為許氏，Default Keyboard為標準注音。
+「實驗：自動判斷中英切段」預設關閉；開啟後才使用混輸。
 
-混輸常用操作：
-- ↓ 中文選字；←／→ 在未送出的連續中文中移動游標。
-- Ctrl+Shift+Enter 中英解讀反轉，不重打；
-- ↓／Shift+↓ 開自有候選，←／→ 翻頁、1–5 選當頁；中文確認後保留組字。
-- 清單關閉時 ←／→ 移動中文游標，Enter 送出；Esc 先關清單，再按取消。
-- Ctrl+Enter 原文送出；Tab 交回原生注音。
-- , . ? ! ; : 暫留標點，↓ 開候選，Enter 確認；Esc／退格取消。
-- 中文標點留在原生組字，可跨標點移動游標重選中文；跨英文段仍有限制。
-- 未知字串不單獨當作強英文前文；已知英文與手動英文仍保留優先。
-- 個人中英偏好預設關閉，三次已確認反轉才影響首選，設定可清除。
+混輸常用鍵：
+空白：英文送出加空格；中文完成一聲。
+Enter：候選開啟時確認，關閉時送出。
+↓：開候選；Ctrl+Shift+Enter：反轉解讀；Ctrl+Enter：原文送出。
+Esc／Backspace：關候選、取消／刪除；Tab：交回原生注音。
 
-終端機：
-- 預設英文直通；Ctrl+Shift+空白暫開中文，再按回英文。
-- 回英文取消未送出的組字；離開終端機後恢復英文預設。
-- sudo／su 密碼前必須切回英文，無法自動偵測所有密碼提示。
+Linux終端機預設不組字；Ctrl+Shift+空白暫開中文，再按切回英文。
+輸入密碼前切回英文，無法自動偵測所有密碼提示。
 
-預編譯包：sudo bash install.sh，接著 fcitx5 -rd。
-原始碼建置與依賴請見 README.md。重啟前先完成組字。
+Windows請先安裝PIME，再執行Preview 11 EXE；更新後保存工作並登出再登入。
+Windows的Ctrl+Shift+Space切換許氏／標準布局，與Linux終端機功能不同。
+Windows操作與未移植功能請看獨立PIME文件，不套用Linux設定。
 
-個人英文詞表：~/.config/fcitx5/mixed-chewing/english.txt
-中文個人詞庫：~/.local/share/mixed-chewing/chewing.sqlite3
+仍可能中英或同音誤判。LINE @相容修正待實機確認；Linux大量舊內容尚未重現。
+許氏Srujan的既有誤判未修正；不保證所有應用程式與所有單字都正確。
+完整安裝、操作、資料路徑與授權請看README.md及docs/linux-guide.zh-TW.md。
+版本歷史見CHANGELOG.md；測試與未解問題見docs/cache-and-commit-audit.md。
