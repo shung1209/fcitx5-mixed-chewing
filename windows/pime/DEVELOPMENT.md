@@ -6,7 +6,7 @@
 
 已確認環境是 Windows 64 位元、PIME 內建 **Python 3.8.10／32 位元**，所以擴充使用 **x86 DLL**。原版 PIME 須先安裝；不需要另裝 Python 或 C++ 編譯工具。
 
-1. 從 [Preview 11 Release](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.11) 下載 `mixed-chewing-pime-x86-preview.zip`。開發測試包也可從 [Windows 建置列表](https://github.com/shung1209/fcitx5-mixed-chewing/actions/workflows/pime-windows.yml) 的成功執行下載 artifact，後者可能需要登入 GitHub。
+1. 從 [Preview 12 Release](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.12) 下載 `mixed-chewing-pime-x86-preview.zip`。開發測試包也可從 [Windows 建置列表](https://github.com/shung1209/fcitx5-mixed-chewing/actions/workflows/pime-windows.yml) 的成功執行下載 artifact，後者可能需要登入 GitHub。
 2. 保留下載的 ZIP 在 Windows 桌面，解壓縮到一般資料夾。GitHub 可能多包一層 ZIP，請再解開內層，直到看見 `Install-Preview.ps1` 與 `input_methods`。新的測試包會附安裝腳本；較早的測試包可從同分支原始碼的 `windows/pime` 取得腳本。
 3. 用系統管理員身分開啟 Windows PowerShell，在安裝腳本所在資料夾執行：
 

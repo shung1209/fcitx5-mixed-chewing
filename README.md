@@ -4,14 +4,14 @@
 
 | 平台 | 最新預先發行版 | 安裝與使用 |
 | --- | --- | --- |
-| Linux／Fcitx 5 | [v0.2.35：一般版與 5×5 試裝包](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/v0.2.35) | [Linux 主分支說明](https://github.com/shung1209/fcitx5-mixed-chewing/blob/mixed-chewing/README.md) |
-| Windows／PIME | [v0.1.0 Preview 11：EXE](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.11) | [Windows 安裝、布局與按鍵](windows/pime/README.md) |
+| Linux／Fcitx 5 | [v0.2.36：一般版與 5×5 試裝包](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/v0.2.36) | [Linux 主分支說明](https://github.com/shung1209/fcitx5-mixed-chewing/blob/mixed-chewing/README.md) |
+| Windows／PIME | [v0.1.0 Preview 12：EXE](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.12) | [Windows 安裝、布局與按鍵](windows/pime/README.md) |
 
 本分支為獨立的 **`feature/pime-extension`**。共用 Linux 的實際 C++ 解碼與內建詞表，Python 只轉送 PIME 事件與管理組字；PIME 不合併進 Linux。兩平台的快捷鍵及功能範圍不同。
 
 ## Windows 快速開始
 
-1. 先安裝 PIME，下載 Preview 11 的 `setup.exe`。
+1. 先安裝 PIME，下載 Preview 12 的 `setup.exe`。
 2. 完成組字並關閉使用 PIME 的應用程式，執行安裝器。
 3. 保存工作後登出再登入 Windows，按 Win+Space 選擇混合酷音。
 4. 空組字時按 **Ctrl+Shift+Space** 切換許氏／標準注音。

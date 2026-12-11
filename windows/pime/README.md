@@ -1,13 +1,13 @@
 # Windows／PIME 混合酷音
 
-最新預先發行版：[v0.1.0 Preview 11](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.11)。開發分支為 `feature/pime-extension`，與 Linux 分開維護，不合併回 Linux。
+最新預先發行版：[v0.1.0 Preview 12](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.12)。開發分支為 `feature/pime-extension`，與 Linux 分開維護，不合併回 Linux。
 
 支援許氏與標準注音、實驗性中英混輸、逐字改選及 5×5 候選。解碼與內建詞表共用 Linux 的 C++ 實作；Python 只負責 PIME 接口及組字狀態。**不要套用 Linux 安裝指令、設定頁或快捷鍵說明。**
 
 ## 安裝或更新
 
 1. 先安裝 PIME。本擴充不是 PIME 本體，對應 PIME 內建的 **32 位元 Python 3.8**，使用 x86 DLL；不需另外安裝 Python 或 C++ 工具。
-2. 下載 [Preview 11](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.11) 的 `mixed-chewing-pime-v0.1.0-preview.11-setup.exe`。
+2. 下載 [Preview 12](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.12) 的 `mixed-chewing-pime-v0.1.0-preview.12-setup.exe`。
 3. 完成目前組字，關閉使用 PIME 的應用程式，再執行 EXE，選擇已安裝 PIME 的目錄。寫入 Program Files 及註冊輸入法需要管理員權限。
 4. 保存工作，**登出再登入 Windows**，用 **Win+Space** 選擇「混合酷音測試版 (PIME)」。預設為許氏。
 
@@ -48,7 +48,7 @@ Set-Content -LiteralPath (Join-Path $folder 'pime.json') -Value '{"layout":"defa
 
 移回某個中文字再開候選，只顯示該處的替代字；確認後可繼續編輯其他字。同音字首選仍由詞庫決定。解碼與組字上限為 128 鍵，超過會提示先送出。
 
-Preview 11 包含有限的句子前文線索、英文冠詞 `a` 保護與快取上限修正。空組字的 `@` 直接交給應用程式；已有組字的信箱內 `@` 保持原流程。[本版說明](releases/pime-v0.1.0-preview.11.md)
+Preview 12 包含有限的句子前文線索、英文冠詞 `a` 保護與快取上限修正。空組字的 `@` 直接交給應用程式；已有組字的信箱內 `@` 保持原流程。[本版說明](releases/pime-v0.1.0-preview.12.md)
 
 ## 功能界線與已知問題
 
@@ -59,3 +59,5 @@ Preview 11 包含有限的句子前文線索、英文冠詞 `a` 保護與快取�
 - 前文依本輸入法實際送出內容累積，不讀取整份文件。沒有平台通知的滑鼠移動或外部文字修改，仍可能使前文失準。
 
 Windows CI 已驗證核心／接口、首次安裝及升級；使用者曾在 WinBoat 載入並可輸入，仍持續測試。回報請附 PIME／混合酷音版本、應用程式、布局與逐鍵操作。[測試與回報指南](TESTING.md)
+
+Preview 12：修正許氏m及標準注音0／9／o的完整音節留下注音符號、無法取得安／挨／欸的情況。保留英文與獨立數字；未完成聲母不強制轉中文。
