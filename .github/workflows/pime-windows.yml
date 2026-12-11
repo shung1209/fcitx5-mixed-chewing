@@ -7,6 +7,8 @@ on:
       - 'windows/pime/**'
       - 'src/**'
       - 'data/**'
+      - 'test/**'
+      - 'tools/mixed_decoder_prototype.py'
       - '.github/workflows/pime-windows.yml'
 permissions:
   contents: read
