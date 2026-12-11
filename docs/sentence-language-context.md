@@ -1,6 +1,6 @@
 # 混合句子的有限前文線索
 
-Linux 開發分支 `feature/sentence-language-context`；共享實作同步於獨立的 PIME 分支。尚未發布。
+Linux 開發分支 `feature/sentence-language-context`；共享實作同步於獨立的 PIME 分支。Linux v0.2.35 與 PIME Preview 11 包含此功能；分支仍維持獨立。
 
 這是保守的語言接續啟發式，不是語意模型，也不能在按鍵出現前確定使用者想輸入的語言。只在實驗混輸模式使用。
 
