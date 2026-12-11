@@ -75,15 +75,28 @@ public:
     return (c >= 0x3400 && c <= 0x4dbf) || (c >= 0x4e00 && c <= 0x9fff) ||
            (c >= 0xf900 && c <= 0xfaff) || (c >= 0x20000 && c <= 0x323af);
   }
-  // Hsu may return a literal initial while its stored syllable is already
+  // Native chewing may return a literal initial while its stored syllable is already
   // a valid final (m -> ㄢ). Select a native Han alternative, never invent it.
-  static bool repairHsuFallback(ChewingContext *ctx, size_t index) {
+  static bool repairNativeFallback(ChewingContext *ctx, size_t index) {
     auto *raw = chewing_buffer_String(ctx);
     const std::string buffer = raw ? raw : ""; chewing_free(raw);
     if (index >= utf8::lengthValidated(buffer)) return false;
     const auto at = buffer.begin() + utf8::ncharByteLength(buffer.begin(), index);
     const auto c = utf8::getChar(at, buffer.end());
     if (c < 0x3105 || c > 0x312f) return false;
+    // Some native candidate lists also contain shorthand for bare initials.
+    // Those are not completed syllables; inspect the stored reading first.
+    if (index >= static_cast<size_t>(chewing_get_phoneSeqLen(ctx))) return false;
+    auto *phones = chewing_get_phoneSeq(ctx);
+    char reading[64] = {};
+    const auto converted = phones ? chewing_phone_to_bopomofo(phones[index], reading, sizeof(reading)) : -1;
+    chewing_free(phones);
+    const std::string sound = reading;
+    if (converted < 0 || sound.empty()) return false;
+    if (utf8::lengthValidated(sound) == 1) {
+      const auto initial = utf8::getChar(sound.begin(), sound.end());
+      if (initial >= 0x3105 && initial <= 0x3112) return false;
+    }
     const int cursor = chewing_cursor_Current(ctx);
     const int rearward = chewing_get_phraseChoiceRearward(ctx);
     const int shift = chewing_get_autoShiftCur(ctx);
@@ -133,8 +146,8 @@ public:
             for (unsigned char c : analysis.segments[i].keys) {
               if (c == ' ') {
                 chewing_handle_Space(ctx);
-                if (hsu_ && chewing_buffer_Len(ctx) && !chewing_commit_Check(ctx))
-                  repairHsuFallback(ctx, chewing_buffer_Len(ctx) - 1);
+                if (chewing_buffer_Len(ctx) && !chewing_commit_Check(ctx))
+                  repairNativeFallback(ctx, chewing_buffer_Len(ctx) - 1);
               } else chewing_handle_Default(ctx, c);
               if (chewing_keystroke_CheckIgnore(ctx) || chewing_commit_Check(ctx)) { valid = false; break; }
             }
@@ -219,7 +232,9 @@ public:
     // The English article is useful in either layout. Hsu also maps a to
     // syllabic ㄘ; that Chinese reading remains in explicit candidates.
     if (keys == "a" || keys.empty() || inspect(keys + " ", true).empty()) return false;
-    if (hsu_ && keys == "m" && prior == DecodeLanguage::English && explicitWordBoundary && !recoverChinese(keys)) return false;
+    if (((hsu_ && keys == "m") || (!hsu_ && keys == "o")) && prior == DecodeLanguage::English && explicitWordBoundary && !recoverChinese(keys)) return false;
+    // Repairing native ㄢ must not turn a standalone numeric 0/9 into 安/挨.
+    if (!hsu_ && (keys == "0" || keys == "9") && prior != DecodeLanguage::Chinese && !recoverChinese(keys)) return false;
     if (recoverChinese(keys)) return true;
     // The same physical keys may be a listed word or a Chinese syllable.
     // Only uninterrupted Chinese composition favors the latter on a tie.
@@ -798,7 +813,7 @@ private:
       }
       if (complete && chewing_buffer_Len(ctx) == 1 && !chewing_bopomofo_Check(ctx)) {
         auto text = nativeString(true);
-        if (hsu_ && !text.empty() && !isHan(utf8::getChar(text.begin(), text.end())) && repairHsuFallback(ctx, 0))
+        if (!text.empty() && !isHan(utf8::getChar(text.begin(), text.end())) && repairNativeFallback(ctx, 0))
           text = nativeString(true);
         const auto c = text.empty() ? 0 : utf8::getChar(text.begin(), text.end());
         // libchewing may flush an incomplete initial such as a/ㄇ as a

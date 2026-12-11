@@ -2073,10 +2073,10 @@ void MixedChewingEngine::keyEvent(const InputMethodEntry &entry,
     keyEvent.filterAndAccept();
     commitNativeText(ic, safeMixedChewing_commit_String(ctx));
   }
-  if (*config_.ExperimentalMixedDecoder && *config_.Layout == MixedChewingLayout::Hsu &&
+  if (*config_.ExperimentalMixedDecoder &&
       keyEvent.key().check(FcitxKey_space) && !chewing_bopomofo_Check(ctx) && chewing_buffer_Check(ctx)) {
     const int inserted = std::max(0, chewing_cursor_Current(ctx) - 1);
-    MixedDecoder::repairHsuFallback(ctx, inserted);
+    MixedDecoder::repairNativeFallback(ctx, inserted);
   }
   if (keyEvent.key().check(FcitxKey_BackSpace) && !chewing_buffer_Check(ctx) &&
       !chewing_bopomofo_Check(ctx) && decoderKeys_.empty()) decoderPrior_ = DecodeLanguage::Neutral;

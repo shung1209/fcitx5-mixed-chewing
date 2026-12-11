@@ -157,6 +157,81 @@ int main(int argc, char **argv) {
     if (complete.size() != 1 || complete[0].text() != "安" || complete[0].segments.back().keys != "m ") return 42;
   }
   if (!decoder.completeFirstTone("m", fcitx::DecodeLanguage::English, true).empty()) return 43;
+  // Exhaust all one-to-three-key inputs. The oracle accepts only sequences
+  // that grow one pending syllable without ignored/replaced keys, then asks
+  // native libchewing for an actual one-character Han candidate on Space.
+  auto *oracle = chewing_new2(nullptr, (std::filesystem::path(argv[1]) / "space-oracle.dat").c_str(), nullptr, nullptr);
+  if (!oracle) return 44;
+  size_t sequences = 0, validSyllables = 0;
+  for (bool hsu : {true, false}) {
+    decoder.layout(hsu);
+    chewing_set_KBType(oracle, chewing_KBStr2Num(hsu ? "KB_HSU" : "KB_DEFAULT"));
+    const std::string alphabet = hsu ? "abcdefghijklmnopqrstuvwxyz" : "1qaz2wsxedcrfv5tgbyhnujm8ik,9ol.0p;/-";
+    auto audit = [&](const std::string &keys) {
+      ++sequences;
+      chewing_Reset(oracle);
+      size_t previous = 0;
+      for (char key : keys) {
+        chewing_handle_Default(oracle, key);
+        const auto *pending = chewing_bopomofo_String_static(oracle);
+        const auto length = pending ? std::string(pending).size() : 0;
+        if (chewing_keystroke_CheckIgnore(oracle) || chewing_commit_Check(oracle) ||
+            chewing_buffer_Len(oracle) || length <= previous) return;
+        previous = length;
+      }
+      chewing_handle_Space(oracle);
+      if (chewing_keystroke_CheckIgnore(oracle) || chewing_commit_Check(oracle) ||
+          chewing_buffer_Len(oracle) != 1 || chewing_bopomofo_Check(oracle)) return;
+      bool han = false;
+      const auto *raw = chewing_buffer_String_static(oracle);
+      const std::string text = raw ? raw : "";
+      if (fcitx::utf8::lengthValidated(text) == 1) han = fcitx::MixedDecoder::isHan(fcitx::utf8::getChar(text.begin(), text.end()));
+      if (!han) {
+        auto *phones = chewing_get_phoneSeq(oracle);
+        char reading[64] = {};
+        if (phones) chewing_phone_to_bopomofo(phones[0], reading, sizeof(reading));
+        chewing_free(phones);
+        const std::string sound = reading;
+        if (fcitx::utf8::lengthValidated(sound) == 1) {
+          const auto initial = fcitx::utf8::getChar(sound.begin(), sound.end());
+          if (initial >= 0x3105 && initial <= 0x3112) return;
+        }
+        chewing_handle_Home(oracle); chewing_handle_Down(oracle);
+        for (int category = 0; category < 128 && !han; ++category) {
+          chewing_cand_Enumerate(oracle);
+          while (chewing_cand_hasNext(oracle)) {
+            const auto *value = chewing_cand_String_static(oracle);
+            const std::string word = value ? value : "";
+            if (fcitx::utf8::lengthValidated(word) == 1 && fcitx::MixedDecoder::isHan(fcitx::utf8::getChar(word.begin(), word.end()))) { han = true; break; }
+          }
+          if (han || !chewing_cand_list_has_next(oracle)) break;
+          chewing_cand_list_next(oracle);
+        }
+        chewing_cand_close(oracle);
+      }
+      const auto result = decoder.firstToneText(keys);
+      if (han != !result.empty()) {
+        std::cerr << "Space syllable mismatch layout=" << hsu << " keys=" << keys << " native=" << text << " decoded=" << result << std::endl;
+        std::exit(45);
+      }
+      if (!han) return;
+      ++validSyllables;
+      // Explicit Chinese candidates remain available even for English ties.
+      const auto choices = decoder.candidates(keys, fcitx::DecodeLanguage::Chinese, true);
+      bool found = false;
+      for (const auto &choice : choices) if (choice.text() == result) found = true;
+      if (!found) { std::cerr << "Missing Space candidate: " << keys; std::exit(46); }
+    };
+    for (char a : alphabet) {
+      audit(std::string{a});
+      for (char b : alphabet) {
+        audit(std::string{a,b});
+        for (char c : alphabet) audit(std::string{a,b,c});
+      }
+    }
+  }
+  chewing_delete(oracle);
+  std::cout << "Space audit: " << sequences << " inputs, " << validSyllables << " native Han syllables preserved\n";
   std::vector<std::string> keysToCheck = {"te", "my", "by", "is", "to", "in", "am", "an", "at", "as", "be", "he", "we", "go", "no", "of", "on", "or", "so", "up", "us", "me", "it", "if", "do", "hi", "ok", "bed", "the", "and", "for", "are", "you", "not", "but"};
   for (char a = 'a'; a <= 'z'; ++a) {
     keysToCheck.push_back(std::string(1, a));
