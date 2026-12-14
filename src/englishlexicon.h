@@ -7,7 +7,7 @@
 #include "personaldictionary.h"
 #include <algorithm>
 #include <cstdlib>
-#include <fcitx-utils/standardpaths.h>
+#include "fcitxpaths.h"
 #include <fstream>
 #include <iterator>
 #include <set>
@@ -26,7 +26,7 @@ public:
       }
     }
     const auto &root =
-        StandardPaths::global().userDirectory(StandardPathsType::Config);
+        mixedpaths::configHome();
     return root.empty() ? std::filesystem::path{} : root / "fcitx5";
   }
   void reload(const std::filesystem::path &root = configRoot(), bool usePersonal = true, bool useAutomatic = true) {
