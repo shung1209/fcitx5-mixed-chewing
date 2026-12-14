@@ -12,7 +12,7 @@ The compatibility development branch builds one engine/UI package for Fcitx 5.1.
 
 ## Reproducible isolated build
 
-From the repository root, install the usual Fcitx build dependencies (CMake, C++20 compiler, ECM, gettext, libchewing **0.13.1**, Pango/Cairo, XCB, Wayland and protocol headers). The helper pins Fcitx 5.1.7 and fmt 9.1.0 in the specified directory; it never installs system libraries or restarts Fcitx.
+From the repository root, install the usual Fcitx build dependencies (CMake, C++20 compiler, ECM, gettext, json-c, libchewing **0.13.1**, Pango/Cairo, XCB, Wayland and protocol headers). The helper pins Fcitx 5.1.7 and fmt 9.1.0 in the specified directory; it never installs system libraries or restarts Fcitx.
 
 ```bash
 bash tools/build_fcitx_baseline.sh "$PWD/fcitx-baseline"
