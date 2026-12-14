@@ -119,3 +119,7 @@ Preview 12首次Windows建置在新增空白掃描測試遇到filesystem寬字�
 ## Preview 12 最終Windows驗證
 
 [Windows CI成功建置與發布](https://github.com/shung1209/fcitx5-mixed-chewing/actions/runs/48719583544)，發布來源為`3f37d646ad1e09c9455d3969ebdd3ae34990479d`。x86 DLL的6組核心／接口測試、EXE首次安裝與升級測試皆通過；[Preview 12下載](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/pime-v0.1.0-preview.12)。前兩次失敗原因與修正保留在上方，最終成功不代表WinBoat或LINE實際輸入已驗收；許氏Srujan等既有問題仍保留。
+
+## Linux 5.1.7相容開發的共用部分
+
+共用EnglishLexicon只改用路徑薄層，portable模式仍由呼叫端提供資料目錄，不讀取Linux設定。已同步相同C++標頭並通過獨立核心／接口6組測試。本次未執行Windows CI或WinBoat驗證，也未發布新安裝檔；Linux的Fcitx版本相容及顯示元件不適用PIME。

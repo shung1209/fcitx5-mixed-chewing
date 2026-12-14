@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <cstdlib>
 #ifndef MIXED_CHEWING_PORTABLE
-#include <fcitx-utils/standardpaths.h>
+#include "fcitxpaths.h"
 #endif
 #include <fstream>
 #include <iterator>
@@ -32,7 +32,7 @@ public:
       }
     }
     const auto &root =
-        StandardPaths::global().userDirectory(StandardPathsType::Config);
+        mixedpaths::configHome();
     return root.empty() ? std::filesystem::path{} : root / "fcitx5";
 #endif
   }
