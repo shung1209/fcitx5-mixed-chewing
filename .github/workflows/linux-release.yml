@@ -27,6 +27,7 @@ jobs:
           ctest --test-dir build-layout --output-on-failure
           python3 experiments/grid-ui/test_installer.py
           MIXED_FCITX_BASELINE_SDK="$PWD/fcitx-baseline/prefix" experiments/grid-ui/build-renderer.sh "$PWD/renderer-work"
+          LD_LIBRARY_PATH="$PWD/renderer-work/build/src/lib/fcitx:$PWD/renderer-work/build/src/lib/fcitx-config:$PWD/renderer-work/build/src/lib/fcitx-utils" MIXED_GRID_REAL_UI="$PWD/renderer-work/build/src/ui/classic/libmixedgridui.so" MIXED_GRID_TEST_SDK="$PWD/fcitx-baseline/prefix" ctest --test-dir build -R '^experimental-grid-navigation$' --output-on-failure
       - name: Package and verify one complete installation
         shell: bash
         run: |

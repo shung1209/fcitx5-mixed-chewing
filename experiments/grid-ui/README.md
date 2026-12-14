@@ -37,7 +37,16 @@ ctest --test-dir build-grid-layout --output-on-failure
 python3 experiments/grid-ui/test_installer.py
 ```
 
-The PNG uses dictionary candidates and the same geometry helper as the renderer. It is a headless layout demonstration, **not a live desktop screenshot**. The engine's headless UI double separately checks 25 selection keys, paging, cursor position and retained editing.
+The PNG uses dictionary candidates and the same geometry helper as the renderer. It is a headless layout demonstration, **not a live desktop screenshot**. The engine's headless UI double separately checks 25 selection keys, paging, cursor position and retained editing. The real module can also run the same test without opening a desktop window:
+
+```bash
+LD_LIBRARY_PATH="$PWD/grid-renderer-work/build/src/lib/fcitx:$PWD/grid-renderer-work/build/src/lib/fcitx-config:$PWD/grid-renderer-work/build/src/lib/fcitx-utils" \
+  MIXED_GRID_REAL_UI="$PWD/grid-renderer-work/build/src/ui/classic/libmixedgridui.so" \
+  MIXED_GRID_TEST_SDK="$PWD/fcitx-baseline/prefix" \
+  ctest --test-dir build-grid -R '^experimental-grid-navigation$' --output-on-failure
+```
+
+The explicit SDK path prevents a `/usr`-configured renderer runtime from discovering the build host's newer TestFrontend. The test asserts that the loaded UI has the real configuration object, rather than silently using the UI double.
 
 Actual compositor anchoring, screen bounds, fractional scaling and mouse interaction still require desktop tests. Building against Fcitx 5.1.7 on a newer host is not a complete Ubuntu 24.04 runtime certification: system C++/graphics libraries and libchewing must also be compatible. See [the compatibility report](../../docs/fcitx-5.1.7-compatibility.zh-TW.md).
 
