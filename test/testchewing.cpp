@@ -24,7 +24,7 @@
 
 using namespace fcitx;
 
-void testBasic(Instance *instance) {
+void testBasic(MixedTestInstance *instance) {
     instance->eventDispatcher().schedule([instance]() {
         auto *chewing = instance->addonManager().addon("mixedchewing", true);
         FCITX_ASSERT(chewing);
@@ -75,8 +75,10 @@ void testBasic(Instance *instance) {
         text = ic->inputPanel().candidateList()->candidate(6).text().toString();
 
         testfrontend->call<ITestFrontend::pushCommitExpectation>(text);
-        ic->inputPanel().candidateList()->toCursorModifiable()->setCursorIndex(
-            6);
+        auto *movable = ic->inputPanel().candidateList()->toCursorMovable();
+        FCITX_ASSERT(movable);
+        for (int step = 0; step < 8 && ic->inputPanel().candidateList()->cursorIndex() != 6; ++step)
+            movable->nextCandidate();
         FCITX_ASSERT(ic->inputPanel().candidateList()->cursorIndex() == 6);
         // Keypad Enter should select the highlighted candidate and then commit,
         // just like Return.
@@ -138,7 +140,7 @@ void testBasic(Instance *instance) {
     });
 }
 
-void testBackspaceWithBuffer(Instance *instance) {
+void testBackspaceWithBuffer(MixedTestInstance *instance) {
     instance->eventDispatcher().schedule([instance]() {
         auto *chewing = instance->addonManager().addon("mixedchewing", true);
         FCITX_ASSERT(chewing);
@@ -168,7 +170,7 @@ void testBackspaceWithBuffer(Instance *instance) {
     });
 }
 
-void testBackspaceWhenBufferEmpty(Instance *instance) {
+void testBackspaceWhenBufferEmpty(MixedTestInstance *instance) {
     instance->eventDispatcher().schedule([instance]() {
         auto *chewing = instance->addonManager().addon("mixedchewing", true);
         FCITX_ASSERT(chewing);
@@ -206,7 +208,7 @@ void testBackspaceWhenBufferEmpty(Instance *instance) {
     });
 }
 
-void testBackspaceWithBopomofo(Instance *instance) {
+void testBackspaceWithBopomofo(MixedTestInstance *instance) {
     instance->eventDispatcher().schedule([instance]() {
         auto *chewing = instance->addonManager().addon("mixedchewing", true);
         FCITX_ASSERT(chewing);
@@ -246,7 +248,7 @@ void testBackspaceWithBopomofo(Instance *instance) {
     });
 }
 
-void testCommitPreedit(Instance *instance) {
+void testCommitPreedit(MixedTestInstance *instance) {
     instance->eventDispatcher().schedule([instance]() {
         auto *chewing = instance->addonManager().addon("mixedchewing", true);
         FCITX_ASSERT(chewing);
@@ -300,7 +302,7 @@ int main() {
     char arg2[] = "--enable=testim,testfrontend,mixedchewing";
     char *argv[] = {arg0, arg1, arg2};
     fcitx::Log::setLogRule("default=5,chewing=5");
-    Instance instance(FCITX_ARRAY_SIZE(argv), argv);
+    MixedTestInstance instance(FCITX_ARRAY_SIZE(argv), argv);
     instance.addonManager().registerDefaultLoader(nullptr);
 
     testBasic(&instance);

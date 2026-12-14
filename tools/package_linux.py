@@ -44,7 +44,7 @@ def main():
         shutil.rmtree(grid)
         manifest = dict(schema=1, kind='mixed-chewing-linux-bundle',
                         engine_source=metadata['engine_source'], renderer_source=metadata['renderer_source'],
-                        renderer_patch_sha256=metadata['renderer_patch_sha256'], requires=metadata['requires'],
+                        renderer_patch_sha256=metadata['renderer_patch_sha256'], requires=metadata['requires'], renderer_layout_sha256=metadata['renderer_layout_sha256'],
                         files={f: hashlib.sha256((payload / f).read_bytes()).hexdigest() for f in installer.FILES})
         (payload / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
         for name in ('install.sh', 'uninstall.sh', 'install-grid.sh', 'restore-grid.sh', 'README.md', 'README.txt', 'CHANGELOG.md'):
@@ -57,9 +57,10 @@ def main():
         shutil.copytree(REPO / 'LICENSES', temporary / 'LICENSES')
         source = temporary / 'source'
         source.mkdir()
-        for name in ('renderer.patch', 'mixedgridlayout.h', 'build-renderer.sh', 'README.md'):
+        for name in ('renderer-5.1.7.patch', 'mixedgridgeometry.h', 'build-renderer.sh', 'README.md'):
             shutil.copy2(REPO / 'experiments/grid-ui' / name, source / name)
-        (temporary / 'SOURCE.txt').write_text('Engine: https://github.com/shung1209/fcitx5-mixed-chewing/tree/' + metadata['engine_source'] + '\nRenderer: https://github.com/fcitx/fcitx5/tree/' + metadata['renderer_source'] + '\n')
+        shutil.copy2(REPO / 'tools/build_fcitx_baseline.sh', source)
+        (temporary / 'SOURCE.txt').write_text('Engine: https://github.com/shung1209/fcitx5-mixed-chewing/tree/' + metadata['engine_source'] + '\nRenderer: https://github.com/fcitx/fcitx5/tree/' + metadata['renderer_source'] + '\nFmt (header-only): https://github.com/fmtlib/fmt/tree/a33701196adfad74917046096bf5a2aa0ab0bb50\n')
         (temporary / 'SHA256SUMS.txt').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest() + '  ' + str(p.relative_to(temporary)) + '\n' for p in sorted(temporary.rglob('*')) if p.is_file()))
         temporary.rename(output)
         print('Complete Linux bundle:', output)

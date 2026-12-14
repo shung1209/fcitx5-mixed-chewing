@@ -73,7 +73,7 @@ add_test(NAME mixed-article-english-preservation
 if(MIXED_CHEWING_GRID_UI_EXPERIMENT)
   add_fcitx5_addon(griduitest griduitest.cpp)
   target_link_libraries(griduitest Fcitx5::Core)
-  file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/addon/mixedgridui.conf" "[Addon]\nName=Headless grid test UI\nType=SharedLibrary\nCategory=UI\nLibrary=libgriduitest\nOnDemand=True\n[Addon/Dependencies]\n0=core:5.1.13\n")
+  file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/addon/mixedgridui.conf" "[Addon]\nName=Headless grid test UI\nType=SharedLibrary\nCategory=UI\nLibrary=libgriduitest\nOnDemand=True\n[Addon/Dependencies]\n0=core:5.1.7\n")
   add_executable(testgridnavigation testgridnavigation.cpp)
   target_include_directories(testgridnavigation PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
   target_link_libraries(testgridnavigation Fcitx5::Core Fcitx5::Config Fcitx5::Module::TestFrontend)

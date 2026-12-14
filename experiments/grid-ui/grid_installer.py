@@ -106,10 +106,19 @@ def validate_bundle(bundle):
 def runtime_check(bundle):
     if platform.machine().lower() not in ('x86_64', 'amd64'):
         raise RuntimeError('This local experiment package is for x86_64 only')
+    minimum = (5, 1, 7)
+    manifest = bundle / 'manifest.json'
+    if manifest.is_file():
+        requirement = json.loads(manifest.read_text()).get('requires', {}).get('fcitx5')
+        if requirement is not None:
+            declared = re.fullmatch(r'>=(\d+)\.(\d+)\.(\d+)', requirement)
+            if not declared:
+                raise RuntimeError('Invalid Fcitx runtime requirement in manifest')
+            minimum = max(minimum, tuple(map(int, declared.groups())))
     result = subprocess.run(['fcitx5', '--version'], capture_output=True, text=True, check=True)
     match = re.search(r'(\d+)\.(\d+)\.(\d+)', result.stdout + result.stderr)
-    if not match or tuple(map(int, match.groups())) < (5, 1, 25):
-        raise RuntimeError('The experiment requires Fcitx 5.1.25 or newer')
+    if not match or tuple(map(int, match.groups())) < minimum:
+        raise RuntimeError('This package requires Fcitx ' + '.'.join(map(str, minimum)) + ' or newer')
     env = {key: value for key, value in os.environ.items() if not key.startswith('LD_')}
     for relative in FILES[:2]:
         result = subprocess.run(['ldd', '-r', str(bundle / relative)], capture_output=True, text=True, env=env)

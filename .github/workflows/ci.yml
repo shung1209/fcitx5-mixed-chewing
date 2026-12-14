@@ -21,3 +21,19 @@ jobs:
         run: ctest --test-dir build --output-on-failure
       - name: Stage installation
         run: DESTDIR="$PWD/stage" cmake --install build
+
+  fcitx-5-1-7:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install baseline build dependencies
+        run: pacman -Syu --noconfirm base-devel cmake git python fcitx5 libchewing extra-cmake-modules
+      - uses: actions/checkout@v4
+      - name: Build isolated Fcitx 5.1.7 SDK
+        run: bash tools/build_fcitx_baseline.sh "$PWD/fcitx-baseline"
+      - name: Build against the pinned SDK
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_PREFIX_PATH="$PWD/fcitx-baseline/prefix" -DMIXED_REQUIRED_FCITX_VERSION=5.1.7 && cmake --build build -j2
+      - name: Run input regressions with the old libraries
+        run: LD_LIBRARY_PATH="$PWD/fcitx-baseline/prefix/lib" ctest --test-dir build --output-on-failure
+      - name: Check baseline-built addons on the current Fcitx runtime
+        run: LD_LIBRARY_PATH=/usr/lib ctest --test-dir build --output-on-failure

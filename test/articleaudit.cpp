@@ -56,7 +56,7 @@ int main(int argc,char **argv) {
   setenv("MIXED_CHEWING_DATA_HOME",(root/"data").c_str(),1);
   setenv("FCITX_CONFIG_HOME",(root/"config").c_str(),1);
   char a[]="articleaudit",b[]="--disable=all",c[]="--enable=testim,testfrontend,mixedchewing";
-  char *args[]={a,b,c};Instance instance(3,args);instance.addonManager().registerDefaultLoader(nullptr);
+  char *args[]={a,b,c};MixedTestInstance instance(3,args);instance.addonManager().registerDefaultLoader(nullptr);
   instance.eventDispatcher().schedule([&]{
     auto group=instance.inputMethodManager().currentGroup();group.inputMethodList().clear();
     group.inputMethodList().emplace_back("keyboard-us");group.inputMethodList().emplace_back("mixed-chewing");

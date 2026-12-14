@@ -24,6 +24,14 @@ def main():
     cache = (engine / 'CMakeCache.txt').read_text()
     if 'MIXED_CHEWING_GRID_UI_EXPERIMENT:BOOL=ON' not in cache:
         parser.error('Engine build must explicitly enable MIXED_CHEWING_GRID_UI_EXPERIMENT')
+    engine_descriptor = (engine / 'src/mixedchewing.conf').read_text()
+    engine_min = re.search(r'^0=core:(\d+)\.(\d+)\.(\d+)$', engine_descriptor, re.MULTILINE)
+    if not engine_min:
+        parser.error('Missing engine build SDK version')
+    minimum = max((5, 1, 7), tuple(map(int, engine_min.groups())))
+    ui_cache = (ui / 'CMakeCache.txt').read_text()
+    if 'CMAKE_PROJECT_VERSION:STATIC=5.1.7' not in ui_cache:
+        parser.error('Renderer must use the pinned Fcitx 5.1.7 source; use a fresh renderer build directory')
     output.parent.mkdir(parents=True, exist_ok=True)
     temporary = Path(tempfile.mkdtemp(prefix='.grid-package-', dir=str(output.parent)))
     previous = None
@@ -53,9 +61,10 @@ def main():
             'schema': 1,
             'name': 'mixed-chewing-linux-grid-trial',
             'engine_source': revision,
-            'renderer_source': '373a3ad4983ac07054d6ce3967a59c356af942ec',
-            'renderer_patch_sha256': digest(repo / 'experiments/grid-ui/renderer.patch'),
-            'requires': {'architecture': 'x86_64', 'fcitx5': '>=5.1.25'},
+            'renderer_source': '8274ece8224c78d338b5773f8a035b2b8eeb80a3',
+            'renderer_layout_sha256': digest(repo / 'experiments/grid-ui/mixedgridgeometry.h'),
+            'renderer_patch_sha256': digest(repo / 'experiments/grid-ui/renderer-5.1.7.patch'),
+            'requires': {'architecture': 'x86_64', 'fcitx5': '>=' + '.'.join(map(str, minimum))},
             'files': {relative: digest(temporary / relative) for relative in FILES},
         }
         (temporary / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')

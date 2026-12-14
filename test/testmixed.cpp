@@ -39,7 +39,7 @@ int main() {
   char a[] = "testmixed", b[] = "--disable=all",
        c[] = "--enable=testim,testfrontend,mixedchewing";
   char *argv[] = {a, b, c};
-  Instance instance(3, argv);
+  MixedTestInstance instance(3, argv);
   instance.addonManager().registerDefaultLoader(nullptr);
   std::vector<std::string> actualCommits, expectedCommits;
   auto commitWatcher = instance.watchEvent(

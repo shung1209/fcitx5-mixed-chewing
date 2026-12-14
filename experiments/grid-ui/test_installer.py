@@ -167,5 +167,37 @@ class InstallerTests(unittest.TestCase):
         self.assert_restored()
 
 
+class RuntimeCompatibilityTests(unittest.TestCase):
+    def test_supported_fcitx_versions_and_library_resolution(self):
+        for version in ('5.1.7', '5.1.25'):
+            with self.subTest(version=version), patch.object(installer.platform, 'machine', return_value='x86_64'), patch.object(installer.subprocess, 'run') as run:
+                run.side_effect = [subprocess.CompletedProcess([], 0, 'fcitx5 version ' + version, ''),
+                                   subprocess.CompletedProcess([], 0, 'all dependencies resolved', ''),
+                                   subprocess.CompletedProcess([], 0, 'all dependencies resolved', '')]
+                installer.runtime_check(Path('/unused-test-payload'))
+                self.assertEqual(run.call_count, 3)
+
+    def test_older_core_is_rejected_before_touching_files(self):
+        with patch.object(installer.platform, 'machine', return_value='x86_64'), patch.object(installer.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, '5.1.6', '')) as run:
+            with self.assertRaisesRegex(RuntimeError, '5.1.7'):
+                installer.runtime_check(Path('/unused-test-payload'))
+            self.assertEqual(run.call_count, 1)
+
+    def test_original_release_keeps_its_higher_requirement(self):
+        with tempfile.TemporaryDirectory() as directory:
+            bundle = Path(directory)
+            (bundle / 'manifest.json').write_text(json.dumps({'requires': {'fcitx5': '>=5.1.25'}}))
+            with patch.object(installer.platform, 'machine', return_value='x86_64'), patch.object(installer.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, '5.1.7', '')):
+                with self.assertRaisesRegex(RuntimeError, '5.1.25'):
+                    installer.runtime_check(bundle)
+
+    def test_version_alone_cannot_bypass_missing_abi(self):
+        with patch.object(installer.platform, 'machine', return_value='x86_64'), patch.object(installer.subprocess, 'run') as run:
+            run.side_effect = [subprocess.CompletedProcess([], 0, '5.1.7', ''),
+                               subprocess.CompletedProcess([], 0, 'undefined symbol: missing_newer_api', '')]
+            with self.assertRaisesRegex(RuntimeError, 'Unresolved library dependencies'):
+                installer.runtime_check(Path('/unused-test-payload'))
+
+
 if __name__ == '__main__':
     unittest.main()

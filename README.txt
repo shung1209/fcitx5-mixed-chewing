@@ -1,5 +1,7 @@
 混合酷音 Mixed Chewing
 Linux v0.2.36 / Windows PIME Preview 12
+本開發分支另驗證Fcitx 5.1.7相容；尚未發布，現有v0.2.36仍要求5.1.25。
+詳見docs/fcitx-5.1.7-compatibility.zh-TW.md。
 
 Linux主分支：mixed-chewing
 Windows獨立分支：feature/pime-extension，不合併Linux。

@@ -10,3 +10,7 @@ install(FILES "${CMAKE_CURRENT_BINARY_DIR}/mixedchewing.conf" DESTINATION "${CMA
 if(MIXED_CHEWING_GRID_UI_EXPERIMENT)
   target_compile_definitions(mixedchewing PRIVATE MIXED_CHEWING_GRID_UI_EXPERIMENT)
 endif()
+
+if(MIXED_HAVE_CURSOR_MODIFIABLE)
+  target_compile_definitions(mixedchewing PRIVATE MIXED_HAVE_CURSOR_MODIFIABLE)
+endif()

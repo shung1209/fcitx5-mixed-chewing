@@ -53,7 +53,7 @@ int main() {
   setenv("MIXED_CHEWING_DATA_HOME",(root/"data").c_str(),1);
   setenv("FCITX_CONFIG_HOME",(root/"config").c_str(),1);
   char a[]="teststandardusersentences",b[]="--disable=all",c[]="--enable=testim,testfrontend,mixedchewing";
-  char *argv[]={a,b,c};Instance instance(3,argv);
+  char *argv[]={a,b,c};MixedTestInstance instance(3,argv);
   instance.addonManager().registerDefaultLoader(nullptr);
   std::vector<std::string> actualCommits;
   auto watcher = instance.watchEvent(

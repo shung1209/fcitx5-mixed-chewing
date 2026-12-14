@@ -13,4 +13,8 @@ class GridTestFactory : public fcitx::AddonFactory {
 public:
   fcitx::AddonInstance *create(fcitx::AddonManager *) override { return new GridTestUI; }
 };
+#ifdef FCITX_ADDON_FACTORY_V2
 FCITX_ADDON_FACTORY_V2(mixedgridui, GridTestFactory);
+#else
+FCITX_ADDON_FACTORY(GridTestFactory);
+#endif

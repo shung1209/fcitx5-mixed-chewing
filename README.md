@@ -2,6 +2,8 @@
 
 支援**許氏與標準注音**的中英文混合輸入法，以 [fcitx5-chewing](https://github.com/fcitx/fcitx5-chewing) 與 libchewing 為基礎，可與原版新酷音並存。
 
+**相容性開發分支**：已驗證 Fcitx 5.1.7／5.1.25 的核心回歸，並回移 5×5 顯示元件。[建置、驗證範圍與限制](docs/fcitx-5.1.7-compatibility.zh-TW.md)。現有 v0.2.36 Release 仍是原本要求 5.1.25 的套件，此開發尚未發布。
+
 | 平台 | 最新預先發行版 | 程式分支／說明 |
 | --- | --- | --- |
 | Linux／Fcitx 5 | [v0.2.36：一般／5×5 完整包](https://github.com/shung1209/fcitx5-mixed-chewing/releases/tag/v0.2.36) | `mixed-chewing`；下方安裝步驟 |
@@ -28,7 +30,7 @@ fcitx5 -rd --ui=mixedgridui
 
 ### 從原始碼建置
 
-需要 C++20、CMake、pkg-config、Fcitx5 Core ≥ 5.1.13、Fcitx5 Config、libchewing ≥ 0.13.1 開發檔；測試另需 Fcitx5 TestFrontend 與 Python 3。
+需要 C++20、CMake、pkg-config、Fcitx5 Core ≥ 5.1.7、Fcitx5 Config、libchewing ≥ 0.13.1 開發檔；測試另需 Fcitx5 TestFrontend 與 Python 3。
 
 ```bash
 git clone --branch mixed-chewing https://github.com/shung1209/fcitx5-mixed-chewing.git

@@ -20,7 +20,7 @@ int main() {
   setenv("MIXED_CHEWING_DATA_HOME", (root / "data").c_str(), 1);
   setenv("FCITX_CONFIG_HOME", (root / "config").c_str(), 1);
   char a[] = "gridtest", b[] = "--disable=all", c[] = "--enable=testim,testfrontend,mixedchewing,mixedgridui", d[] = "--ui=mixedgridui";
-  char *argv[] = {a,b,c,d}; Instance instance(4, argv);
+  char *argv[] = {a,b,c,d}; MixedTestInstance instance(4, argv);
   instance.addonManager().registerDefaultLoader(nullptr);
   int commits = 0;
   auto watcher = instance.watchEvent(EventType::InputContextCommitString, EventWatcherPhase::PreInputMethod, [&](Event &) { ++commits; });

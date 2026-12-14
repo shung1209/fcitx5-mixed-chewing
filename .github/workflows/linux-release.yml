@@ -1,7 +1,7 @@
 name: Linux release
 on:
   push:
-    branches: [mixed-chewing, fix/first-tone-yin-zhui, feature/committed-language-context, fix/standard-user-sentences, feature/sentence-language-context, feature/unified-linux-package]
+    branches: [mixed-chewing, fix/first-tone-yin-zhui, feature/committed-language-context, fix/standard-user-sentences, feature/sentence-language-context, feature/unified-linux-package, feature/fcitx-5.1.7-compat]
 permissions:
   contents: read
 jobs:
@@ -12,20 +12,21 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Install build dependencies
-        run: pacman -Syu --noconfirm base-devel cmake git python fcitx5 libchewing extra-cmake-modules nlohmann-json yoga wayland-protocols xcb-util xcb-util-wm xcb-util-keysyms xcb-imdkit libxkbcommon-x11 libxkbfile iso-codes librsvg pango
+        run: pacman -Syu --noconfirm base-devel cmake git python fcitx5 libchewing extra-cmake-modules nlohmann-json wayland-protocols xcb-util xcb-util-wm xcb-util-keysyms xcb-imdkit libxkbcommon-x11 libxkbfile iso-codes librsvg pango
       - uses: actions/checkout@v4
       - name: Build and test unified engine
         shell: bash
         run: |
           set -euo pipefail
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DMIXED_CHEWING_GRID_UI_EXPERIMENT=ON
+          bash tools/build_fcitx_baseline.sh "$PWD/fcitx-baseline"
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DMIXED_CHEWING_GRID_UI_EXPERIMENT=ON -DCMAKE_SKIP_RPATH=ON -DCMAKE_PREFIX_PATH="$PWD/fcitx-baseline/prefix" -DMIXED_REQUIRED_FCITX_VERSION=5.1.7
           cmake --build build -j2
-          ctest --test-dir build --output-on-failure | tee test-results-linux.txt
+          LD_LIBRARY_PATH="$PWD/fcitx-baseline/prefix/lib" ctest --test-dir build --output-on-failure | tee test-results-linux.txt
           cmake -S experiments/grid-ui -B build-layout
           cmake --build build-layout -j2
           ctest --test-dir build-layout --output-on-failure
           python3 experiments/grid-ui/test_installer.py
-          experiments/grid-ui/build-renderer.sh "$PWD/renderer-work"
+          MIXED_FCITX_BASELINE_SDK="$PWD/fcitx-baseline/prefix" experiments/grid-ui/build-renderer.sh "$PWD/renderer-work"
       - name: Package and verify one complete installation
         shell: bash
         run: |
@@ -41,7 +42,7 @@ jobs:
           test ! -e install-check/usr/lib/fcitx5/libmixedchewing.so
           test ! -e install-check/usr/lib/fcitx5/libmixedgridui.so
           printf '%s\n' "$GITHUB_SHA" > "release/$bundle/BUILD-INFO.txt"
-          pacman -Q fcitx5 libchewing yoga >> "release/$bundle/BUILD-INFO.txt"
+          pacman -Q fcitx5 libchewing >> "release/$bundle/BUILD-INFO.txt"
           tar -czf "release/$bundle.tar.gz" -C release "$bundle"
           cp test-results-linux.txt release/
           cd release

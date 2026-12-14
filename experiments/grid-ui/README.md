@@ -1,51 +1,44 @@
-# Linux 5×5 candidate UI experiment
+# Linux 5×5 candidate UI
 
-Branch: `experiment/linux-candidate-grid`. No release, merge, system installation, UI change or Fcitx restart is performed by this experiment.
+The compatibility development branch builds one engine/UI package for Fcitx 5.1.7 and later. Published v0.2.36 still uses the earlier 5.1.25 build; these source changes do not update an existing Release or installed input method.
 
-## What is implemented
+## Implementation
 
-- `MIXED_CHEWING_GRID_UI_EXPERIMENT=ON` enables engine support only when the active Fcitx UI is **mixedgridui**. An ordinary UI, including stock Classic UI or Kimpanel, retains five-entry lists. The option defaults to OFF.
-- Shift+Down opens/toggles 25-entry mode; Down opens compact mode. Grid arrows move by cells/rows; Page Up/Down changes pages. Labels are `1234567890abcdefghijklmno`. Confirmation keeps Chinese composition editable.
-- `renderer.patch` is an LGPL-compatible patch against official Fcitx 5 revision `373a3ad4983ac07054d6ce3967a59c356af942ec` (5.1.25). It builds **libmixedgridui.so**, a separate UI addon and separate `conf/mixedgridui.conf`; it does not replace libclassicui.so or rewrite Classic UI settings.
-- Grid rendering applies only to Mixed Chewing's explicit horizontal, 25-entry candidate list. Other input methods retain their original layout.
-- The real Classic UI Yoga nodes are arranged through `mixedgridlayout.h`, preserving its Wayland/X11 positioning, hit testing and theme rendering. The helper is tested with nested Yoga parents, partial pages and return to linear layout.
-- Grid labels are shortened for long text. Candidate payloads, original English and the shared C++ decoder/word lists remain unchanged.
+- `MIXED_CHEWING_GRID_UI_EXPERIMENT=ON` (default) enables 25-entry mode only under **mixedgridui**. Ordinary Classic UI/Kimpanel keeps compact lists.
+- Shift+Down toggles 5×5; Down opens compact candidates. Arrows move by cells, PageUp/PageDown changes pages, Enter confirms without forcing Chinese composition to commit.
+- `renderer-5.1.7.patch` targets official commit `8274ece8224c78d338b5773f8a035b2b8eeb80a3`. It creates **libmixedgridui.so** and its own settings file; it does not replace the original Classic UI.
+- `mixedgridgeometry.h` arranges measured Pango text into five columns, including partial pages. It uses no Yoga and no `std::format` dependency. Other input methods keep their layout.
+- `renderer.patch` / `mixedgridlayout.h` preserve the previous 5.1.25 implementation for reference; they are not used by the new builder.
 
-## Build and verify
+## Reproducible isolated build
 
-For the experimental engine (use an isolated build/staging folder):
+From the repository root, install the usual Fcitx build dependencies (CMake, C++20 compiler, ECM, gettext, libchewing **0.13.1**, Pango/Cairo, XCB, Wayland and protocol headers). The helper pins Fcitx 5.1.7 and fmt 9.1.0 in the specified directory; it never installs system libraries or restarts Fcitx.
 
 ```bash
-cmake -S . -B build-grid -DCMAKE_BUILD_TYPE=Debug -DCMAKE_INSTALL_PREFIX=/usr -DMIXED_CHEWING_GRID_UI_EXPERIMENT=ON
+bash tools/build_fcitx_baseline.sh "$PWD/fcitx-baseline"
+cmake -S . -B build-grid -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
+  -DCMAKE_PREFIX_PATH="$PWD/fcitx-baseline/prefix" -DMIXED_REQUIRED_FCITX_VERSION=5.1.7 \
+  -DCMAKE_SKIP_RPATH=ON -DMIXED_CHEWING_GRID_UI_EXPERIMENT=ON
 cmake --build build-grid -j2
-ctest --test-dir build-grid --output-on-failure
-DESTDIR="$PWD/stage-grid" cmake --install build-grid
+LD_LIBRARY_PATH="$PWD/fcitx-baseline/prefix/lib" ctest --test-dir build-grid --output-on-failure
+MIXED_FCITX_BASELINE_SDK="$PWD/fcitx-baseline/prefix" \
+  bash experiments/grid-ui/build-renderer.sh "$PWD/grid-renderer-work"
+python3 tools/package_linux.py --engine-build build-grid --ui-build grid-renderer-work/build --output complete-bundle
 ```
 
-For the renderer:
+`build-renderer.sh` can also build its own isolated SDK if the environment variable is omitted. Additional CMake options can follow its build directory. Revision/patch checks refuse unrelated sources. The package records the renderer revision, patch/layout hashes, and actual engine SDK requirement; changing a version string does not make a newer binary compatible.
 
-```bash
-experiments/grid-ui/build-renderer.sh "$PWD/grid-renderer-work"
-```
-
-Requires Fcitx 5 build dependencies, including ECM, nlohmann-json, Yoga, Wayland protocol development data, Pango/Cairo and XCB headers. Extra CMake arguments may follow the build directory. Existing sources are revision-checked; unrelated changes are not overwritten. The helper script only builds and stages; it does not install or activate the addon.
-
-For the offline layout test and PNG preview:
+## Validation and limits
 
 ```bash
 cmake -S experiments/grid-ui -B build-grid-layout
 cmake --build build-grid-layout
 ctest --test-dir build-grid-layout --output-on-failure
+python3 experiments/grid-ui/test_installer.py
 ```
 
-The preview is **a headless layout demonstration**, not a screenshot of a live Wayland candidate window. The C++ test uses dictionary candidates and the same Yoga helper that the renderer patch uses.
+The PNG uses dictionary candidates and the same geometry helper as the renderer. It is a headless layout demonstration, **not a live desktop screenshot**. The engine's headless UI double separately checks 25 selection keys, paging, cursor position and retained editing.
 
-## Runtime status
+Actual compositor anchoring, screen bounds, fractional scaling and mouse interaction still require desktop tests. Building against Fcitx 5.1.7 on a newer host is not a complete Ubuntu 24.04 runtime certification: system C++/graphics libraries and libchewing must also be compatible. See [the compatibility report](../../docs/fcitx-5.1.7-compatibility.zh-TW.md).
 
-The experimental addon has been compiled with both X11 and Wayland code. Engine tests use a **headless UI double** named mixedgridui to verify activation, paging, 25 selection keys, mixed/Chinese paths and retained editing. This proves event/data handling, not real compositor behavior.
-
-Actual KDE Wayland anchoring, screen bounds, scaling, mouse selection and accessibility still need an isolated desktop test. PIME's five-column UI also needs WinBoat visual verification. Do not treat either automated suite as that verification.
-
-Fcitx supports explicit `--ui=mixedgridui`, but the experiment has deliberately not activated it in the user's session. System addon installation and switching away from Kimpanel/Classic UI are separate manual test steps. The trial installer backs up the existing engine and provides a restore script. See [試裝與還原](TRIAL.zh-TW.md).
-
-PIME remains on `feature/pime-extension`. Only UI handling differs; this experiment does not introduce a second decoding/ranking algorithm.
+Install/update remains one `install.sh`; it preserves settings, dictionaries and original files. [Installation and restore](TRIAL.zh-TW.md). PIME remains independent and does not use this Linux renderer.

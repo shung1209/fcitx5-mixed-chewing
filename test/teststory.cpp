@@ -36,7 +36,7 @@ int main() {
   std::filesystem::create_directories(root / "config/mixed-chewing");
   // Use the embedded vocabulary, not a test-only personal dictionary.
   char a[]="teststory", b[]="--disable=all", c[]="--enable=testim,testfrontend,mixedchewing";
-  char *argv[]={a,b,c}; Instance instance(3,argv);
+  char *argv[]={a,b,c}; MixedTestInstance instance(3,argv);
   instance.addonManager().registerDefaultLoader(nullptr);
   instance.eventDispatcher().schedule([&]() {
     auto group=instance.inputMethodManager().currentGroup();

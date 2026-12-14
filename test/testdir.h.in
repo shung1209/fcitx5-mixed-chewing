@@ -6,6 +6,8 @@
 #ifndef _TEST_TESTDIR_H_
 #define _TEST_TESTDIR_H_
 
+#include "@PROJECT_SOURCE_DIR@/test/testinstance.h"
+
 #define TESTING_SOURCE_DIR "@CMAKE_SOURCE_DIR@"
 #define TESTING_BINARY_DIR "@CMAKE_BINARY_DIR@"
 

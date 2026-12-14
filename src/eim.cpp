@@ -17,7 +17,7 @@
 #include <fcitx-utils/key.h>
 #include <fcitx-utils/keysym.h>
 #include <fcitx-utils/log.h>
-#include <fcitx-utils/standardpaths.h>
+#include "fcitxpaths.h"
 #include <fcitx-utils/textformatflags.h>
 #include <fcitx-utils/utf8.h>
 #include <fcitx/addoninstance.h>
@@ -200,14 +200,19 @@ private:
 
 class MixedChewingCandidateList : public CandidateList,
                                   public PageableCandidateList,
-                                  public CursorMovableCandidateList,
-                                  public CursorModifiableCandidateList {
+                                  public CursorMovableCandidateList
+#ifdef MIXED_HAVE_CURSOR_MODIFIABLE
+                                  , public CursorModifiableCandidateList
+#endif
+                                  {
 public:
   MixedChewingCandidateList(MixedChewingEngine *engine, InputContext *ic)
       : engine_(engine), ic_(ic) {
     setPageable(this);
     setCursorMovable(this);
+#ifdef MIXED_HAVE_CURSOR_MODIFIABLE
     setCursorModifiable(this);
+#endif
 
     fillCandidate();
   }
@@ -299,12 +304,14 @@ public:
     }
   }
 
+#ifdef MIXED_HAVE_CURSOR_MODIFIABLE
   void setCursorIndex(int cursor) override {
     if (cursor < 0 || cursor >= size()) {
       return;
     }
     cursor_ = cursor;
   }
+#endif
 
 private:
   void paging(bool prev) {
@@ -370,12 +377,11 @@ void logger(void * /*context*/, int /*level*/, const char *fmt, ...) {
 } // namespace
 
 ChewingContext *getChewingContext(const char *userName = "chewing.sqlite3") {
-  const auto &sp = StandardPaths::global();
   // Explicit override also permits fully isolated frontend integration tests.
   const char *overrideDir = std::getenv("MIXED_CHEWING_DATA_HOME");
   const auto root = overrideDir && *overrideDir
                         ? std::filesystem::path(overrideDir)
-                        : sp.userDirectory(StandardPathsType::Data);
+                        : mixedpaths::dataHome();
   if (root.empty()) {
     throw std::runtime_error(
         "Mixed Chewing requires a writable data directory");
@@ -384,7 +390,7 @@ ChewingContext *getChewingContext(const char *userName = "chewing.sqlite3") {
   std::filesystem::create_directories(userDir);
   const auto userFile = (userDir / userName).string();
   const auto dictData =
-      sp.locate(StandardPathsType::Data, "libchewing/tsi.dat");
+      mixedpaths::locateData("libchewing/tsi.dat");
   const auto sysPath = dictData.parent_path().string();
   auto *ctx = chewing_new2(sysPath.empty() ? nullptr : sysPath.c_str(),
                            userFile.c_str(), nullptr, nullptr);
@@ -2227,7 +2233,7 @@ void MixedChewingEngine::updateUI(InputContext *ic) {
       candidates->setPageSize(5);
       for (size_t i = 0; i < pendingPunctuation_.size(); ++i)
         candidates->append<PunctuationCandidateWord>(this, i, pendingPunctuation_[i]);
-      candidates->setCursorIndex(punctuationIndex_);
+      candidates->setGlobalCursorIndex(punctuationIndex_);
       ic->inputPanel().setCandidateList(std::move(candidates));
     }
     updatePreedit(ic);
@@ -2257,7 +2263,7 @@ void MixedChewingEngine::updateUI(InputContext *ic) {
       candidates->append<DecodedCandidateWord>(this, i, (raw ? "原文：" : "") + label);
     }
     candidates->setPage(decoderIndex_ / candidatePageSize());
-    candidates->setCursorIndex(decoderIndex_ % candidatePageSize());
+    candidates->setGlobalCursorIndex(decoderIndex_);
     ic->inputPanel().setCandidateList(std::move(candidates));
     updatePreedit(ic);
     ic->updateUserInterface(UserInterfaceComponent::InputPanel);
@@ -2269,7 +2275,7 @@ void MixedChewingEngine::updateUI(InputContext *ic) {
     candidates->setPageSize(2);
     candidates->append<LanguageCandidateWord>(this, false, "中文（目前鍵位）：" + english_);
     candidates->append<LanguageCandidateWord>(this, true, "English: " + english_);
-    candidates->setCursorIndex(languageCursor_);
+    candidates->setGlobalCursorIndex(languageCursor_);
     ic->inputPanel().setCandidateList(std::move(candidates));
     updatePreedit(ic);
     ic->updateUserInterface(UserInterfaceComponent::InputPanel);
@@ -2291,7 +2297,7 @@ void MixedChewingEngine::updateUI(InputContext *ic) {
           choice.category < 0 ? compactDecodedCandidate(choice.text, {}) : choice.text);
     }
     menu->setPage(nativeMenuIndex_ / candidatePageSize());
-    menu->setCursorIndex(nativeMenuIndex_ % candidatePageSize());
+    menu->setGlobalCursorIndex(nativeMenuIndex_);
     ic->inputPanel().setCandidateList(std::move(menu));
     updatePreedit(ic);
     ic->inputPanel().setAuxDown(Text("←→翻頁　Enter確認"));
@@ -2355,4 +2361,8 @@ void MixedChewingEngine::flushBuffer(InputContextEvent &event) {
 
 } // namespace fcitx
 
+#ifdef FCITX_ADDON_FACTORY_V2
 FCITX_ADDON_FACTORY_V2(mixedchewing, fcitx::MixedChewingEngineFactory);
+#else
+FCITX_ADDON_FACTORY(fcitx::MixedChewingEngineFactory);
+#endif
