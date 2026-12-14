@@ -122,4 +122,4 @@ Preview 12首次Windows建置在新增空白掃描測試遇到filesystem寬字�
 
 ## Linux 5.1.7相容開發的共用部分
 
-共用EnglishLexicon只改用路徑薄層，portable模式仍由呼叫端提供資料目錄，不讀取Linux設定。已同步相同C++標頭並通過獨立核心／接口6組測試。本次未執行Windows CI或WinBoat驗證，也未發布新安裝檔；Linux的Fcitx版本相容及顯示元件不適用PIME。
+共用EnglishLexicon只改用路徑薄層，portable模式仍由呼叫端提供資料目錄，不讀取Linux設定。已同步相同C++標頭並通過獨立核心／接口6組測試。[本次Windows CI已通過](https://github.com/shung1209/fcitx5-mixed-chewing/actions/runs/49195264113)，包含核心／接口及安裝／升級測試；尚未進行WinBoat實測，也未發布新安裝檔。Linux的Fcitx版本相容及顯示元件不適用PIME。
