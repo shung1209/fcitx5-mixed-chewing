@@ -2,7 +2,7 @@
 
 支援**許氏與標準注音**的中英文混合輸入法，以 [fcitx5-chewing](https://github.com/fcitx/fcitx5-chewing) 與 libchewing 為基礎，可與原版新酷音並存。
 
-**相容性開發分支**：已驗證 Fcitx 5.1.7／5.1.25 的核心回歸，並回移 5×5 顯示元件。[建置、驗證範圍與限制](docs/fcitx-5.1.7-compatibility.zh-TW.md)。現有 v0.2.36 Release 仍是原本要求 5.1.25 的套件，此開發尚未發布。
+**相容性開發分支**（獨立保留、不合併 `mixed-chewing`）：已驗證 Fcitx 5.1.7／5.1.25 的核心回歸，並回移 5×5 顯示元件。[建置、驗證範圍與限制](docs/fcitx-5.1.7-compatibility.zh-TW.md)。現有 v0.2.36 Release 仍是原本要求 5.1.25 的套件，此開發尚未發布。
 
 | 平台 | 最新預先發行版 | 程式分支／說明 |
 | --- | --- | --- |
